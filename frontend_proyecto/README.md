@@ -2,6 +2,27 @@
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.0.8.
 
+## Probar todo el proyecto (base de datos + 5 CRUD + MID + cliente)
+
+Necesitas Git, Go, Node.js (con npm) y PostgreSQL prendido. Desde la carpeta `cliente_financeup`:
+
+```bash
+bash iniciar-linux.sh                                          # Linux o macOS
+powershell -ExecutionPolicy Bypass -File .\iniciar-windows.ps1  # Windows
+```
+
+La primera vez descarga `CRUD_FINANCEUP` y `MID_FINANCEUP` al lado de `cliente_financeup`, crea los `.env`
+(pide el usuario y la clave de PostgreSQL), crea la base `financeup` con datos de prueba e instala las
+dependencias. Nunca borra una base que ya exista. Para usar otra rama: `FINANCEUP_RAMA=main`.
+
+| Servicio | Puerto |
+|---|---|
+| crud_auth, crud_finanzas, crud_educacion, crud_negocio, crud_soporte | 8081 a 8085 |
+| MID (`api_mid`) | 8080 |
+| Cliente | 4200 |
+
+Usuarios para entrar: `../USUARIOS_PRUEBA.md`. Registros de cada servicio: `../logs/`.
+
 ## Development server
 
 To start a local development server, run:
