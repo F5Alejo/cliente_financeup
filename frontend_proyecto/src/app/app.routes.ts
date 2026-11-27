@@ -5,7 +5,7 @@ import { authGuard, politicaPendienteGuard } from './guards/auth.guard';
 
 // Pantallas de administración que usan el layout nuevo (sidebar + header), además de /admin (dashboard).
 // El resto de /admin/* (libro mayor) sigue con el layout anterior hasta que se migre.
-const PANTALLAS_CON_NUEVO_LAYOUT = ['usuarios', 'roles', 'finanzas', 'alianzas', 'educacion', 'inversiones', 'metas', 'pqr', 'reportes', 'notificaciones', 'auditoria', 'configuracion'];
+const PANTALLAS_CON_NUEVO_LAYOUT = ['usuarios', 'roles', 'finanzas', 'alianzas', 'educacion', 'inversiones', 'metas', 'pqr', 'reportes', 'auditoria', 'configuracion'];
 
 function coincideConNuevoLayoutAdmin(segmentos: UrlSegment[]): UrlMatchResult | null {
   const esAdmin = segmentos[0]?.path === 'admin';
@@ -34,84 +34,77 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/admin/usuarios/usuarios').then((m) => m.AdminUsuariosComponent),
         title: 'Usuarios - Administración FinanceUp',
-        data: { titulo: 'Usuarios', migas: ['Administración', 'Usuarios'], buscaEn: '/admin/usuarios' },
+        data: { permiso: 'usuarios.ver', titulo: 'Usuarios', migas: ['Administración', 'Usuarios'], buscaEn: '/admin/usuarios' },
       },
       {
         path: 'finanzas',
         loadComponent: () =>
           import('./pages/admin/finanzas/finanzas').then((m) => m.AdminFinanzasComponent),
         title: 'Finanzas - Administración FinanceUp',
-        data: { titulo: 'Finanzas', migas: ['Administración', 'Finanzas'], buscaEn: '/admin/finanzas' },
+        data: { permiso: 'finanzas.ver', titulo: 'Finanzas', migas: ['Administración', 'Finanzas'], buscaEn: '/admin/finanzas' },
       },
       {
         path: 'roles',
         loadComponent: () =>
           import('./pages/admin/roles/roles').then((m) => m.AdminRolesComponent),
         title: 'Roles y permisos - Administración FinanceUp',
-        data: { titulo: 'Roles y permisos', migas: ['Administración', 'Roles y permisos'], buscaEn: '/admin/roles' },
+        data: { permiso: 'admin', titulo: 'Roles y permisos', migas: ['Administración', 'Roles y permisos'], buscaEn: '/admin/roles' },
       },
       {
         path: 'inversiones',
         loadComponent: () =>
           import('./pages/admin/inversiones/inversiones').then((m) => m.AdminInversionesComponent),
         title: 'Inversiones - Administración FinanceUp',
-        data: { titulo: 'Inversiones', migas: ['Administración', 'Inversiones'], buscaEn: '/admin/inversiones' },
+        data: { permiso: 'finanzas.ver', titulo: 'Inversiones', migas: ['Administración', 'Inversiones'], buscaEn: '/admin/inversiones' },
       },
       {
         path: 'metas',
         loadComponent: () =>
           import('./pages/admin/metas/metas').then((m) => m.AdminMetasComponent),
         title: 'Metas - Administración FinanceUp',
-        data: { titulo: 'Metas', migas: ['Administración', 'Metas'], buscaEn: '/admin/metas' },
+        data: { permiso: 'finanzas.ver', titulo: 'Metas', migas: ['Administración', 'Metas'], buscaEn: '/admin/metas' },
       },
       {
         path: 'educacion',
         loadComponent: () =>
           import('./pages/admin/educacion/educacion').then((m) => m.AdminEducacionComponent),
         title: 'Educación - Administración FinanceUp',
-        data: { titulo: 'Educación', migas: ['Administración', 'Educación'], buscaEn: '/admin/educacion' },
+        data: { permiso: 'cursos.ver', titulo: 'Educación', migas: ['Administración', 'Educación'], buscaEn: '/admin/educacion' },
       },
       {
         path: 'alianzas',
         loadComponent: () =>
           import('./pages/admin/alianzas/alianzas').then((m) => m.AdminAlianzasComponent),
         title: 'Alianzas - Administración FinanceUp',
-        data: { titulo: 'Alianzas', migas: ['Administración', 'Alianzas'], buscaEn: '/admin/alianzas' },
+        data: { permiso: 'alianzas.ver', titulo: 'Alianzas', migas: ['Administración', 'Alianzas'], buscaEn: '/admin/alianzas' },
       },
       {
         path: 'pqr',
         loadComponent: () =>
           import('./pages/admin/pqr/pqr').then((m) => m.AdminPqrComponent),
         title: 'PQR - Administración FinanceUp',
-        data: { titulo: 'PQR / Soporte', migas: ['Administración', 'PQR / Soporte'], buscaEn: '/admin/pqr' },
+        data: { permiso: 'pqr.ver', titulo: 'PQR / Soporte', migas: ['Administración', 'PQR / Soporte'], buscaEn: '/admin/pqr' },
       },
       {
         path: 'reportes',
         loadComponent: () =>
           import('./pages/admin/reportes/reportes').then((m) => m.AdminReportesComponent),
         title: 'Reportes - Administración FinanceUp',
-        data: { titulo: 'Reportes', migas: ['Administración', 'Reportes'], buscaEn: '/admin/reportes' },
-      },
-      {
-        path: 'notificaciones',
-        loadComponent: () =>
-          import('./pages/admin/notificaciones/notificaciones').then((m) => m.AdminNotificacionesComponent),
-        title: 'Notificaciones - Administración FinanceUp',
-        data: { titulo: 'Notificaciones', migas: ['Administración', 'Notificaciones'], buscaEn: '/admin/notificaciones' },
+        data: { permiso: 'reportes.ver', titulo: 'Reportes', migas: ['Administración', 'Reportes'], buscaEn: '/admin/reportes' },
       },
       {
         path: 'auditoria',
         loadComponent: () =>
           import('./pages/admin/auditoria/auditoria').then((m) => m.AdminAuditoriaComponent),
         title: 'Auditoría - Administración FinanceUp',
-        data: { titulo: 'Auditoría', migas: ['Administración', 'Auditoría'], buscaEn: '/admin/auditoria' },
+        data: { permiso: 'reportes.ver', titulo: 'Auditoría', migas: ['Administración', 'Auditoría'], buscaEn: '/admin/auditoria' },
       },
       {
         path: 'configuracion',
         loadComponent: () =>
           import('./pages/admin/configuracion/configuracion').then((m) => m.AdminConfiguracionComponent),
         title: 'Configuración - Administración FinanceUp',
-        data: { titulo: 'Configuración', migas: ['Administración', 'Configuración'], buscaEn: '/admin/configuracion' },
+        data: { permiso: 'admin', titulo: 'Configuración', migas: ['Administración', 'Configuración'], buscaEn: '/admin/configuracion' },
       },
     ],
   },
@@ -340,6 +333,7 @@ export const routes: Routes = [
               import('./pages/admin/libro-mayor/libro-mayor')
             .then((m) => m.AdminLibroMayorComponent),
             title: 'Admin Libro mayor - FinanceUp',
+            data: { permiso: 'finanzas.ver' },
           },
         ],
       },

@@ -6,14 +6,21 @@ import { API_URL, mensajeDeError } from './api';
 import { AuthService } from './auth';
 import type { EstadoUsuario, Rol, Usuario } from './auth';
 
-export type UsuarioLista = Omit<Usuario, 'password'>;
+export type UsuarioLista = Omit<Usuario, 'password'> & {
+  /** Rol de la base que se muestra (Administrador, Gerente, Asesor, Usuario...). */
+  nombreRol: string;
+};
+
+/** Nombre del rol normal en auth.rol. */
+export const ROL_USUARIO = 'Usuario';
 
 export interface DatosNuevoUsuario {
   nombre: string;
   apellido: string;
   email: string;
   password: string;
-  rol: Rol;
+  /** Nombre del rol en la base; el MID también acepta "admin" y "user". */
+  rol: string;
   telefono?: string;
   documento?: string;
 }
@@ -74,8 +81,15 @@ interface UsuarioMid {
   cedula: string;
   estado: string;
   rol: Rol;
+  roles?: string[];
   fecha_registro: string;
   ultima_sesion: string | null;
+}
+
+/** El rol que se muestra: Administrador primero, luego el rol del panel que tenga, si no "Usuario". */
+function nombreDelRol(u: UsuarioMid): string {
+  if (u.rol === 'admin') return ETIQUETA_ROL.admin;
+  return (u.roles ?? []).find((r) => r !== ROL_USUARIO) ?? ROL_USUARIO;
 }
 
 function aUsuario(u: UsuarioMid): UsuarioLista {
@@ -87,6 +101,8 @@ function aUsuario(u: UsuarioMid): UsuarioLista {
     telefono: u.telefono || undefined,
     documento: u.cedula || undefined,
     rol: u.rol,
+    roles: u.roles ?? [],
+    nombreRol: nombreDelRol(u),
     estado: ESTADOS[u.estado] ?? 'activo',
     fechaRegistro: u.fecha_registro,
     ultimoAcceso: u.ultima_sesion,
@@ -175,8 +191,8 @@ export class UsuariosService {
   }
 
   /** El MID cierra las sesiones del usuario: con el rol nuevo debe entrar otra vez. */
-  cambiarRol(usuario: UsuarioLista, nuevoRol: Rol): Observable<unknown> {
-    const motivo = `Rol cambiado de ${ETIQUETA_ROL[usuario.rol]} a ${ETIQUETA_ROL[nuevoRol]}.`;
+  cambiarRol(usuario: UsuarioLista, nuevoRol: string): Observable<unknown> {
+    const motivo = `Rol cambiado de ${usuario.nombreRol} a ${nuevoRol}.`;
     return this.http
       .put(`${API_URL}/admin/usuarios/${usuario.id}/rol`, { rol: nuevoRol })
       .pipe(tap(() => this.despues(usuario.email, 'cambio-rol', motivo)));

@@ -3,26 +3,15 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Va
 import { Router, RouterLink } from '@angular/router';
 import { AuthService, Perfil } from '../../../services/auth';
 import { mensajeDeError } from '../../../services/api';
-import { ETIQUETA_CATEGORIA } from '../../../services/notificaciones';
-import { CategoriaNotificacion, PreferenciasAdminService } from '../../../services/preferencias-admin';
+import { PreferenciasAdminService } from '../../../services/preferencias-admin';
 import { RolesService } from '../../../services/roles';
-import { SesionesAdminService } from '../../../services/sesiones-admin';
 import { PASSWORD_PATRON } from '../../../services/usuarios';
 import { IconComponent, NombreIcono } from '../../../shared/components/icon/icon';
 import { ModalComponent } from '../../../shared/components/modal/modal';
 import { ActividadAdminService } from '../../../shared/services/actividad-admin';
 import { ToastService } from '../../../shared/services/toast';
-import { formatearFechaHora, tiempoRelativo } from '../../../shared/utils/fechas';
 
-type Seccion = 'perfil' | 'seguridad' | 'notificaciones' | 'roles' | 'sistema' | 'privacidad' | 'sesiones';
-
-const DESCRIPCION_CATEGORIA: Record<CategoriaNotificacion, string> = {
-  seguridad: 'Intentos de acceso fallidos y accesos desde dispositivos nuevos.',
-  usuarios: 'Cuando se registra una cuenta nueva en la plataforma.',
-  pqr: 'Cuando llega una PQR o hay una con prioridad alta sin responder.',
-  alianzas: 'Cuando un usuario envía una solicitud a un aliado.',
-  actividad: 'Cambios importantes hechos por otros administradores.',
-};
+type Seccion = 'perfil' | 'seguridad' | 'roles' | 'sistema' | 'privacidad';
 
 function coincideConfirmacion(grupo: AbstractControl): ValidationErrors | null {
   return grupo.get('nueva')?.value === grupo.get('confirmar')?.value ? null : { noCoincide: true };
@@ -37,7 +26,6 @@ function coincideConfirmacion(grupo: AbstractControl): ValidationErrors | null {
 export class AdminConfiguracionComponent {
   private authService = inject(AuthService);
   private preferencias = inject(PreferenciasAdminService);
-  private sesionesService = inject(SesionesAdminService);
   private rolesService = inject(RolesService);
   private actividad = inject(ActividadAdminService);
   private toastService = inject(ToastService);
@@ -47,22 +35,17 @@ export class AdminConfiguracionComponent {
   readonly secciones: { valor: Seccion; etiqueta: string; icono: NombreIcono }[] = [
     { valor: 'perfil', etiqueta: 'Perfil', icono: 'user' },
     { valor: 'seguridad', etiqueta: 'Seguridad', icono: 'lock' },
-    { valor: 'notificaciones', etiqueta: 'Notificaciones', icono: 'bell' },
     { valor: 'roles', etiqueta: 'Roles y permisos', icono: 'shield-check' },
     { valor: 'sistema', etiqueta: 'Configuración del sistema', icono: 'settings' },
     { valor: 'privacidad', etiqueta: 'Privacidad', icono: 'eye' },
-    { valor: 'sesiones', etiqueta: 'Sesiones activas', icono: 'clock' },
   ];
-  readonly categorias = Object.entries(ETIQUETA_CATEGORIA) as [CategoriaNotificacion, string][];
-  readonly descripcionCategoria = DESCRIPCION_CATEGORIA;
-  readonly accesos = this.sesionesService.accesos;
   readonly totalPermisos = computed(() => this.rolesService.todosLosPermisos().length);
   readonly retenciones = [90, 180, 365, 730];
   readonly expiraciones = [15, 30, 60, 120];
 
   seccion = signal<Seccion>('perfil');
   prefs = this.preferencias.prefs;
-  sesiones = this.sesionesService.sesiones;
+  cerrandoTodas = signal(false);
   modal = signal<'dosFactores' | 'cerrarTodas' | null>(null);
   errorPassword = signal('');
 
@@ -122,14 +105,6 @@ export class AdminConfiguracionComponent {
     sesionExpiraMin: [this.prefs().sesionExpiraMin],
     mantenimiento: [this.prefs().sistema.mantenimiento],
   });
-
-  ultimaActividad(fecha: string): string {
-    return tiempoRelativo(fecha);
-  }
-
-  fechaHora(fecha: string): string {
-    return formatearFechaHora(fecha);
-  }
 
   errorPasswordCampo(campo: 'actual' | 'nueva' | 'confirmar'): string {
     const control = this.passwordForm.controls[campo];
@@ -207,12 +182,6 @@ export class AdminConfiguracionComponent {
     this.modal.set(null);
   }
 
-  alternarNotificacion(categoria: CategoriaNotificacion, evento: Event): void {
-    const activa = (evento.target as HTMLInputElement).checked;
-    this.preferencias.actualizar({ notificaciones: { ...this.prefs().notificaciones, [categoria]: activa } });
-    this.toastService.success(`${ETIQUETA_CATEGORIA[categoria]}: ${activa ? 'activadas' : 'desactivadas'}.`);
-  }
-
   guardarSistema(): void {
     const v = this.sistemaForm.getRawValue();
     const datos = {
@@ -255,27 +224,20 @@ export class AdminConfiguracionComponent {
     this.toastService.success('Descarga iniciada.');
   }
 
-  cerrarSesion(id: string): void {
-    this.sesionesService.cerrar(id);
-    this.actividad.registrar('Seguridad', 'Cerró una sesión activa');
-    this.toastService.success('Sesión cerrada.');
-  }
-
-  cerrarOtras(): void {
-    const cerradas = this.sesionesService.cerrarOtras();
-    if (cerradas === 0) {
-      this.toastService.info('No hay otras sesiones abiertas.');
-      return;
-    }
-    this.actividad.registrar('Seguridad', 'Cerró las demás sesiones', `${cerradas} sesiones.`);
-    this.toastService.success(`Se cerraron ${cerradas} sesiones.`);
-  }
-
+  /** El MID invalida todos los tokens de la cuenta (queda en la auditoría) y aquí se borra la sesión local. */
   confirmarCerrarTodas(): void {
-    this.actividad.registrar('Seguridad', 'Cerró todas las sesiones');
-    this.sesionesService.cerrarOtras();
-    this.modal.set(null);
-    this.authService.cerrarSesion();
-    this.router.navigateByUrl('/login');
+    if (this.cerrandoTodas()) return;
+    this.cerrandoTodas.set(true);
+    this.authService.cerrarTodasLasSesiones().subscribe({
+      next: () => {
+        this.modal.set(null);
+        this.toastService.success('Se cerraron todas tus sesiones.');
+        this.router.navigateByUrl('/login');
+      },
+      error: (error) => {
+        this.cerrandoTodas.set(false);
+        this.toastService.error(mensajeDeError(error));
+      },
+    });
   }
 }

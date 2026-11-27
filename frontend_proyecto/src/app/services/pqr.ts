@@ -4,7 +4,6 @@ import { Observable, map, tap } from 'rxjs';
 
 import { API_URL, mensajeDeError } from './api';
 import { AuthService } from './auth';
-import { NotificacionesService } from './notificaciones';
 
 export type EstadoPqr = 'Abierta' | 'En revisión' | 'Resuelta' | 'Cerrada' | 'Rechazada';
 export type PrioridadPqr = 'Alta' | 'Media' | 'Baja';
@@ -145,7 +144,6 @@ function aPqr(p: PqrMid): Pqr {
 export class PqrService {
   private http = inject(HttpClient);
   private authService = inject(AuthService);
-  private notificaciones = inject(NotificacionesService);
 
   /** PQR del usuario con sesión (GET /pqr/usuario/:id). */
   readonly misPqr = signal<Pqr[]>([]);
@@ -198,13 +196,6 @@ export class PqrService {
 
     return this.http.post<{ id_pqr: number; radicado: string }>(`${API_URL}/pqr`, cuerpo).pipe(
       map((r) => {
-        this.notificaciones.agregar({
-          categoria: 'pqr',
-          titulo: 'Nueva PQR recibida',
-          detalle: `${datos.titulo} · ${r.radicado}.`,
-          ruta: '/admin/pqr',
-          nivel: datos.prioridad === 'Alta' ? 'warning' : 'info',
-        });
         return { idPqr: r.id_pqr, radicado: r.radicado };
       })
     );

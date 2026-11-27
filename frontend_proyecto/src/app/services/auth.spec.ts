@@ -207,6 +207,49 @@ describe('AuthService', () => {
     expect(service.estaAutenticado()).toBe(false);
     expect(sessionStorage.getItem('financeup_user')).toBeNull();
   });
+  it('cerrar todas las sesiones llama al MID y borra la sesión local', () => {
+    service.verificarCodigo('tv-1', '123456').subscribe();
+    http.expectOne(`${API_URL}/login/verificar`).flush(SESION_MID);
+
+    service.cerrarTodasLasSesiones().subscribe();
+    const peticion = http.expectOne(`${API_URL}/logout/todas`);
+    expect(peticion.request.method).toBe('POST');
+    peticion.flush({ mensaje: 'Se cerraron todas tus sesiones' });
+
+    expect(service.estaAutenticado()).toBe(false);
+  });
+
+  describe('permisos del panel', () => {
+    it('un Gerente entra al panel solo con los permisos de su rol', () => {
+      service.verificarCodigo('tv-1', '123456').subscribe();
+      http
+        .expectOne(`${API_URL}/login/verificar`)
+        .flush({ ...SESION_MID, roles: ['Gerente'], permisos: ['usuarios.ver', 'reportes.ver'] });
+
+      expect(service.entraAlPanel()).toBe(true);
+      expect(service.rutaDeInicio(service.obtenerUsuario()!)).toBe('/admin');
+      expect(service.puede('usuarios.ver')).toBe(true);
+      expect(service.puede('usuarios.crear')).toBe(false);
+      expect(service.puede('admin')).toBe(false);
+    });
+
+    it('el Administrador puede todo', () => {
+      service.iniciarSesion('admin@financeup.com', 'Admin1234').subscribe();
+      http.expectOne(`${API_URL}/login`).flush({ ...SESION_MID, rol: 'admin', requiere_codigo: false });
+
+      expect(service.puede('admin')).toBe(true);
+      expect(service.puede('cursos.eliminar')).toBe(true);
+    });
+
+    it('un usuario sin permisos no entra al panel', () => {
+      service.verificarCodigo('tv-1', '123456').subscribe();
+      http.expectOne(`${API_URL}/login/verificar`).flush(SESION_MID);
+
+      expect(service.entraAlPanel()).toBe(false);
+      expect(service.rutaDeInicio(service.obtenerUsuario()!)).toBe('/home');
+      expect(service.puede('usuarios.ver')).toBe(false);
+    });
+  });
 });
 
 describe('mensajeDeError', () => {

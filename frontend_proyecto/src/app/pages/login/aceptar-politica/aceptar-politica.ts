@@ -46,7 +46,7 @@ export class AceptarPoliticaComponent {
       next: () => {
         this.cargando.set(false);
         this.toastService.success('Listo, ya puedes usar FinanceUp.');
-        this.router.navigateByUrl('/home');
+        this.router.navigateByUrl(this.authService.rutaDeInicio(this.authService.obtenerUsuario()!));
       },
       error: (error) => {
         this.cargando.set(false);

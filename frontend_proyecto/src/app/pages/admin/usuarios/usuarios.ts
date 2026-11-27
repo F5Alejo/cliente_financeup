@@ -2,14 +2,15 @@ import { Component, WritableSignal, computed, inject, signal } from '@angular/co
 import { Observable } from 'rxjs';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { mensajeDeError } from '../../../services/api';
-import { AuthService, EstadoUsuario, Rol } from '../../../services/auth';
+import { AuthService, EstadoUsuario } from '../../../services/auth';
+import { RolesService } from '../../../services/roles';
 import {
   ETIQUETA_ACCION,
   ETIQUETA_ESTADO,
-  ETIQUETA_ROL,
   MOTIVO_MIN_CARACTERES,
   NOMBRE_MIN_CARACTERES,
   PASSWORD_PATRON,
+  ROL_USUARIO,
   UsuarioLista,
   UsuariosService,
 } from '../../../services/usuarios';
@@ -57,13 +58,32 @@ const normalizar = (texto: string): string =>
 export class AdminUsuariosComponent {
   private usuariosService = inject(UsuariosService);
   private authService = inject(AuthService);
+  private rolesService = inject(RolesService);
   private toastService = inject(ToastService);
   private fb = inject(FormBuilder).nonNullable;
 
-  readonly roles: { valor: Rol; etiqueta: string; descripcion: string }[] = [
-    { valor: 'admin', etiqueta: ETIQUETA_ROL.admin, descripcion: 'Acceso completo al panel de administración.' },
-    { valor: 'user', etiqueta: ETIQUETA_ROL.user, descripcion: 'Acceso a la plataforma sin permisos de administración.' },
-  ];
+  /** Lo que puede hacer quien entra (el MID revisa lo mismo en cada petición). */
+  readonly esAdministrador = this.authService.puede('admin');
+  readonly puedeCrear = this.authService.puede('usuarios.crear');
+  readonly puedeEditar = this.authService.puede('usuarios.editar');
+  readonly puedeBloquear = this.authService.puede('usuarios.bloquear');
+
+  /**
+   * Roles de la base (Roles y permisos). Solo el Administrador los consulta y asigna;
+   * los demás crean cuentas con el rol Usuario.
+   */
+  roles = computed(() => {
+    const deLaBase = this.rolesService.roles().map((r) => ({
+      valor: r.nombre,
+      etiqueta: r.nombre,
+      descripcion: r.descripcion || `${r.permisos.length} permisos del panel.`,
+    }));
+    if (deLaBase.length) return deLaBase;
+    const enUso = [...new Set([ROL_USUARIO, ...this.usuarios().map((u) => u.nombreRol)])];
+    return enUso.map((nombre) => ({ valor: nombre, etiqueta: nombre, descripcion: '' }));
+  });
+  /** El rol de una cuenta nueva: el Administrador elige; los demás solo pueden crear usuarios normales. */
+  rolesParaCrear = computed(() => (this.esAdministrador ? this.roles() : this.roles().filter((r) => r.valor === ROL_USUARIO)));
   readonly pestanas: { valor: FiltroEstado; etiqueta: string }[] = [
     { valor: '', etiqueta: 'Todos' },
     { valor: 'activo', etiqueta: 'Activos' },
@@ -75,7 +95,6 @@ export class AdminUsuariosComponent {
     { id: 'csv', etiqueta: 'CSV (.csv)', icono: 'file-text' },
   ];
   readonly esqueletos = [1, 2, 3, 4, 5, 6];
-  readonly etiquetaRol = ETIQUETA_ROL;
   readonly etiquetaEstado = ETIQUETA_ESTADO;
   readonly motivoMin = MOTIVO_MIN_CARACTERES;
   readonly adminEmail = this.authService.obtenerUsuario()?.email ?? '';
@@ -89,7 +108,7 @@ export class AdminUsuariosComponent {
   mostrarEsqueleto = computed(() => this.cargando() && this.usuarios().length === 0);
 
   busqueda = signal('');
-  filtroRol = signal<Rol | ''>('');
+  filtroRol = signal('');
   filtroEstado = signal<FiltroEstado>('');
   filtroRegistro = signal<FiltroRegistro>('');
   fechaDesde = signal('');
@@ -100,14 +119,14 @@ export class AdminUsuariosComponent {
 
   modal = signal<EstadoModal | null>(null);
   motivo = signal('');
-  rolSeleccionado = signal<Rol>('user');
+  rolSeleccionado = signal(ROL_USUARIO);
   errorModal = signal('');
   formulario = this.fb.group({
     nombre: ['', [Validators.required, Validators.minLength(NOMBRE_MIN_CARACTERES)]],
     apellido: ['', [Validators.required, Validators.minLength(NOMBRE_MIN_CARACTERES)]],
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.pattern(PASSWORD_PATRON)]],
-    rol: ['user' as Rol, Validators.required],
+    rol: [ROL_USUARIO, Validators.required],
     telefono: [''],
     documento: [''],
   });
@@ -130,7 +149,7 @@ export class AdminUsuariosComponent {
     return this.usuarios()
       .filter((u) => {
         if (texto && !normalizar(`${this.nombreCompleto(u)} ${u.email} ${u.documento ?? ''}`).includes(texto)) return false;
-        if (rol && u.rol !== rol) return false;
+        if (rol && u.nombreRol !== rol) return false;
 
         if (registro && u.fechaRegistro) {
           if (registro === 'rango') {
@@ -204,12 +223,17 @@ export class AdminUsuariosComponent {
   });
 
   constructor() {
+    if (this.esAdministrador) {
+      this.rolesService.cargar();
+    }
     enlazarConShell(
       (termino) => {
         this.busqueda.set(termino);
         this.pagina.set(1);
       },
-      () => this.abrirModal('formulario')
+      () => {
+        if (this.puedeCrear) this.abrirModal('formulario');
+      }
     );
   }
 
@@ -272,15 +296,23 @@ export class AdminUsuariosComponent {
   }
 
   accionesDe(usuario: UsuarioLista): AccionMenu[] {
-    const propia = this.esMiCuenta(usuario);
+    // Solo el Administrador toca cuentas de otros administradores
+    const propia = this.esMiCuenta(usuario) || (usuario.rol === 'admin' && !this.esAdministrador);
     const reactivable = usuario.estado === 'bloqueado' || usuario.estado === 'suspendido';
 
     const acciones: AccionMenu[] = [
       { id: 'perfil', etiqueta: 'Ver perfil', icono: 'eye' },
-      { id: 'editar', etiqueta: 'Editar', icono: 'pencil', deshabilitado: propia },
-      { id: 'rol', etiqueta: 'Cambiar rol', icono: 'shield-check', deshabilitado: propia },
       { id: 'actividad', etiqueta: 'Ver actividad', icono: 'activity' },
     ];
+    if (this.puedeEditar) {
+      acciones.splice(1, 0, { id: 'editar', etiqueta: 'Editar', icono: 'pencil', deshabilitado: propia });
+    }
+    if (this.esAdministrador) {
+      acciones.splice(-1, 0, { id: 'rol', etiqueta: 'Cambiar rol', icono: 'shield-check', deshabilitado: propia });
+    }
+    if (!this.puedeBloquear) {
+      return this.conReset(acciones, propia);
+    }
 
     if (reactivable) {
       acciones.push({
@@ -294,7 +326,13 @@ export class AdminUsuariosComponent {
       acciones.push({ id: 'bloquear', etiqueta: 'Bloquear', icono: 'ban', separador: !reactivable, deshabilitado: propia });
     }
 
-    acciones.push({ id: 'reset', etiqueta: 'Restablecer contraseña', icono: 'key', deshabilitado: propia });
+    return this.conReset(acciones, propia);
+  }
+
+  private conReset(acciones: AccionMenu[], propia: boolean): AccionMenu[] {
+    if (this.puedeEditar) {
+      acciones.push({ id: 'reset', etiqueta: 'Restablecer contraseña', icono: 'key', separador: !this.puedeBloquear, deshabilitado: propia });
+    }
     return acciones;
   }
 
@@ -309,7 +347,7 @@ export class AdminUsuariosComponent {
         this.abrirModal('formulario', usuario);
         break;
       case 'rol':
-        this.rolSeleccionado.set(usuario.rol);
+        this.rolSeleccionado.set(usuario.nombreRol);
         this.abrirModal('rol', usuario);
         break;
       case 'bloquear':
@@ -332,7 +370,7 @@ export class AdminUsuariosComponent {
           nombre: usuario.nombre,
           apellido: usuario.apellido ?? '',
           email: usuario.email,
-          rol: usuario.rol,
+          rol: usuario.nombreRol,
           telefono: usuario.telefono ?? '',
           documento: usuario.documento ?? '',
         });
@@ -341,7 +379,7 @@ export class AdminUsuariosComponent {
         this.formulario.controls.password.disable();
         this.formulario.controls.rol.disable();
       } else {
-        this.formulario.reset({ rol: 'user' });
+        this.formulario.reset({ rol: ROL_USUARIO });
       }
     }
 
@@ -419,7 +457,7 @@ export class AdminUsuariosComponent {
       Correo: u.email,
       Documento: u.documento ?? '',
       Teléfono: u.telefono ?? '',
-      Rol: ETIQUETA_ROL[u.rol],
+      Rol: u.nombreRol,
       Estado: ETIQUETA_ESTADO[u.estado ?? 'activo'],
       'Último acceso': u.ultimoAcceso ? formatearFechaHora(u.ultimoAcceso) : 'Nunca',
       'Fecha de registro': formatearFecha(u.fechaRegistro),

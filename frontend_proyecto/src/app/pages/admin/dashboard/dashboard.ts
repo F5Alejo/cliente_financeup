@@ -1,6 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AlianzasService } from '../../../services/alianzas';
+import { AuthService } from '../../../services/auth';
 import { EducacionService } from '../../../services/educacion';
 import { PqrService } from '../../../services/pqr';
 import { UsuariosService } from '../../../services/usuarios';
@@ -68,13 +69,27 @@ export class AdminDashboardComponent {
   private actividadAdmin = inject(ActividadAdminService);
   private shell = inject(AdminBusquedaService);
   private router = inject(Router);
+  private authService = inject(AuthService);
+
+  /** Cada indicador sale solo si el rol puede ver ese módulo (el MID niega el resto). */
+  readonly ver = {
+    usuarios: this.authService.puede('usuarios.ver'),
+    pqr: this.authService.puede('pqr.ver'),
+    alianzas: this.authService.puede('alianzas.ver'),
+    cursos: this.authService.puede('cursos.ver'),
+    actividad: this.authService.puede('reportes.ver'),
+  };
+
+  puede(permiso: string): boolean {
+    return this.authService.puede(permiso);
+  }
 
   constructor() {
     // Ofertas, solicitudes de crédito y PQR salen del MID
     this.alianzasService.cargarOfertas();
-    this.alianzasService.cargarSolicitudesAdmin();
-    this.pqrService.cargarPqrAdmin();
-    this.actividadAdmin.cargar();
+    if (this.ver.alianzas) this.alianzasService.cargarSolicitudesAdmin();
+    if (this.ver.pqr) this.pqrService.cargarPqrAdmin();
+    if (this.ver.actividad) this.actividadAdmin.cargar();
   }
 
   readonly esqueletos = [1, 2, 3, 4, 5];

@@ -119,73 +119,17 @@
           </div>
         </section>
 
-        <section class="card" aria-labelledby="t-historial">
-          <div class="card-head">
-            <div>
-              <h2 class="card-title" id="t-historial">Historial de accesos</h2>
-              <p class="card-hint">Los últimos inicios de sesión en tu cuenta.</p>
-            </div>
-          </div>
-          <div class="card-body sin-relleno">
-            <div class="table-wrap">
-              <table class="table">
-                <caption class="sr-only">Historial de accesos</caption>
-                <thead>
-                  <tr><th scope="col">Fecha y hora</th><th scope="col">Dispositivo</th><th scope="col" class="hide-md">IP</th><th scope="col" class="hide-lg">Ubicación</th><th scope="col">Resultado</th></tr>
-                </thead>
-                <tbody>
-                  @for (a of accesos; track a.fecha) {
-                    <tr>
-                      <td class="nowrap">{{ fechaHora(a.fecha) }}</td>
-                      <td>{{ a.dispositivo }}</td>
-                      <td class="hide-md mono">{{ a.ip }}</td>
-                      <td class="hide-lg">{{ a.ubicacion }}</td>
-                      <td><span [class]="'badge ' + (a.resultado === 'Exitoso' ? 'badge-activo' : 'badge-bloqueado')">{{ a.resultado }}</span></td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
         <section class="card" aria-labelledby="t-cerrar">
           <div class="card-body">
             <div class="setting-row">
               <div>
                 <h2 class="card-title" id="t-cerrar">Sesiones abiertas</h2>
-                <span class="setting-desc">Tienes {{ sesiones().length }} {{ sesiones().length === 1 ? 'sesión' : 'sesiones' }} abiertas. Ciérralas si no reconoces alguna.</span>
+                <span class="setting-desc">Si dejaste la cuenta abierta en otro equipo, ciérrala en todos a la vez.</span>
               </div>
               <div class="acciones-fila">
-                <button type="button" class="btn btn-secondary" (click)="seccion.set('sesiones')">Ver sesiones</button>
                 <button type="button" class="btn btn-danger" (click)="modal.set('cerrarTodas')">Cerrar todas las sesiones</button>
               </div>
             </div>
-          </div>
-        </section>
-      }
-
-      @case ('notificaciones') {
-        <section class="card" aria-labelledby="t-notif">
-          <div class="card-head">
-            <div>
-              <h2 class="card-title" id="t-notif">Notificaciones</h2>
-              <p class="card-hint">Elige qué avisos quieres recibir en el panel.</p>
-            </div>
-          </div>
-          <div class="card-body">
-            @for (c of categorias; track c[0]) {
-              <div class="setting-row">
-                <div>
-                  <span class="setting-title" [id]="'n-' + c[0]">{{ c[1] }}</span>
-                  <span class="setting-desc">{{ descripcionCategoria[c[0]] }}</span>
-                </div>
-                <label class="switch">
-                  <input type="checkbox" role="switch" [attr.aria-labelledby]="'n-' + c[0]" [checked]="prefs().notificaciones[c[0]]" (change)="alternarNotificacion(c[0], $event)" />
-                  <span class="track"></span>
-                </label>
-              </div>
-            }
           </div>
         </section>
       }
@@ -328,45 +272,6 @@
         </section>
       }
 
-      @case ('sesiones') {
-        <section class="card" aria-labelledby="t-ses">
-          <div class="card-head">
-            <div>
-              <h2 class="card-title" id="t-ses">Sesiones activas</h2>
-              <p class="card-hint">Dispositivos donde tu cuenta tiene una sesión abierta.</p>
-            </div>
-            <button type="button" class="btn btn-secondary" [disabled]="sesiones().length <= 1" (click)="cerrarOtras()">Cerrar las demás</button>
-          </div>
-          <div class="card-body sin-relleno">
-            <div class="table-wrap">
-              <table class="table">
-                <caption class="sr-only">Sesiones activas</caption>
-                <thead>
-                  <tr><th scope="col">Dispositivo</th><th scope="col" class="hide-md">IP</th><th scope="col" class="hide-lg">Ubicación</th><th scope="col">Última actividad</th><th scope="col" class="col-actions"><span class="sr-only">Acciones</span></th></tr>
-                </thead>
-                <tbody>
-                  @for (s of sesiones(); track s.id) {
-                    <tr>
-                      <td>
-                        <span class="cell-strong">{{ s.dispositivo }}</span>
-                        @if (s.actual) { <span class="badge badge-activo">Esta sesión</span> }
-                      </td>
-                      <td class="hide-md mono">{{ s.ip }}</td>
-                      <td class="hide-lg">{{ s.ubicacion }}</td>
-                      <td>{{ s.actual ? 'Ahora' : ultimaActividad(s.ultimaActividad) }}</td>
-                      <td class="col-actions">
-                        @if (!s.actual) {
-                          <button type="button" class="btn btn-secondary btn-corto" (click)="cerrarSesion(s.id)">Cerrar sesión</button>
-                        }
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-      }
     }
   </div>
 </div>
@@ -391,7 +296,7 @@
       [alertdialog]="true"
       (cerrar)="modal.set(null)">
       <button pie type="button" class="btn btn-secondary" (click)="modal.set(null)">Cancelar</button>
-      <button pie type="button" class="btn btn-danger" (click)="confirmarCerrarTodas()">Cerrar todas</button>
+      <button pie type="button" class="btn btn-danger" [disabled]="cerrandoTodas()" (click)="confirmarCerrarTodas()">Cerrar todas</button>
     </app-modal>
   }
 }

@@ -29,6 +29,10 @@ export interface Usuario {
   nombre: string;
   apellido?: string;
   rol: Rol;
+  /** Nombres de sus roles en la base (Administrador, Gerente...). */
+  roles?: string[];
+  /** Permisos del panel que le dan sus roles ("usuarios.ver", "pqr.responder"...). */
+  permisos?: string[];
   estado?: EstadoUsuario;
   motivoBloqueo?: string;
   fechaRegistro?: string;
@@ -73,6 +77,8 @@ interface SesionMid {
   apellido: string;
   email: string;
   rol: Rol;
+  roles?: string[];
+  permisos?: string[];
   estado: EstadoUsuario;
   debe_aceptar_politica?: boolean;
 }
@@ -170,6 +176,8 @@ export class AuthService {
       nombre: sesion.nombre,
       apellido: sesion.apellido,
       rol: sesion.rol,
+      roles: sesion.roles ?? [],
+      permisos: sesion.permisos ?? [],
       estado: sesion.estado,
       ultimoAcceso: new Date().toISOString(),
       debeAceptarPolitica: sesion.rol !== 'admin' && !!sesion.debe_aceptar_politica,
@@ -215,12 +223,34 @@ export class AuthService {
       );
   }
 
-  /** A dónde va cada quien al entrar: el admin a su panel; el usuario a aceptar la política si le falta. */
+  /**
+   * A dónde va cada quien al entrar: el admin a su panel; los demás aceptan la política si les falta,
+   * y quien tiene permisos del panel (Asesor, Gerente...) entra al panel.
+   */
   rutaDeInicio(usuario: Usuario): string {
     if (usuario.rol === 'admin') {
       return '/admin';
     }
-    return usuario.debeAceptarPolitica ? '/aceptar-politica' : '/home';
+    if (usuario.debeAceptarPolitica) {
+      return '/aceptar-politica';
+    }
+    return usuario.permisos?.length ? '/admin' : '/home';
+  }
+
+  /** True si es Administrador o su rol tiene algún permiso del panel. */
+  entraAlPanel(): boolean {
+    return this.usuarioActual?.rol === 'admin' || !!this.usuarioActual?.permisos?.length;
+  }
+
+  /**
+   * True si puede hacer esa acción del panel. "admin" pide el rol Administrador
+   * (roles, configuración); el Administrador puede todo.
+   */
+  puede(permiso: string): boolean {
+    if (this.usuarioActual?.rol === 'admin') {
+      return true;
+    }
+    return permiso !== 'admin' && !!this.usuarioActual?.permisos?.includes(permiso);
   }
 
   /** Cambia la contraseña desde el perfil (el MID revisa que la actual sea correcta). */
@@ -271,6 +301,16 @@ export class AuthService {
       this.http.post(`${API_URL}/logout`, {}).subscribe({ error: () => {} });
     }
     this.borrarSesion();
+  }
+
+  /** Cierra la sesión en todos los navegadores (también en este). */
+  cerrarTodasLasSesiones(): Observable<Mensaje> {
+    return this.http.post<Mensaje>(`${API_URL}/logout/todas`, {}).pipe(
+      map((respuesta) => {
+        this.borrarSesion();
+        return respuesta;
+      }),
+    );
   }
 
   /** Borra la sesión guardada en el navegador (sin llamar al MID). */
