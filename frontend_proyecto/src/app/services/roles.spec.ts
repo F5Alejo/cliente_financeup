@@ -1,63 +1,105 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
-import { RolesService, TODOS_LOS_PERMISOS } from './roles';
+import { API_URL } from './api';
+import { RolAdmin, RolesService } from './roles';
+
+const MODULOS = [
+  { id: 'usuarios', nombre: 'Usuarios', acciones: [{ id: 'ver', etiqueta: 'Ver' }, { id: 'crear', etiqueta: 'Crear' }] },
+  { id: 'reportes', nombre: 'Reportes', acciones: [{ id: 'ver', etiqueta: 'Ver' }] },
+];
+
+const ROLES: RolAdmin[] = [
+  { id: 1, nombre: 'Administrador', descripcion: '', permisos: ['usuarios.ver', 'usuarios.crear', 'reportes.ver'], usuarios: 2, sistema: true, bloqueado: true },
+  { id: 2, nombre: 'Asesor', descripcion: 'Atiende PQR', permisos: ['usuarios.ver'], usuarios: 0, sistema: false, bloqueado: false },
+];
 
 describe('RolesService', () => {
   let service: RolesService;
+  let http: HttpTestingController;
+
+  /** Responde la recarga que hace el servicio después de cada cambio. */
+  function responderRecarga(roles: RolAdmin[] = ROLES): void {
+    http.expectOne(`${API_URL}/admin/permisos`).flush(MODULOS);
+    http.expectOne(`${API_URL}/admin/roles`).flush(roles);
+  }
 
   beforeEach(() => {
-    TestBed.configureTestingModule({});
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     service = TestBed.inject(RolesService);
+    http = TestBed.inject(HttpTestingController);
   });
 
-  it('el rol Administrador tiene todos los permisos y no se puede modificar', () => {
-    const admin = service.obtener('admin')!;
+  afterEach(() => http.verify());
 
-    expect(admin.permisos).toHaveLength(TODOS_LOS_PERMISOS.length);
-    expect(service.guardarPermisos('admin', []).exito).toBe(false);
-    expect(service.editar('admin', 'Otro nombre', '').exito).toBe(false);
-    expect(service.obtener('admin')!.permisos).toHaveLength(TODOS_LOS_PERMISOS.length);
+  it('trae los permisos y los roles del MID', () => {
+    service.cargar();
+    expect(service.cargando()).toBe(true);
+    responderRecarga();
+
+    expect(service.cargando()).toBe(false);
+    expect(service.todosLosPermisos()).toEqual(['usuarios.ver', 'usuarios.crear', 'reportes.ver']);
+    expect(service.obtener(2)?.nombre).toBe('Asesor');
   });
 
-  it('crea un rol vacío o copiando los permisos de otro', () => {
-    const vacio = service.crear('Supervisor', 'Supervisa al equipo');
-    const copia = service.crear('Auditor', '', 'analista');
+  it('si el MID falla deja el mensaje de error', () => {
+    service.cargar();
+    http.expectOne(`${API_URL}/admin/permisos`).flush({ error: 'Solo un administrador puede ver esta informacion' }, { status: 403, statusText: 'Forbidden' });
+    http.expectOne(`${API_URL}/admin/roles`);
 
-    expect(vacio.rol?.permisos).toEqual([]);
-    expect(copia.rol?.permisos).toEqual(service.obtener('analista')!.permisos);
-    expect(vacio.rol?.sistema).toBe(false);
+    expect(service.cargando()).toBe(false);
+    expect(service.error()).toBe('Solo un administrador puede ver esta informacion');
   });
 
-  it('rechaza nombres cortos o repetidos', () => {
-    expect(service.crear('ab', '').exito).toBe(false);
-    expect(service.crear('  moderador ', '').exito).toBe(false);
-    expect(service.roles().filter((r) => r.nombre.toLowerCase() === 'moderador')).toHaveLength(1);
+  it('crea un rol copiando los permisos de otro y devuelve el id nuevo', () => {
+    service.cargar();
+    responderRecarga();
+
+    let idNuevo = 0;
+    service.crear(' Auditor ', 'Revisa', 2).subscribe((id) => (idNuevo = id));
+
+    const crear = http.expectOne(`${API_URL}/admin/roles`);
+    expect(crear.request.method).toBe('POST');
+    expect(crear.request.body).toEqual({ nombre: 'Auditor', descripcion: 'Revisa' });
+    crear.flush({ id: 7, mensaje: 'Rol creado' });
+
+    const permisos = http.expectOne(`${API_URL}/admin/roles/7/permisos`);
+    expect(permisos.request.body).toEqual({ permisos: ['usuarios.ver'] });
+    permisos.flush({ id: 7, mensaje: 'Permisos guardados' });
+
+    responderRecarga();
+    expect(idNuevo).toBe(7);
   });
 
-  it('guarda permisos ignorando identificadores desconocidos y sin duplicados', () => {
-    service.guardarPermisos('moderador', ['usuarios.ver', 'usuarios.ver', 'inventado.borrar', 'pqr.cerrar']);
+  it('duplica con un nombre que no esté en uso', () => {
+    service.cargar();
+    responderRecarga([...ROLES, { ...ROLES[1], id: 3, nombre: 'Asesor (copia)' }]);
 
-    expect(service.obtener('moderador')!.permisos).toEqual(['usuarios.ver', 'pqr.cerrar']);
+    service.duplicar(ROLES[1]).subscribe();
+    const crear = http.expectOne(`${API_URL}/admin/roles`);
+    expect(crear.request.body.nombre).toBe('Asesor (copia 2)');
+    crear.flush({ id: 8, mensaje: 'Rol creado' });
+    http.expectOne(`${API_URL}/admin/roles/8/permisos`).flush({ id: 8 });
+    responderRecarga();
   });
 
-  it('duplica un rol con un nombre nuevo y sus mismos permisos', () => {
-    const primera = service.duplicar('moderador');
-    const segunda = service.duplicar('moderador');
+  it('valida nombres cortos o repetidos antes de llamar al MID', () => {
+    service.cargar();
+    responderRecarga();
 
-    expect(primera.rol?.nombre).toBe('Moderador (copia)');
-    expect(segunda.rol?.nombre).toBe('Moderador (copia 2)');
-    expect(primera.rol?.permisos).toEqual(service.obtener('moderador')!.permisos);
+    expect(service.validarNombre('ab')).toContain('mínimo');
+    expect(service.validarNombre('  asesor ')).toBe('Ya existe un rol con ese nombre.');
+    expect(service.validarNombre('Asesor', 2)).toBeNull();
   });
 
-  it('no elimina roles de sistema ni roles con usuarios asignados', () => {
-    expect(service.eliminar('admin', 0).exito).toBe(false);
-    expect(service.eliminar('user', 0).exito).toBe(false);
-    expect(service.eliminar('moderador', 2).exito).toBe(false);
-    expect(service.obtener('moderador')).toBeDefined();
-  });
+  it('elimina con DELETE y recarga la lista', () => {
+    service.eliminar(2).subscribe();
+    const borrar = http.expectOne(`${API_URL}/admin/roles/2`);
+    expect(borrar.request.method).toBe('DELETE');
+    borrar.flush({ id: 2, mensaje: 'Rol eliminado' });
+    responderRecarga([ROLES[0]]);
 
-  it('elimina un rol sin usuarios', () => {
-    expect(service.eliminar('analista', 0).exito).toBe(true);
-    expect(service.obtener('analista')).toBeUndefined();
+    expect(service.roles()).toHaveLength(1);
   });
 });

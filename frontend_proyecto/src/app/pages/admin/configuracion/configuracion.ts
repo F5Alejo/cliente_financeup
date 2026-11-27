@@ -5,9 +5,9 @@ import { AuthService, Perfil } from '../../../services/auth';
 import { mensajeDeError } from '../../../services/api';
 import { ETIQUETA_CATEGORIA } from '../../../services/notificaciones';
 import { CategoriaNotificacion, PreferenciasAdminService } from '../../../services/preferencias-admin';
-import { RolesService, TODOS_LOS_PERMISOS } from '../../../services/roles';
+import { RolesService } from '../../../services/roles';
 import { SesionesAdminService } from '../../../services/sesiones-admin';
-import { PASSWORD_PATRON, UsuariosService } from '../../../services/usuarios';
+import { PASSWORD_PATRON } from '../../../services/usuarios';
 import { IconComponent, NombreIcono } from '../../../shared/components/icon/icon';
 import { ModalComponent } from '../../../shared/components/modal/modal';
 import { ActividadAdminService } from '../../../shared/services/actividad-admin';
@@ -39,7 +39,6 @@ export class AdminConfiguracionComponent {
   private preferencias = inject(PreferenciasAdminService);
   private sesionesService = inject(SesionesAdminService);
   private rolesService = inject(RolesService);
-  private usuariosService = inject(UsuariosService);
   private actividad = inject(ActividadAdminService);
   private toastService = inject(ToastService);
   private router = inject(Router);
@@ -57,7 +56,7 @@ export class AdminConfiguracionComponent {
   readonly categorias = Object.entries(ETIQUETA_CATEGORIA) as [CategoriaNotificacion, string][];
   readonly descripcionCategoria = DESCRIPCION_CATEGORIA;
   readonly accesos = this.sesionesService.accesos;
-  readonly totalPermisos = TODOS_LOS_PERMISOS.length;
+  readonly totalPermisos = computed(() => this.rolesService.todosLosPermisos().length);
   readonly retenciones = [90, 180, 365, 730];
   readonly expiraciones = [15, 30, 60, 120];
 
@@ -74,11 +73,6 @@ export class AdminConfiguracionComponent {
   });
   iniciales = computed(() => this.nombreCompleto().split(' ').slice(0, 2).map((p) => p[0]?.toUpperCase() ?? '').join(''));
   roles = this.rolesService.roles;
-  usuariosPorRol = computed(() => {
-    this.usuariosService.cambios();
-    const usuarios = this.usuariosService.listar();
-    return (id: string) => usuarios.filter((u) => u.rol === id).length;
-  });
 
   perfilForm = this.fb.group({
     nombre: [this.usuario()?.nombre ?? '', [Validators.required, Validators.minLength(3)]],
@@ -93,6 +87,7 @@ export class AdminConfiguracionComponent {
   private fechaNacimiento = '';
 
   constructor() {
+    this.rolesService.cargar();
     this.authService.obtenerPerfil().subscribe({
       next: (perfil) => this.llenarPerfil(perfil),
       error: (error) => this.toastService.error(mensajeDeError(error)),

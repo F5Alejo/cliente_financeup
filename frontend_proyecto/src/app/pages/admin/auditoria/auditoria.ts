@@ -1,16 +1,15 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ETIQUETA_ACCION, UsuariosService } from '../../../services/usuarios';
 import { EstadoVacioComponent } from '../../../shared/components/estado-vacio/estado-vacio';
 import { IconComponent } from '../../../shared/components/icon/icon';
 import { KpiComponent } from '../../../shared/components/kpi/kpi';
 import { PaginacionComponent } from '../../../shared/components/paginacion/paginacion';
 import { AccionMenu, RowMenuComponent } from '../../../shared/components/row-menu/row-menu';
-import { ActividadAdminService, EventoAdmin, IP_LOCAL, ResultadoAuditoria } from '../../../shared/services/actividad-admin';
+import { ActividadAdminService, EventoAdmin, ResultadoAuditoria } from '../../../shared/services/actividad-admin';
 import { ToastService } from '../../../shared/services/toast';
 import { exportarCsv, exportarExcel } from '../../../shared/utils/exportar';
 import { formatearFechaHora, parsearFecha } from '../../../shared/utils/fechas';
-import { crearPaginador, enlazarConShell, normalizarTexto, simularCarga } from '../../../shared/utils/lista';
+import { crearPaginador, enlazarConShell, normalizarTexto } from '../../../shared/utils/lista';
 
 const CLASE_RESULTADO: Record<ResultadoAuditoria, string> = {
   Exitoso: 'badge-activo',
@@ -26,7 +25,6 @@ const CLASE_RESULTADO: Record<ResultadoAuditoria, string> = {
 })
 export class AdminAuditoriaComponent {
   private actividad = inject(ActividadAdminService);
-  private usuariosService = inject(UsuariosService);
   private toastService = inject(ToastService);
 
   readonly claseResultado = CLASE_RESULTADO;
@@ -36,7 +34,8 @@ export class AdminAuditoriaComponent {
     { id: 'csv', etiqueta: 'CSV (.csv)', icono: 'file-text' },
   ];
 
-  cargando = simularCarga();
+  cargando = this.actividad.cargando;
+  error = this.actividad.error;
   busqueda = signal('');
   filtroAdmin = signal('');
   filtroAccion = signal('');
@@ -44,22 +43,10 @@ export class AdminAuditoriaComponent {
   fechaDesde = signal('');
   fechaHasta = signal('');
 
-  /** Eventos del panel más las acciones sobre cuentas que registra el servicio de usuarios. */
-  registros = computed<EventoAdmin[]>(() => {
-    this.usuariosService.cambios();
-    const deUsuarios: EventoAdmin[] = this.usuariosService.bitacora().map((r, i) => ({
-      id: 100_000 + i,
-      fecha: r.fecha,
-      modulo: 'Usuarios',
-      titulo: ETIQUETA_ACCION[r.accion],
-      detalle: r.motivo,
-      admin: this.nombreDe(r.admin),
-      afectado: r.email,
-      ip: IP_LOCAL,
-      resultado: 'Exitoso',
-    }));
-    return [...this.actividad.eventos(), ...deUsuarios].sort((a, b) => b.fecha.localeCompare(a.fecha));
-  });
+  /** Lo que trae el MID (cuentas, PQR, solicitudes, inicios de sesión) más lo anotado en esta sesión. */
+  registros = computed<EventoAdmin[]>(() =>
+    [...this.actividad.eventos()].sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime())
+  );
 
   administradores = computed(() => this.unicos((r) => r.admin));
   acciones = computed(() => this.unicos((r) => r.titulo));
@@ -95,12 +82,17 @@ export class AdminAuditoriaComponent {
   filas = computed(() => this.paginador.recortar(this.filtrados()));
 
   constructor() {
+    this.actividad.cargar();
     enlazarConShell((texto) => this.filtrar(this.busqueda, texto));
   }
 
   filtrar<T>(senal: { set(valor: T): void }, valor: T): void {
     senal.set(valor);
     this.paginador.reiniciar();
+  }
+
+  recargar(): void {
+    this.actividad.cargar();
   }
 
   limpiarFiltros(): void {
@@ -125,7 +117,7 @@ export class AdminAuditoriaComponent {
       Detalle: r.detalle ?? '',
       Módulo: r.modulo,
       'Usuario afectado': r.afectado ?? '',
-      IP: r.ip,
+      IP: r.ip || '—',
       Resultado: r.resultado,
     }));
 
@@ -140,11 +132,6 @@ export class AdminAuditoriaComponent {
       exportarCsv('auditoria-financeup', filas);
     }
     this.toastService.success(`Se exportaron ${filas.length} registros.`);
-  }
-
-  private nombreDe(email: string): string {
-    const usuario = this.usuariosService.buscar(email);
-    return usuario ? `${usuario.nombre} ${usuario.apellido ?? ''}`.trim() : email;
   }
 
   private unicos(campo: (r: EventoAdmin) => string): string[] {

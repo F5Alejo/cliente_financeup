@@ -120,6 +120,12 @@ if ($existe -eq '1') {
     Write-Host 'Base lista.'
 }
 
+# Scripts que se agregaron despues: no borran nada y se pueden correr varias veces
+foreach ($archivo in @('05_permisos.sql')) {
+    psql -d financeup -v ON_ERROR_STOP=1 -q -f "$Crud\sql\$archivo" *> $null
+    if ($LASTEXITCODE -ne 0) { Aviso "No se pudo aplicar $archivo. Correlo a mano: psql -d financeup -f $Crud\sql\$archivo" }
+}
+
 # ------------------------------------------------------------
 # 5. Dependencias del cliente
 # ------------------------------------------------------------

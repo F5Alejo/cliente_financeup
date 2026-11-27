@@ -102,6 +102,12 @@ else
   echo "Base lista."
 fi
 
+# Scripts que se agregaron después: no borran nada y se pueden correr varias veces
+for archivo in 05_permisos.sql; do
+  psql -d financeup -v ON_ERROR_STOP=1 -q -f "$CRUD/sql/$archivo" >/dev/null 2>&1 \
+    || aviso "No se pudo aplicar $archivo. Córrelo a mano: psql -d financeup -f $CRUD/sql/$archivo"
+done
+
 # ------------------------------------------------------------
 # 5. Dependencias del cliente
 # ------------------------------------------------------------

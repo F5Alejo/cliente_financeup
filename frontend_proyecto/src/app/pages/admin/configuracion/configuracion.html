@@ -206,7 +206,7 @@
                   <span class="setting-title">{{ rol.nombre }}</span>
                   <span class="setting-desc">{{ rol.descripcion }}</span>
                 </div>
-                <span class="cell-sub nowrap">{{ usuariosPorRol()(rol.id) }} usuarios · {{ rol.permisos.length }} de {{ totalPermisos }} permisos</span>
+                <span class="cell-sub nowrap">{{ rol.usuarios }} {{ rol.usuarios === 1 ? 'usuario' : 'usuarios' }} · {{ rol.permisos.length }} de {{ totalPermisos() }} permisos</span>
               </div>
             }
           </div>
