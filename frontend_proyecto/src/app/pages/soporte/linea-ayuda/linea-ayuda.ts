@@ -1,17 +1,10 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ToastService } from '../../../shared/services/toast';
 import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
 import { IconComponent } from '../../../shared/components/icon/icon';
 import { CONTACTO, enlaceWhatsapp } from '../contacto';
-
-interface FaqItem {
-  question: string;
-  answer: string;
-  categoria: string;
-  lecturaMin: number;
-  expanded: boolean;
-}
+import { PreguntaFrecuente, PreguntasFrecuentesService } from '../../../services/preguntas-frecuentes';
 
 @Component({
   selector: 'app-linea-ayuda',
@@ -20,17 +13,16 @@ interface FaqItem {
   styleUrl: './linea-ayuda.css',
 })
 export class LineaAyudaComponent {
+  private readonly faq = inject(PreguntasFrecuentesService);
   constructor(
     private readonly toastService: ToastService,
     private readonly route: ActivatedRoute,
   ) {
     this.route.queryParamMap.subscribe((params) => {
       this.busqueda.set(params.get('busqueda') ?? '');
-      const categoria = params.get('categoria');
-      this.categoriaSeleccionada.set(
-        categoria && this.categorias.includes(categoria) ? categoria : 'Todas',
-      );
+      this.categoriaSeleccionada.set(params.get('categoria') || 'Todas');
     });
+    this.faq.cargar();
   }
 
   // Banda
@@ -48,70 +40,30 @@ export class LineaAyudaComponent {
   // Sección de preguntas
   readonly sectionTitle = 'Preguntas frecuentes';
 
-  readonly categorias = ['Todas', 'Cuenta', 'Seguridad', 'Educación', 'Alianzas', 'PQR'];
+  // Las preguntas y sus categorías vienen de la base (soporte.pregunta_frecuente)
+  readonly preguntas = this.faq.preguntas;
+  readonly cargando = this.faq.cargando;
+  readonly error = this.faq.error;
+
+  readonly categorias = computed(() => [
+    'Todas',
+    ...new Set(this.preguntas().map((p) => p.categoria)),
+  ]);
   readonly categoriaSeleccionada = signal('Todas');
   readonly busqueda = signal('');
 
-  faqItems: FaqItem[] = [
-    {
-      question: 'Olvidé mi contraseña, ¿qué debo hacer?',
-      answer:
-        'Ingresa a la pantalla de inicio de sesión y selecciona "¿Olvidaste tu contraseña?". Te enviaremos un enlace a tu correo registrado para que puedas restablecerla.',
-      categoria: 'Cuenta',
-      lecturaMin: 1,
-      expanded: false,
-    },
-    {
-      question: '¿La información financiera que veo es segura?',
-      answer:
-        'Sí. Toda la información se transmite de forma cifrada y cumplimos con los estándares de seguridad exigidos para el manejo de datos financieros.',
-      categoria: 'Seguridad',
-      lecturaMin: 2,
-      expanded: false,
-    },
-    {
-      question: '¿Qué tipo de cursos ofrece Finance Up?',
-      answer:
-        'Ofrecemos cursos de educación financiera, inversión, ahorro y planeación presupuestal, tanto para principiantes como para usuarios avanzados.',
-      categoria: 'Educación',
-      lecturaMin: 2,
-      expanded: false,
-    },
-    {
-      question: '¿Qué son las alianzas financieras?',
-      answer:
-        'Son acuerdos con entidades del sector financiero que nos permiten ofrecerte beneficios, tasas preferenciales y productos exclusivos.',
-      categoria: 'Alianzas',
-      lecturaMin: 1,
-      expanded: false,
-    },
-    {
-      question: '¿Qué es una PQR?',
-      answer:
-        'Una PQR es una Petición, Queja o Reclamo que puedes radicar cuando necesitas reportar un problema o solicitar información sobre nuestros servicios.',
-      categoria: 'PQR',
-      lecturaMin: 1,
-      expanded: false,
-    },
-    {
-      question: '¿Cuánto tarda la respuesta de una PQR?',
-      answer:
-        'El tiempo máximo de respuesta es de 48 horas hábiles. Puedes hacer seguimiento del avance desde la sección "Mis PQR".',
-      categoria: 'PQR',
-      lecturaMin: 1,
-      expanded: false,
-    },
-  ];
+  /** id de la pregunta abierta (solo una a la vez) */
+  readonly abierta = signal<number | null>(null);
 
   readonly faqFiltradas = computed(() => {
     const categoria = this.categoriaSeleccionada();
     const termino = this.normalizarTexto(this.busqueda());
 
-    return this.faqItems.filter((item) => {
+    return this.preguntas().filter((item) => {
       const coincideCategoria = categoria === 'Todas' || item.categoria === categoria;
       const coincideBusqueda =
         !termino ||
-        [item.question, item.answer, item.categoria].some((texto) =>
+        [item.pregunta, item.respuesta, item.categoria].some((texto) =>
           this.normalizarTexto(texto).includes(termino),
         );
 
@@ -131,19 +83,14 @@ export class LineaAyudaComponent {
     this.categoriaSeleccionada.set(categoria);
   }
 
-  toggleFaq(item: FaqItem): void {
-    const wasExpanded = item.expanded;
-
-    // Cierra la pregunta que estuviera abierta
-    this.faqItems.forEach((faq) => (faq.expanded = false));
-
-    // Si la seleccionada no estaba abierta, la abre
-    item.expanded = !wasExpanded;
+  toggleFaq(item: PreguntaFrecuente): void {
+    // Cierra la que estuviera abierta; si era esta, queda cerrada
+    this.abierta.set(this.abierta() === item.id ? null : item.id);
   }
 
-  marcarUtil(item: FaqItem): void {
+  marcarUtil(): void {
     this.toastService.success('Gracias por contarnos, nos ayuda a mejorar.');
-    item.expanded = false;
+    this.abierta.set(null);
   }
 
   /** id estable de la respuesta, para enlazarla con su botón (aria-controls). */

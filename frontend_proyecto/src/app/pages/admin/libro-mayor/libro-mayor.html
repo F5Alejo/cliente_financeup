@@ -25,14 +25,22 @@
     <section class="panel">
         <div class="panel-header">
             <h2>Libro mayor por usuario</h2>
-            <select class="selector-usuario" [ngModel]="usuarioSeleccionadoId()" (ngModelChange)="seleccionarUsuario($event)">
+            <select class="selector-usuario" [ngModel]="libroSeleccionado()?.usuarioId" (ngModelChange)="seleccionarUsuario($event)">
                 @for (l of libros(); track l.usuarioId) {
                     <option [value]="l.usuarioId">{{ l.nombreUsuario }}</option>
                 }
             </select>
         </div>
 
-        @if (libroSeleccionado(); as libro) {
+        @if (cargando()) {
+            <p class="estado-carga">Cargando los libros mayores…</p>
+        } @else if (error()) {
+            <p class="estado-carga negativo">{{ error() }}</p>
+        } @else if (libros().length === 0) {
+            <p class="estado-carga">Todavía ningún usuario tiene movimientos registrados.</p>
+        }
+
+        @if (!cargando() && libroSeleccionado(); as libro) {
             <div class="tabla-scroll">
                 <table>
                     <thead>

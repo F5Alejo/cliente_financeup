@@ -1,10 +1,12 @@
-import { afterNextRender, Component, DestroyRef, ElementRef, inject } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import { AuthService } from '../../services/auth';
+import { AlianzasService } from '../../services/alianzas';
+import { EducacionService } from '../../services/educacion';
 import { IconComponent } from '../../shared/components/icon/icon';
 import { LogoComponent } from '../../shared/components/logo/logo';
 import { MonedaPipe } from '../../pipes/moneda.pipe';
@@ -22,17 +24,6 @@ interface Meta {
   nombre: string;
   actual: number;
   objetivo: number;
-}
-
-interface CursoVista {
-  titulo: string;
-  nivel: string;
-  duracion: string;
-}
-
-interface ProductoVista {
-  categoria: string;
-  aliado: string;
 }
 
 interface PasoPqr {
@@ -66,6 +57,8 @@ export class HomeComponent {
   ) {
     // GSAP se monta cuando el DOM ya existe y se revierte entero al salir de la página.
     afterNextRender(() => this.animar());
+    if (this.educacion.escuelas().length === 0) this.educacion.cargarCatalogo();
+    if (this.alianzas.ofertas().length === 0) this.alianzas.cargarOfertas();
     inject(DestroyRef).onDestroy(() => this.animaciones?.revert());
   }
 
@@ -91,17 +84,13 @@ export class HomeComponent {
     { nombre: 'Fondo de emergencia', actual: 800000, objetivo: 2000000 },
   ];
 
-  cursos: CursoVista[] = [
-    { titulo: 'Presupuesto 50/30/20', nivel: 'Básico', duracion: '30 min' },
-    { titulo: 'Entiende tu puntaje de crédito', nivel: 'Básico', duracion: '45 min' },
-    { titulo: 'Sal de deudas con el método bola de nieve', nivel: 'Intermedio', duracion: '28 min' },
-  ];
-
-  productos: ProductoVista[] = [
-    { categoria: 'Crédito de libre inversión', aliado: 'Banco Andino' },
-    { categoria: 'Tarjeta de crédito digital', aliado: 'Fintech Luz' },
-    { categoria: 'Microcrédito', aliado: 'MicroCrédito Ya' },
-  ];
+  // Cursos y productos reales del MID (GET /cursos y GET /ofertas): los tres primeros de cada uno.
+  private readonly educacion = inject(EducacionService);
+  private readonly alianzas = inject(AlianzasService);
+  readonly cursos = computed(() => this.educacion.todosLosCursos().slice(0, 3));
+  readonly productos = computed(() =>
+    [...this.alianzas.ofertas()].sort((a, b) => Number(b.destacada) - Number(a.destacada)).slice(0, 3)
+  );
 
   pasosPqr: PasoPqr[] = [
     { texto: 'Recibimos tu solicitud', fecha: '12 mar', hecho: true },

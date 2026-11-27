@@ -28,6 +28,11 @@ const DETALLE_PQR = {
   adjuntos: [{ nombre: 'extracto.pdf', ruta: '', tipo: 'application/pdf', tamano: 2048 }],
 };
 
+const PREGUNTAS = [
+  { id: 1, categoria: 'Cuenta', pregunta: 'Olvidé mi contraseña, ¿qué debo hacer?', respuesta: 'Usa "¿Olvidaste tu contraseña?" en el inicio de sesión.', lecturaMin: 1 },
+  { id: 5, categoria: 'PQR', pregunta: '¿Qué es una PQR?', respuesta: 'Una petición, queja o reclamo.', lecturaMin: 1 },
+];
+
 async function conSesion(page: Page) {
   await page.addInitScript((usuario) => {
     sessionStorage.setItem('financeup_user', JSON.stringify(usuario));
@@ -59,6 +64,7 @@ const PANTALLAS = [
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/v1/pqr/radicado/**', (ruta) => ruta.fulfill({ json: DETALLE_PQR }));
+  await page.route('**/v1/preguntas-frecuentes', (ruta) => ruta.fulfill({ json: PREGUNTAS }));
 });
 
 for (const pantalla of PANTALLAS) {

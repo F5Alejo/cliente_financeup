@@ -30,6 +30,23 @@ export interface InversionAdmin {
   rendimiento: number;
 }
 
+/** Una fila del libro mayor de un usuario. */
+export interface FilaLibroAdmin {
+  id: number;
+  fecha: string;
+  concepto: string;
+  categoria: string;
+  ingreso: number;
+  egreso: number;
+}
+
+/** Libro mayor de un usuario, como lo arma GET /admin/libro-mayor. */
+export interface LibroDeUsuario {
+  usuarioId: number;
+  nombreUsuario: string;
+  filas: FilaLibroAdmin[];
+}
+
 interface RespuestaMid {
   movimientos: MovimientoAdmin[] | null;
   metas: MetaAdmin[] | null;
@@ -44,6 +61,7 @@ export class FinanzasAdminService {
   readonly movimientos = signal<MovimientoAdmin[]>([]);
   readonly metas = signal<MetaAdmin[]>([]);
   readonly inversiones = signal<InversionAdmin[]>([]);
+  readonly libros = signal<LibroDeUsuario[]>([]);
   readonly cargando = signal(false);
   readonly error = signal('');
 
@@ -56,6 +74,23 @@ export class FinanzasAdminService {
         this.movimientos.set(datos.movimientos ?? []);
         this.metas.set(datos.metas ?? []);
         this.inversiones.set(datos.inversiones ?? []);
+        this.cargando.set(false);
+      },
+      error: (error) => {
+        this.error.set(mensajeDeError(error));
+        this.cargando.set(false);
+      },
+    });
+  }
+
+  /** Libro mayor de cada usuario (GET /admin/libro-mayor). */
+  cargarLibros(): void {
+    this.cargando.set(true);
+    this.error.set('');
+
+    this.http.get<LibroDeUsuario[] | null>(`${API_URL}/admin/libro-mayor`).subscribe({
+      next: (libros) => {
+        this.libros.set(libros ?? []);
         this.cargando.set(false);
       },
       error: (error) => {
