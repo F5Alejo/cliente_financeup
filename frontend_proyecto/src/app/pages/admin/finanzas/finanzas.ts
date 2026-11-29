@@ -10,6 +10,7 @@ import { MonedaPipe } from '../../../pipes/moneda.pipe';
 import { formatearFecha } from '../../../shared/utils/fechas';
 import { exportarCsv, exportarExcel } from '../../../shared/utils/exportar';
 import { enlazarConShell } from '../../../shared/utils/lista';
+import { AuthService } from '../../../services/auth';
 
 type FiltroTipo = '' | 'ingreso' | 'gasto';
 
@@ -49,6 +50,8 @@ const hoy = (): string => {
 })
 export class AdminFinanzasComponent {
   private finanzasService = inject(FinanzasService);
+  /** Exportar del panel (PDF, Excel, CSV) pide el permiso reportes.exportar */
+  readonly puedeExportar = inject(AuthService).puede('reportes.exportar');
   private toastService = inject(ToastService);
   private actividad = inject(ActividadAdminService);
   private fb = inject(FormBuilder).nonNullable;

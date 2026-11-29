@@ -4,9 +4,11 @@
     <p class="page-sub">Administra las cuentas, permisos y estados de los usuarios.</p>
   </div>
   <div class="page-actions">
-    <button type="button" class="btn btn-primary" (click)="abrirModal('formulario')">
-      <app-icon nombre="plus" [tamano]="16" /> Nuevo usuario
-    </button>
+    @if (puedeCrear) {
+      <button type="button" class="btn btn-primary" (click)="abrirModal('formulario')">
+        <app-icon nombre="plus" [tamano]="16" /> Nuevo usuario
+      </button>
+    }
   </div>
 </div>
 
@@ -25,7 +27,7 @@
 
     <select class="input select" aria-label="Filtrar por rol" [ngModel]="filtroRol()" (ngModelChange)="filtrar(filtroRol, $event)">
       <option value="">Todos los roles</option>
-      @for (rol of roles; track rol.valor) {
+      @for (rol of roles(); track rol.valor) {
         <option [value]="rol.valor">{{ rol.etiqueta }}</option>
       }
     </select>
@@ -42,7 +44,9 @@
       }
     </button>
 
-    <app-row-menu textoBoton="Exportar" iconoBoton="download" [acciones]="accionesExportar" (seleccion)="exportar($event)" />
+    @if (puedeExportar) {
+      <app-row-menu textoBoton="Exportar" iconoBoton="download" [acciones]="accionesExportar" (seleccion)="exportar($event)" />
+    }
   </div>
 
   @if (avanzados()) {
@@ -147,14 +151,14 @@
                       }
                     </span>
                     <span class="cell-sub solo-movil">{{ u.email }}</span>
-                    <span class="cell-sub solo-movil">{{ etiquetaRol[u.rol] }}</span>
+                    <span class="cell-sub solo-movil">{{ u.nombreRol }}</span>
                     <span class="cell-sub sin-movil">{{ u.documento ? 'Doc. ' + u.documento : 'Sin documento' }}</span>
                   </div>
                 </div>
               </td>
               <td class="col-correo">{{ u.email }}</td>
               <td class="hide-md">
-                <span class="badge plain" [class.badge-admin]="u.rol === 'admin'">{{ etiquetaRol[u.rol] }}</span>
+                <span class="badge plain" [class.badge-admin]="u.rol === 'admin'">{{ u.nombreRol }}</span>
               </td>
               <td>
                 <span [class]="'badge badge-' + u.estado" [attr.title]="u.motivoBloqueo ?? null">
@@ -221,7 +225,7 @@
               <p class="perfil-nombre">{{ nombreCompleto(u) }}</p>
               <p class="cell-sub">{{ u.email }}</p>
               <div class="badges">
-                <span class="badge plain" [class.badge-admin]="u.rol === 'admin'">{{ etiquetaRol[u.rol] }}</span>
+                <span class="badge plain" [class.badge-admin]="u.rol === 'admin'">{{ u.nombreRol }}</span>
                 <span [class]="'badge badge-' + u.estado">{{ etiquetaEstado[u.estado ?? 'activo'] }}</span>
               </div>
             </div>
@@ -264,7 +268,7 @@
       @if (m.usuario; as u) {
         <app-modal titulo="Cambiar rol" [subtitulo]="nombreCompleto(u) + ' · ' + u.email" ancho="sm" (cerrar)="cerrarModal()">
           <div class="option-cards" role="radiogroup" aria-label="Rol del usuario">
-            @for (rol of roles; track rol.valor) {
+            @for (rol of roles(); track rol.valor) {
               <label class="option-card">
                 <input type="radio" name="rol-usuario" [checked]="rolSeleccionado() === rol.valor" (change)="rolSeleccionado.set(rol.valor)" />
                 <span><strong>{{ rol.etiqueta }}</strong>{{ rol.descripcion }}</span>
@@ -275,7 +279,7 @@
             <p class="form-error" role="alert">{{ errorModal() }}</p>
           }
           <button pie type="button" class="btn btn-secondary" (click)="cerrarModal()">Cancelar</button>
-          <button pie type="button" class="btn btn-primary" [disabled]="rolSeleccionado() === u.rol || enviando()" (click)="guardarRol()">Guardar cambios</button>
+          <button pie type="button" class="btn btn-primary" [disabled]="rolSeleccionado() === u.nombreRol || enviando()" (click)="guardarRol()">Guardar cambios</button>
         </app-modal>
       }
     }
@@ -355,7 +359,7 @@
             <div class="field">
               <label for="usr-rol">Rol</label>
               <select id="usr-rol" class="input" formControlName="rol">
-                @for (rol of roles; track rol.valor) {
+                @for (rol of rolesParaCrear(); track rol.valor) {
                   <option [value]="rol.valor">{{ rol.etiqueta }}</option>
                 }
               </select>

@@ -4,12 +4,14 @@
     <p class="page-sub">Consulta indicadores de la plataforma y expórtalos cuando los necesites.</p>
   </div>
   <div class="page-actions no-print">
-    <button type="button" class="btn btn-secondary" (click)="exportarPdf()">
-      <app-icon nombre="file-text" [tamano]="16" /> Exportar PDF
-    </button>
-    <button type="button" class="btn btn-secondary" (click)="exportarExcel()">
-      <app-icon nombre="download" [tamano]="16" /> Exportar Excel
-    </button>
+    @if (puedeExportar) {
+      <button type="button" class="btn btn-secondary" (click)="exportarPdf()">
+        <app-icon nombre="file-text" [tamano]="16" /> Exportar PDF
+      </button>
+      <button type="button" class="btn btn-secondary" (click)="exportarExcel()">
+        <app-icon nombre="download" [tamano]="16" /> Exportar Excel
+      </button>
+    }
     <button type="button" class="btn btn-primary" [disabled]="cargando()" (click)="generar()">
       <app-icon nombre="bar-chart" [tamano]="16" /> {{ cargando() ? 'Generando…' : 'Generar reporte' }}
     </button>

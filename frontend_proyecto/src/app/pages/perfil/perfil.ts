@@ -1,8 +1,11 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { AuthService, Perfil } from '../../services/auth';
 import { mensajeDeError } from '../../services/api';
 import { ToastService } from '../../shared/services/toast';
+import { fechaMaximaNacimiento } from '../../shared/utils/politica';
+import { formatearFecha } from '../../shared/utils/fechas';
 
 interface PasswordRules {
   minLength: boolean;
@@ -13,7 +16,7 @@ interface PasswordRules {
 @Component({
   selector: 'app-perfil',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './perfil.html',
   styleUrl: './perfil.css',
 })
@@ -35,11 +38,17 @@ export class PerfilComponent implements OnInit {
   ciudad = '';
   direccion = '';
   fechaNacimiento = '';
+  /** El MID solo acepta mayores de edad, también al editar la fecha */
+  readonly fechaMaxima = fechaMaximaNacimiento();
+  readonly formatearFecha = formatearFecha;
 
   // ---------- Cambiar contraseña ----------
   passwordActual = '';
   passwordNueva = '';
   passwordConfirmar = '';
+  /** Con los códigos por correo prendidos, el MID pide el código antes de guardar */
+  codigoCambio = '';
+  pideCodigo = signal(false);
 
   rules: PasswordRules = {
     minLength: false,
@@ -126,10 +135,23 @@ export class PerfilComponent implements OnInit {
       return;
     }
 
+    if (this.pideCodigo() && !/^\d{6}$/.test(this.codigoCambio.trim())) {
+      this.toastService.error('Escribe el código de 6 números que llegó a tu correo.');
+      return;
+    }
+
     this.cambiandoPassword.set(true);
-    this.authService.cambiarContrasena(this.passwordActual, this.passwordNueva).subscribe({
-      next: () => {
+    const codigo = this.pideCodigo() ? this.codigoCambio.trim() : undefined;
+    this.authService.cambiarContrasena(this.passwordActual, this.passwordNueva, codigo).subscribe({
+      next: (respuesta) => {
         this.cambiandoPassword.set(false);
+        if (respuesta.requiere_codigo) {
+          this.pideCodigo.set(true);
+          this.toastService.info(respuesta.mensaje);
+          return;
+        }
+        this.pideCodigo.set(false);
+        this.codigoCambio = '';
         this.passwordActual = '';
         this.passwordNueva = '';
         this.passwordConfirmar = '';

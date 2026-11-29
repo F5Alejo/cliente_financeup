@@ -30,7 +30,11 @@
   <!-- Categorías -->
   <h2 class="help-section-title">Explora por tema</h2>
 
-  @if (categoriasFiltradas().length === 0) {
+  @if (cargandoFaq()) {
+    <p class="help-empty__text">Cargando los temas de ayuda…</p>
+  } @else if (errorFaq()) {
+    <p class="help-empty__text">{{ errorFaq() }}</p>
+  } @else if (categoriasFiltradas().length === 0) {
     <div class="help-empty">
       <p class="help-empty__title">Sin resultados para tu búsqueda</p>
       <p class="help-empty__text">Intenta con otras palabras o escríbenos por uno de nuestros canales.</p>
@@ -45,7 +49,7 @@
         >
           <div class="category-card__head">
             <span class="category-card__icon" aria-hidden="true"><app-icon [nombre]="categoria.icono" [tamano]="22" /></span>
-            <span class="category-card__count">{{ categoria.articulos }} artículos</span>
+            <span class="category-card__count">{{ categoria.articulos }} {{ categoria.articulos === 1 ? 'artículo' : 'artículos' }}</span>
           </div>
 
           <h3 class="category-card__title">{{ categoria.titulo }}</h3>

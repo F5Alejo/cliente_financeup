@@ -6,47 +6,55 @@
 </div>
 
 <section class="kpi-grid kpi-seis" aria-label="Indicadores principales">
-  <app-kpi
-    etiqueta="Usuarios registrados"
-    [valor]="totalUsuarios()"
-    icono="users"
-    [tendencia]="tendenciaRegistros()"
-    pie="nuevos en 30 días"
-    [cargando]="cargando()" />
-  <app-kpi
-    etiqueta="Usuarios activos"
-    [valor]="activos()"
-    icono="check-circle"
-    [pie]="porcentajeActivos() + '% del total'"
-    [cargando]="cargando()" />
-  <app-kpi
-    etiqueta="Usuarios bloqueados"
-    [valor]="bloqueados()"
-    icono="ban"
-    tono="neutral"
-    [pie]="suspendidos() + ' suspendidos'"
-    [cargando]="cargando()" />
-  <app-kpi
-    etiqueta="PQR pendientes"
-    [valor]="pqrPendientes().length"
-    icono="life-buoy"
-    tono="warning"
-    [pie]="pqrAlta() + ' con prioridad alta'"
-    [cargando]="cargando()" />
-  <app-kpi
-    etiqueta="Alianzas activas"
-    [valor]="alianzasActivas()"
-    icono="briefcase"
-    tono="neutral"
-    [pie]="solicitudesEnEstudio() + ' solicitudes en estudio'"
-    [cargando]="cargando()" />
-  <app-kpi
-    etiqueta="Cursos publicados"
-    [valor]="cursosPublicados()"
-    icono="graduation-cap"
-    tono="neutral"
-    [pie]="'en ' + escuelas() + ' escuelas'"
-    [cargando]="cargando()" />
+  @if (ver.usuarios) {
+    <app-kpi
+      etiqueta="Usuarios registrados"
+      [valor]="totalUsuarios()"
+      icono="users"
+      [tendencia]="tendenciaRegistros()"
+      pie="nuevos en 30 días"
+      [cargando]="cargando()" />
+    <app-kpi
+      etiqueta="Usuarios activos"
+      [valor]="activos()"
+      icono="check-circle"
+      [pie]="porcentajeActivos() + '% del total'"
+      [cargando]="cargando()" />
+    <app-kpi
+      etiqueta="Usuarios bloqueados"
+      [valor]="bloqueados()"
+      icono="ban"
+      tono="neutral"
+      [pie]="suspendidos() + ' suspendidos'"
+      [cargando]="cargando()" />
+  }
+  @if (ver.pqr) {
+    <app-kpi
+      etiqueta="PQR pendientes"
+      [valor]="pqrPendientes().length"
+      icono="life-buoy"
+      tono="warning"
+      [pie]="pqrAlta() + ' con prioridad alta'"
+      [cargando]="cargando()" />
+  }
+  @if (ver.alianzas) {
+    <app-kpi
+      etiqueta="Alianzas activas"
+      [valor]="alianzasActivas()"
+      icono="briefcase"
+      tono="neutral"
+      [pie]="solicitudesEnEstudio() + ' solicitudes en estudio'"
+      [cargando]="cargando()" />
+  }
+  @if (ver.cursos) {
+    <app-kpi
+      etiqueta="Cursos publicados"
+      [valor]="cursosPublicados()"
+      icono="graduation-cap"
+      tono="neutral"
+      [pie]="'en ' + escuelas() + ' escuelas'"
+      [cargando]="cargando()" />
+  }
 </section>
 
 <div class="paneles">
@@ -130,18 +138,26 @@
         <h2 class="card-title" id="titulo-acciones">Acciones rápidas</h2>
       </div>
       <div class="card-body acciones-rapidas">
-        <button type="button" class="btn btn-primary" (click)="crear('/admin/usuarios')">
-          <app-icon nombre="plus" [tamano]="16" /> Nuevo usuario
-        </button>
-        <button type="button" class="btn btn-secondary" (click)="crear('/admin/alianzas')">
-          <app-icon nombre="briefcase" [tamano]="16" /> Crear alianza
-        </button>
-        <button type="button" class="btn btn-secondary" (click)="crear('/admin/educacion')">
-          <app-icon nombre="graduation-cap" [tamano]="16" /> Crear curso
-        </button>
-        <a class="btn btn-secondary" routerLink="/admin/pqr">
-          <app-icon nombre="life-buoy" [tamano]="16" /> Ver PQR
-        </a>
+        @if (puede('usuarios.crear')) {
+          <button type="button" class="btn btn-primary" (click)="crear('/admin/usuarios')">
+            <app-icon nombre="plus" [tamano]="16" /> Nuevo usuario
+          </button>
+        }
+        @if (puede('alianzas.crear')) {
+          <button type="button" class="btn btn-secondary" (click)="crear('/admin/alianzas')">
+            <app-icon nombre="briefcase" [tamano]="16" /> Crear alianza
+          </button>
+        }
+        @if (puede('cursos.crear')) {
+          <button type="button" class="btn btn-secondary" (click)="crear('/admin/educacion')">
+            <app-icon nombre="graduation-cap" [tamano]="16" /> Crear curso
+          </button>
+        }
+        @if (ver.pqr) {
+          <a class="btn btn-secondary" routerLink="/admin/pqr">
+            <app-icon nombre="life-buoy" [tamano]="16" /> Ver PQR
+          </a>
+        }
         <button type="button" class="btn btn-secondary" disabled title="Disponible próximamente">
           <app-icon nombre="bar-chart" [tamano]="16" /> Generar reporte
         </button>

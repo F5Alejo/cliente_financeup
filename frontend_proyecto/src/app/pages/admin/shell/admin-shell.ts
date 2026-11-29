@@ -3,19 +3,19 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
 import { AuthService } from '../../../services/auth';
-import { NotificacionAdmin, NotificacionesService } from '../../../services/notificaciones';
 import { UsuariosService } from '../../../services/usuarios';
 import { IconComponent, NombreIcono } from '../../../shared/components/icon/icon';
 import { LogoComponent } from '../../../shared/components/logo/logo';
 import { ToastContainerComponent } from '../../../shared/components/toast-container/toast-container';
 import { AdminBusquedaService } from '../../../shared/services/admin-busqueda';
-import { tiempoRelativo } from '../../../shared/utils/fechas';
 
 interface ItemNavegacion {
   etiqueta: string;
   icono: NombreIcono;
   ruta?: string;
   exacto?: boolean;
+  /** Permiso que pide la pantalla (el mismo de data.permiso en las rutas). */
+  permiso?: string;
 }
 
 interface GrupoNavegacion {
@@ -40,7 +40,6 @@ const LLAVE_SIDEBAR = 'financeup_admin_sidebar';
 export class AdminShellComponent {
   private router = inject(Router);
   private authService = inject(AuthService);
-  private notificacionesService = inject(NotificacionesService);
   private busquedaService = inject(AdminBusquedaService);
 
   readonly grupos: GrupoNavegacion[] = [
@@ -48,38 +47,45 @@ export class AdminShellComponent {
       titulo: 'General',
       items: [
         { etiqueta: 'Dashboard', icono: 'dashboard', ruta: '/admin', exacto: true },
-        { etiqueta: 'Usuarios', icono: 'users', ruta: '/admin/usuarios' },
-        { etiqueta: 'Roles y permisos', icono: 'shield-check', ruta: '/admin/roles' },
+        { etiqueta: 'Usuarios', icono: 'users', ruta: '/admin/usuarios', permiso: 'usuarios.ver' },
+        { etiqueta: 'Roles y permisos', icono: 'shield-check', ruta: '/admin/roles', permiso: 'admin' },
       ],
     },
     {
       titulo: 'Operación',
       items: [
-        { etiqueta: 'Finanzas', icono: 'wallet', ruta: '/admin/finanzas' },
-        { etiqueta: 'Inversiones', icono: 'trending-up', ruta: '/admin/inversiones' },
-        { etiqueta: 'Metas', icono: 'target', ruta: '/admin/metas' },
-        { etiqueta: 'Educación', icono: 'graduation-cap', ruta: '/admin/educacion' },
-        { etiqueta: 'Alianzas', icono: 'briefcase', ruta: '/admin/alianzas' },
-        { etiqueta: 'PQR / Soporte', icono: 'life-buoy', ruta: '/admin/pqr' },
+        { etiqueta: 'Finanzas', icono: 'wallet', ruta: '/admin/finanzas', permiso: 'finanzas.ver' },
+        { etiqueta: 'Inversiones', icono: 'trending-up', ruta: '/admin/inversiones', permiso: 'finanzas.ver' },
+        { etiqueta: 'Metas', icono: 'target', ruta: '/admin/metas', permiso: 'finanzas.ver' },
+        { etiqueta: 'Educación', icono: 'graduation-cap', ruta: '/admin/educacion', permiso: 'cursos.ver' },
+        { etiqueta: 'Alianzas', icono: 'briefcase', ruta: '/admin/alianzas', permiso: 'alianzas.ver' },
+        { etiqueta: 'PQR / Soporte', icono: 'life-buoy', ruta: '/admin/pqr', permiso: 'pqr.ver' },
       ],
     },
     {
       titulo: 'Sistema',
       items: [
-        { etiqueta: 'Reportes', icono: 'bar-chart', ruta: '/admin/reportes' },
-        { etiqueta: 'Notificaciones', icono: 'bell', ruta: '/admin/notificaciones' },
-        { etiqueta: 'Auditoría', icono: 'clipboard-list', ruta: '/admin/auditoria' },
-        { etiqueta: 'Configuración', icono: 'settings', ruta: '/admin/configuracion' },
+        { etiqueta: 'Reportes', icono: 'bar-chart', ruta: '/admin/reportes', permiso: 'reportes.ver' },
+        { etiqueta: 'Auditoría', icono: 'clipboard-list', ruta: '/admin/auditoria', permiso: 'reportes.ver' },
+        { etiqueta: 'Configuración', icono: 'settings', ruta: '/admin/configuracion', permiso: 'admin' },
       ],
     },
   ];
 
+  /** El menú solo muestra las pantallas que el rol puede abrir (los grupos vacíos no salen). */
+  readonly gruposVisibles = this.grupos
+    .map((grupo) => ({ ...grupo, items: grupo.items.filter((item) => !item.permiso || this.authService.puede(item.permiso)) }))
+    .filter((grupo) => grupo.items.length > 0);
+
   colapsado = signal(this.leerColapsado());
   menuMovil = signal(false);
-  panel = signal<'notificaciones' | 'perfil' | null>(null);
+  panel = signal<'perfil' | null>(null);
   busqueda = signal('');
 
   readonly usuario = this.authService.obtenerUsuario();
+  readonly esAdministrador = this.authService.puede('admin');
+  /** "Administrador", o los roles de la base que tenga (Gerente, Asesor...). */
+  readonly rolVisible = this.esAdministrador ? 'Administrador' : (this.usuario?.roles ?? []).join(', ') || 'Equipo';
   readonly nombre = this.usuario ? `${this.usuario.nombre} ${this.usuario.apellido ?? ''}`.trim() : 'Administrador';
   readonly iniciales = this.nombre
     .split(' ')
@@ -97,12 +103,12 @@ export class AdminShellComponent {
     { requireSync: true }
   );
 
-  notificaciones = this.notificacionesService.recientes;
-  sinLeer = this.notificacionesService.sinLeer;
-
   constructor() {
-    // Usuarios lo leen la tabla, el dashboard, roles, reportes y auditoría: se pide una vez al entrar.
-    inject(UsuariosService).cargar();
+    // Usuarios lo leen la tabla, el dashboard, roles, reportes y auditoría: se pide una vez al entrar
+    // (solo si el rol puede verlos; si no, el MID respondería 403).
+    if (this.authService.puede('usuarios.ver')) {
+      inject(UsuariosService).cargar();
+    }
 
     effect(() => {
       this.info();
@@ -120,7 +126,7 @@ export class AdminShellComponent {
     }
   }
 
-  alternarPanel(nombre: 'notificaciones' | 'perfil', evento: Event): void {
+  alternarPanel(nombre: 'perfil', evento: Event): void {
     evento.stopPropagation();
     this.panel.update((actual) => (actual === nombre ? null : nombre));
   }
@@ -130,20 +136,6 @@ export class AdminShellComponent {
     console.log('[Admin] Búsqueda:', { texto, en: this.info().buscaEn });
     this.busquedaService.termino.set(texto);
     this.router.navigateByUrl(this.info().buscaEn);
-  }
-
-  abrirNotificacion(notificacion: NotificacionAdmin): void {
-    this.notificacionesService.marcarLeida(notificacion.id);
-    this.panel.set(null);
-    this.router.navigateByUrl(notificacion.ruta);
-  }
-
-  marcarTodasLeidas(): void {
-    this.notificacionesService.marcarTodasLeidas();
-  }
-
-  relativo(fecha: string): string {
-    return tiempoRelativo(fecha);
   }
 
   cerrarSesion(): void {

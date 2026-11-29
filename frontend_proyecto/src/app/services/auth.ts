@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { map, Observable } from 'rxjs';
 import { API_URL } from './api';
+import { VERSION_POLITICA } from '../shared/utils/politica';
 
 export type Rol = 'admin' | 'user';
 export type EstadoUsuario = 'activo' | 'bloqueado' | 'pendiente' | 'suspendido';
@@ -28,6 +29,10 @@ export interface Usuario {
   nombre: string;
   apellido?: string;
   rol: Rol;
+  /** Nombres de sus roles en la base (Administrador, Gerente...). */
+  roles?: string[];
+  /** Permisos del panel que le dan sus roles ("usuarios.ver", "pqr.responder"...). */
+  permisos?: string[];
   estado?: EstadoUsuario;
   motivoBloqueo?: string;
   fechaRegistro?: string;
@@ -36,6 +41,8 @@ export interface Usuario {
   documento?: string;
   direccion?: string;
   fechaNacimiento?: string;
+  /** Un usuario normal que aún no acepta la política vigente (el admin nunca) */
+  debeAceptarPolitica?: boolean;
 }
 
 /** Respuesta del paso 1 del login: el MID envía el código al correo. */
@@ -44,12 +51,22 @@ export interface PasoLogin {
   token_verificacion: string;
 }
 
+/**
+ * Resultado del paso 1: el usuario normal sigue al código; el administrador entra
+ * directo porque el MID le entrega la sesión sin código.
+ */
+export type ResultadoLogin =
+  | { tipo: 'codigo'; mensaje: string; tokenVerificacion: string }
+  | { tipo: 'sesion'; usuario: Usuario };
+
 /** Datos del formulario de registro. */
 export interface DatosRegistro {
   nombre: string;
   apellido: string;
   email: string;
   contrasena: string;
+  /** aaaa-mm-dd; el MID exige mayoría de edad */
+  fecha_nacimiento: string;
 }
 
 /** Lo que responde el MID cuando la sesión queda iniciada. */
@@ -60,8 +77,14 @@ interface SesionMid {
   apellido: string;
   email: string;
   rol: Rol;
+  roles?: string[];
+  permisos?: string[];
   estado: EstadoUsuario;
+  debe_aceptar_politica?: boolean;
 }
+
+/** Respuesta de POST /login: el paso del código o, para el admin, la sesión. */
+type RespuestaLogin = (PasoLogin & { requiere_codigo?: true }) | (SesionMid & { requiere_codigo: false; mensaje: string });
 
 /** Perfil como lo devuelve el MID (GET /perfil/:id). */
 export interface Perfil {
@@ -77,6 +100,9 @@ export interface Perfil {
   fecha_nacimiento: string;
   estado: EstadoUsuario;
   rol: Rol;
+  /** Prueba de la autorización: versión de la política aceptada y cuándo (vacíos en cuentas viejas) */
+  version_politica?: string;
+  fecha_aceptacion_terminos?: string;
 }
 
 /** Datos personales que se pueden editar en "Mi perfil" (el correo y la cédula no). */
@@ -92,6 +118,18 @@ export interface DatosPerfil {
 /** Respuesta simple del MID: solo un mensaje. */
 export interface Mensaje {
   mensaje: string;
+}
+
+/** Cambio de contraseña: con los códigos prendidos el MID primero pide el código del correo. */
+export interface RespuestaContrasena extends Mensaje {
+  requiere_codigo?: boolean;
+}
+
+/** Estado que el registro le pasa al login para pedir el código de confirmar la cuenta. */
+export interface RegistroPorConfirmar {
+  email: string;
+  mensaje: string;
+  tokenVerificacion: string;
 }
 
 const STORAGE_KEY = 'financeup_user';
@@ -112,8 +150,14 @@ export class AuthService {
   }
 
   /** Login, paso 1: el MID revisa correo y contraseña y envía un código al correo. */
-  iniciarSesion(email: string, contrasena: string): Observable<PasoLogin> {
-    return this.http.post<PasoLogin>(`${API_URL}/login`, { email, contrasena });
+  iniciarSesion(email: string, contrasena: string): Observable<ResultadoLogin> {
+    return this.http.post<RespuestaLogin>(`${API_URL}/login`, { email, contrasena }).pipe(
+      map((respuesta): ResultadoLogin =>
+        respuesta.requiere_codigo === false
+          ? { tipo: 'sesion', usuario: this.guardarSesion(respuesta) }
+          : { tipo: 'codigo', mensaje: respuesta.mensaje, tokenVerificacion: respuesta.token_verificacion },
+      ),
+    );
   }
 
   /** Login, paso 2: con el código correcto el MID entrega el token y se guarda la sesión. */
@@ -128,11 +172,20 @@ export class AuthService {
     return this.http.post<Mensaje>(`${API_URL}/login/reenviar`, { token_verificacion: tokenVerificacion });
   }
 
-  /** Crea la cuenta en el MID; el MID responde con la sesión ya iniciada. */
-  registrar(datos: DatosRegistro): Observable<Usuario> {
+  /**
+   * Crea la cuenta en el MID. Responde con la sesión iniciada o, con los códigos
+   * por correo prendidos, con el código para confirmar el correo (paso 2 del login).
+   */
+  registrar(datos: DatosRegistro): Observable<ResultadoLogin> {
     return this.http
-      .post<SesionMid>(`${API_URL}/registro`, { ...datos, acepta_terminos: true })
-      .pipe(map((sesion) => this.guardarSesion(sesion)));
+      .post<RespuestaLogin>(`${API_URL}/registro`, { ...datos, acepta_terminos: true, version_politica: VERSION_POLITICA })
+      .pipe(
+        map((respuesta): ResultadoLogin =>
+          respuesta.requiere_codigo === true
+            ? { tipo: 'codigo', mensaje: respuesta.mensaje, tokenVerificacion: respuesta.token_verificacion }
+            : { tipo: 'sesion', usuario: this.guardarSesion(respuesta as SesionMid) },
+        ),
+      );
   }
 
   /** Pasa la respuesta del MID al formato del cliente y la guarda en sessionStorage. */
@@ -144,8 +197,11 @@ export class AuthService {
       nombre: sesion.nombre,
       apellido: sesion.apellido,
       rol: sesion.rol,
+      roles: sesion.roles ?? [],
+      permisos: sesion.permisos ?? [],
       estado: sesion.estado,
       ultimoAcceso: new Date().toISOString(),
+      debeAceptarPolitica: sesion.rol !== 'admin' && !!sesion.debe_aceptar_politica,
     };
     this.usuarioActual = usuario;
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(usuario));
@@ -170,11 +226,64 @@ export class AuthService {
     );
   }
 
-  /** Cambia la contraseña desde el perfil (el MID revisa que la actual sea correcta). */
-  cambiarContrasena(actual: string, nueva: string): Observable<Mensaje> {
-    return this.http.put<Mensaje>(`${API_URL}/perfil/${this.usuarioActual?.id}/contrasena`, {
+  /** Guarda que el usuario aceptó la política vigente y lo deja seguir a la app. */
+  aceptarPolitica(): Observable<Perfil> {
+    return this.http
+      .put<Perfil>(`${API_URL}/perfil/${this.usuarioActual?.id}/politica`, {
+        acepta_terminos: true,
+        version_politica: VERSION_POLITICA,
+      })
+      .pipe(
+        map((perfil) => {
+          if (this.usuarioActual) {
+            this.usuarioActual = { ...this.usuarioActual, debeAceptarPolitica: false };
+            sessionStorage.setItem(STORAGE_KEY, JSON.stringify(this.usuarioActual));
+          }
+          return perfil;
+        }),
+      );
+  }
+
+  /**
+   * A dónde va cada quien al entrar: el admin a su panel; los demás aceptan la política si les falta,
+   * y quien tiene permisos del panel (Asesor, Gerente...) entra al panel.
+   */
+  rutaDeInicio(usuario: Usuario): string {
+    if (usuario.rol === 'admin') {
+      return '/admin';
+    }
+    if (usuario.debeAceptarPolitica) {
+      return '/aceptar-politica';
+    }
+    return usuario.permisos?.length ? '/admin' : '/home';
+  }
+
+  /** True si es Administrador o su rol tiene algún permiso del panel. */
+  entraAlPanel(): boolean {
+    return this.usuarioActual?.rol === 'admin' || !!this.usuarioActual?.permisos?.length;
+  }
+
+  /**
+   * True si puede hacer esa acción del panel. "admin" pide el rol Administrador
+   * (roles, configuración); el Administrador puede todo.
+   */
+  puede(permiso: string): boolean {
+    if (this.usuarioActual?.rol === 'admin') {
+      return true;
+    }
+    return permiso !== 'admin' && !!this.usuarioActual?.permisos?.includes(permiso);
+  }
+
+  /**
+   * Cambia la contraseña desde el perfil (el MID revisa que la actual sea correcta).
+   * Con los códigos prendidos, sin código responde requiere_codigo y envía el correo;
+   * se llama otra vez con el código para guardar la nueva.
+   */
+  cambiarContrasena(actual: string, nueva: string, codigo?: string): Observable<RespuestaContrasena> {
+    return this.http.put<RespuestaContrasena>(`${API_URL}/perfil/${this.usuarioActual?.id}/contrasena`, {
       contrasena_actual: actual,
       contrasena_nueva: nueva,
+      ...(codigo ? { codigo } : {}),
     });
   }
 
@@ -218,6 +327,16 @@ export class AuthService {
       this.http.post(`${API_URL}/logout`, {}).subscribe({ error: () => {} });
     }
     this.borrarSesion();
+  }
+
+  /** Cierra la sesión en todos los navegadores (también en este). */
+  cerrarTodasLasSesiones(): Observable<Mensaje> {
+    return this.http.post<Mensaje>(`${API_URL}/logout/todas`, {}).pipe(
+      map((respuesta) => {
+        this.borrarSesion();
+        return respuesta;
+      }),
+    );
   }
 
   /** Borra la sesión guardada en el navegador (sin llamar al MID). */

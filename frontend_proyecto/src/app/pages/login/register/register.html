@@ -1,7 +1,7 @@
 <app-banda-seccion
   titulo="Crea tu cuenta,"
   acento="y pon en orden tu dinero."
-  texto="Solo te pedimos tu nombre, un correo y una contraseña. Al terminar entras directo a tu panel."
+  texto="Solo te pedimos tu nombre, un correo, tu fecha de nacimiento y una contraseña. Al terminar entras directo a tu panel."
   idTitulo="registro-titulo">
   <ul class="acceso-lista" aria-label="Qué encuentras en FinanceUp">
     <li>
@@ -62,6 +62,18 @@
       </div>
 
       <div class="campo">
+        <label for="reg-fechaNacimiento">Fecha de nacimiento</label>
+        <input id="reg-fechaNacimiento" type="date" formControlName="fechaNacimiento" autocomplete="bday"
+          min="1900-01-01" [max]="fechaMaxima"
+          [attr.aria-invalid]="conError('fechaNacimiento')"
+          [attr.aria-describedby]="conError('fechaNacimiento') ? 'reg-fecha-ayuda reg-fecha-error' : 'reg-fecha-ayuda'">
+        <p class="campo__ayuda" id="reg-fecha-ayuda">Debes tener {{ edadMinima }} años o más.</p>
+        @if (conError('fechaNacimiento')) {
+          <p class="campo__error" id="reg-fecha-error">{{ errorFecha }}</p>
+        }
+      </div>
+
+      <div class="campo">
         <label for="reg-password">Contraseña</label>
         <div class="clave">
           <input id="reg-password" formControlName="password" autocomplete="new-password"
@@ -102,7 +114,10 @@
           <input id="reg-aceptaTerminos" type="checkbox" formControlName="aceptaTerminos"
             [attr.aria-invalid]="conError('aceptaTerminos')"
             [attr.aria-describedby]="conError('aceptaTerminos') ? 'reg-terminos-error' : null">
-          Acepto los términos de uso y autorizo el tratamiento de mis datos personales según la Ley 1581 de 2012.
+          <span>
+            Autorizo a FinanceUp a tratar mis datos personales para crear y operar mi cuenta, como explica la
+            <a routerLink="/politica-datos" target="_blank" class="acceso-enlace--texto">política de tratamiento de datos<span class="visualmente-oculto"> (se abre en otra pestaña)</span></a>.
+          </span>
         </label>
         @if (conError('aceptaTerminos')) {
           <p class="campo__error" id="reg-terminos-error">Para crear la cuenta necesitamos tu autorización.</p>

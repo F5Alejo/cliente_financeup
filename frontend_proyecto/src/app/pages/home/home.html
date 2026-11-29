@@ -131,13 +131,17 @@
 
     <figure class="vista" aria-label="Ejemplo de cursos disponibles">
       <ol class="cursos">
-        <li *ngFor="let curso of cursos">
-          <span class="curso-icono"><app-icon nombre="graduation-cap" [tamano]="18" /></span>
-          <span class="curso-texto">
-            {{ curso.titulo }}
-            <small>{{ curso.nivel }} · {{ curso.duracion }}</small>
-          </span>
-        </li>
+        @for (curso of cursos(); track curso.id) {
+          <li>
+            <span class="curso-icono"><app-icon nombre="graduation-cap" [tamano]="18" /></span>
+            <span class="curso-texto">
+              {{ curso.titulo }}
+              <small>{{ curso.nivel }}@if (curso.duracion) { · {{ curso.duracion }}}</small>
+            </span>
+          </li>
+        } @empty {
+          <li><span class="curso-texto">Los cursos aparecen aquí cuando el servidor responde.</span></li>
+        }
       </ol>
     </figure>
   </div>
@@ -158,13 +162,17 @@
 
     <figure class="vista" aria-label="Ejemplo de productos de entidades aliadas">
       <ul class="productos">
-        <li *ngFor="let p of productos">
-          <span class="producto-texto">
-            {{ p.categoria }}
-            <small>{{ p.aliado }}</small>
-          </span>
-          <span class="producto-accion">Ver requisitos</span>
-        </li>
+        @for (p of productos(); track p.id) {
+          <li>
+            <span class="producto-texto">
+              {{ p.categoria }}
+              <small>{{ p.aliado }}</small>
+            </span>
+            <a class="producto-accion" [routerLink]="['/alianzas/producto', p.id]">Ver requisitos</a>
+          </li>
+        } @empty {
+          <li><span class="producto-texto">Los productos aparecen aquí cuando el servidor responde.</span></li>
+        }
       </ul>
     </figure>
   </div>

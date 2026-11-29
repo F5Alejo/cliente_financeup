@@ -41,7 +41,7 @@
 
   <!-- Filtros por categoría -->
   <div class="categoria-tabs" role="group" aria-label="Filtrar por tema">
-    @for (categoria of categorias; track categoria) {
+    @for (categoria of categorias(); track categoria) {
       <button
         type="button"
         class="categoria-tab"
@@ -55,26 +55,30 @@
   </div>
 
   <!-- Acordeón de preguntas -->
-  @if (faqFiltradas().length === 0) {
+  @if (cargando()) {
+    <p class="faq-estado">Cargando las preguntas frecuentes…</p>
+  } @else if (error()) {
+    <p class="faq-estado">{{ error() }}</p>
+  } @else if (faqFiltradas().length === 0) {
     <div class="faq-empty">
       <p class="faq-empty__titulo">No encontramos preguntas para tu búsqueda.</p>
       <p>Prueba con otras palabras o llámanos al <a [href]="'tel:' + contacto.telefonoEnlace">{{ contacto.telefono }}</a>.</p>
     </div>
   } @else {
     <div class="faq-list">
-      @for (item of faqFiltradas(); track item.question; let i = $index) {
-      <div class="faq-item" [class.faq-item--open]="item.expanded">
+      @for (item of faqFiltradas(); track item.id; let i = $index) {
+      <div class="faq-item" [class.faq-item--open]="abierta() === item.id">
         <h3 class="faq-item__h">
           <button
             type="button"
             class="faq-item__header"
-            [attr.aria-expanded]="item.expanded"
+            [attr.aria-expanded]="abierta() === item.id"
             [attr.aria-controls]="idRespuesta(i)"
             (click)="toggleFaq(item)"
           >
             <span class="faq-item__main">
               <span class="faq-item__categoria">{{ item.categoria }}</span>
-              <span class="faq-item__question">{{ item.question }}</span>
+              <span class="faq-item__question">{{ item.pregunta }}</span>
             </span>
 
             <span class="faq-item__right">
@@ -84,13 +88,13 @@
           </button>
         </h3>
 
-        @if (item.expanded) {
+        @if (abierta() === item.id) {
           <div class="faq-item__answer-wrap" [id]="idRespuesta(i)">
-            <p class="faq-item__answer">{{ item.answer }}</p>
+            <p class="faq-item__answer">{{ item.respuesta }}</p>
 
             <div class="faq-item__foot">
               <span class="faq-item__utilidad">¿Te sirvió esta respuesta?</span>
-              <button type="button" class="btn btn--soft" (click)="marcarUtil(item)">
+              <button type="button" class="btn btn--soft" (click)="marcarUtil()">
                 Sí, me sirvió
               </button>
             </div>
