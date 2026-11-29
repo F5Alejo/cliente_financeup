@@ -1,7 +1,7 @@
 <div class="page-head">
   <div>
     <h1 class="page-title">Configuración</h1>
-    <p class="page-sub">Administra tu perfil, la seguridad de tu cuenta y las preferencias del panel.</p>
+    <p class="page-sub">Administra tu perfil, la seguridad de tu cuenta y tus datos.</p>
   </div>
 </div>
 
@@ -113,16 +113,12 @@
 
         <section class="card" aria-labelledby="t-2fa">
           <div class="card-body">
-            <div class="setting-row">
-              <div>
-                <h2 class="card-title" id="t-2fa">Verificación en dos pasos</h2>
-                <span class="setting-desc">Pide un código adicional al iniciar sesión para proteger tu cuenta.</span>
-              </div>
-              <label class="switch">
-                <input type="checkbox" role="switch" aria-labelledby="t-2fa" [checked]="prefs().dosFactores" (change)="alternarDosFactores($event)" />
-                <span class="track"></span>
-              </label>
-            </div>
+            <h2 class="card-title" id="t-2fa">Códigos al correo</h2>
+            <p class="setting-desc">
+              Cuando el servidor tiene los códigos prendidos, FinanceUp manda un código de 6 números al correo al crear la
+              cuenta, al iniciar sesión y al cambiar la contraseña. El administrador entra sin código, pero lo necesita para
+              cambiar su contraseña. Se prende en el servidor, no desde esta pantalla.
+            </p>
           </div>
         </section>
 
@@ -164,112 +160,26 @@
         </section>
       }
 
-      @case ('sistema') {
-        <section class="card" aria-labelledby="t-sistema">
-          <div class="card-head">
-            <div>
-              <h2 class="card-title" id="t-sistema">Configuración del sistema</h2>
-              <p class="card-hint">Valores generales de la plataforma. Por ahora se guardan en este navegador.</p>
-            </div>
-          </div>
-          <div class="card-body">
-            <form class="form-grid" [formGroup]="sistemaForm" (ngSubmit)="guardarSistema()">
-              <div class="field">
-                <label for="sis-moneda">Moneda</label>
-                <select id="sis-moneda" class="input" formControlName="moneda">
-                  <option value="COP">Peso colombiano (COP)</option>
-                  <option value="USD">Dólar estadounidense (USD)</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="sis-zona">Zona horaria</label>
-                <select id="sis-zona" class="input" formControlName="zonaHoraria">
-                  <option value="America/Bogota">Bogotá (GMT-5)</option>
-                  <option value="America/Mexico_City">Ciudad de México (GMT-6)</option>
-                  <option value="America/Lima">Lima (GMT-5)</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="sis-idioma">Idioma</label>
-                <select id="sis-idioma" class="input" formControlName="idioma">
-                  <option value="es-CO">Español (Colombia)</option>
-                  <option value="es-MX">Español (México)</option>
-                  <option value="en-US">English (US)</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="sis-expira">Cierre de sesión por inactividad</label>
-                <select id="sis-expira" class="input" formControlName="sesionExpiraMin">
-                  @for (m of expiraciones; track m) {
-                    <option [ngValue]="m">{{ m }} minutos</option>
-                  }
-                </select>
-              </div>
-              <div class="full setting-row sin-borde">
-                <div>
-                  <span class="setting-title" id="lbl-mant">Modo mantenimiento</span>
-                  <span class="setting-desc">Muestra un aviso a los usuarios mientras se realizan cambios.</span>
-                </div>
-                <label class="switch">
-                  <input type="checkbox" role="switch" aria-labelledby="lbl-mant" formControlName="mantenimiento" />
-                  <span class="track"></span>
-                </label>
-              </div>
-              @if (sistemaForm.controls.mantenimiento.value) {
-                <p class="notice full">Al activar el modo mantenimiento, los usuarios verían un aviso de servicio no disponible.</p>
-              }
-              <div class="full acciones-form">
-                <button type="submit" class="btn btn-primary" [disabled]="sistemaForm.pristine">Guardar cambios</button>
-              </div>
-            </form>
-          </div>
-        </section>
-      }
-
       @case ('privacidad') {
         <section class="card" aria-labelledby="t-priv">
           <div class="card-head">
             <div>
               <h2 class="card-title" id="t-priv">Privacidad</h2>
-              <p class="card-hint">Controla cómo se usa la información de tu cuenta.</p>
+              <p class="card-hint">Tus datos personales y cómo los tratamos.</p>
             </div>
           </div>
           <div class="card-body">
             <div class="setting-row">
               <div>
-                <span class="setting-title" id="p-uso">Datos de uso anónimos</span>
-                <span class="setting-desc">Comparte estadísticas de uso para mejorar el panel.</span>
+                <span class="setting-title">Política de tratamiento de datos</span>
+                <span class="setting-desc">Qué datos guardamos, para qué y cómo pedir que los corrijamos o borremos.</span>
               </div>
-              <label class="switch">
-                <input type="checkbox" role="switch" aria-labelledby="p-uso" [checked]="prefs().privacidad.datosDeUso" (change)="alternarPrivacidad('datosDeUso', $event)" />
-                <span class="track"></span>
-              </label>
-            </div>
-            <div class="setting-row">
-              <div>
-                <span class="setting-title" id="p-acceso">Mostrar mi último acceso</span>
-                <span class="setting-desc">Otros administradores pueden ver cuándo ingresaste por última vez.</span>
-              </div>
-              <label class="switch">
-                <input type="checkbox" role="switch" aria-labelledby="p-acceso" [checked]="prefs().privacidad.mostrarUltimoAcceso" (change)="alternarPrivacidad('mostrarUltimoAcceso', $event)" />
-                <span class="track"></span>
-              </label>
-            </div>
-            <div class="setting-row">
-              <div>
-                <label class="setting-title" for="p-ret">Retención de la auditoría</label>
-                <span class="setting-desc">Tiempo que se conservan los registros de actividad.</span>
-              </div>
-              <select id="p-ret" class="input control-corto" [value]="prefs().privacidad.retencionAuditoriaDias" (change)="cambiarRetencion($event)">
-                @for (d of retenciones; track d) {
-                  <option [value]="d">{{ d }} días</option>
-                }
-              </select>
+              <a class="btn btn-secondary" routerLink="/politica-datos">Leer la política</a>
             </div>
             <div class="setting-row">
               <div>
                 <span class="setting-title">Descargar mis datos</span>
-                <span class="setting-desc">Obtén una copia de tu perfil y tus preferencias en formato JSON.</span>
+                <span class="setting-desc">Obtén una copia de tu perfil en formato JSON.</span>
               </div>
               <button type="button" class="btn btn-secondary" (click)="descargarMisDatos()">
                 <app-icon nombre="download" [tamano]="16" /> Descargar
@@ -284,17 +194,6 @@
 </div>
 
 @switch (modal()) {
-  @case ('dosFactores') {
-    <app-modal
-      titulo="Desactivar la verificación en dos pasos"
-      subtitulo="Tu cuenta quedará protegida solo con la contraseña. Te recomendamos mantener esta protección activa."
-      ancho="sm"
-      [alertdialog]="true"
-      (cerrar)="modal.set(null)">
-      <button pie type="button" class="btn btn-secondary" (click)="modal.set(null)">Mantener activa</button>
-      <button pie type="button" class="btn btn-danger" (click)="confirmarDesactivarDosFactores()">Desactivar</button>
-    </app-modal>
-  }
   @case ('cerrarTodas') {
     <app-modal
       titulo="Cerrar todas las sesiones"

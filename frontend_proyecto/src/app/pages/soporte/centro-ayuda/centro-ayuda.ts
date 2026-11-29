@@ -232,7 +232,7 @@ export class CentroAyudaConponent implements OnDestroy {
   ejecutarCanal(canal: CanalAtencion): void {
     switch (canal.accion) {
       case 'chat':
-        this.toastService.info('Conectando con un asesor (simulado)...');
+        this.toastService.info('Te llevamos a la línea de ayuda.');
         this.router.navigate(['/linea-ayuda']);
         break;
       case 'pqr':

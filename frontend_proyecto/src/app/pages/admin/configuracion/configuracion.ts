@@ -3,7 +3,6 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Va
 import { Router, RouterLink } from '@angular/router';
 import { AuthService, Perfil } from '../../../services/auth';
 import { mensajeDeError } from '../../../services/api';
-import { PreferenciasAdminService } from '../../../services/preferencias-admin';
 import { RolesService } from '../../../services/roles';
 import { PASSWORD_PATRON } from '../../../services/usuarios';
 import { IconComponent, NombreIcono } from '../../../shared/components/icon/icon';
@@ -11,7 +10,7 @@ import { ModalComponent } from '../../../shared/components/modal/modal';
 import { ActividadAdminService } from '../../../shared/services/actividad-admin';
 import { ToastService } from '../../../shared/services/toast';
 
-type Seccion = 'perfil' | 'seguridad' | 'roles' | 'sistema' | 'privacidad';
+type Seccion = 'perfil' | 'seguridad' | 'roles' | 'privacidad';
 
 function coincideConfirmacion(grupo: AbstractControl): ValidationErrors | null {
   return grupo.get('nueva')?.value === grupo.get('confirmar')?.value ? null : { noCoincide: true };
@@ -25,7 +24,6 @@ function coincideConfirmacion(grupo: AbstractControl): ValidationErrors | null {
 })
 export class AdminConfiguracionComponent {
   private authService = inject(AuthService);
-  private preferencias = inject(PreferenciasAdminService);
   private rolesService = inject(RolesService);
   private actividad = inject(ActividadAdminService);
   private toastService = inject(ToastService);
@@ -36,17 +34,13 @@ export class AdminConfiguracionComponent {
     { valor: 'perfil', etiqueta: 'Perfil', icono: 'user' },
     { valor: 'seguridad', etiqueta: 'Seguridad', icono: 'lock' },
     { valor: 'roles', etiqueta: 'Roles y permisos', icono: 'shield-check' },
-    { valor: 'sistema', etiqueta: 'Configuración del sistema', icono: 'settings' },
     { valor: 'privacidad', etiqueta: 'Privacidad', icono: 'eye' },
   ];
   readonly totalPermisos = computed(() => this.rolesService.todosLosPermisos().length);
-  readonly retenciones = [90, 180, 365, 730];
-  readonly expiraciones = [15, 30, 60, 120];
 
   seccion = signal<Seccion>('perfil');
-  prefs = this.preferencias.prefs;
   cerrandoTodas = signal(false);
-  modal = signal<'dosFactores' | 'cerrarTodas' | null>(null);
+  modal = signal<'cerrarTodas' | null>(null);
   errorPassword = signal('');
 
   usuario = signal(this.authService.obtenerUsuario());
@@ -101,14 +95,6 @@ export class AdminConfiguracionComponent {
   );
   /** Con los códigos por correo prendidos, el MID pide el código antes de guardar */
   pideCodigo = signal(false);
-
-  sistemaForm = this.fb.group({
-    moneda: [this.prefs().sistema.moneda],
-    zonaHoraria: [this.prefs().sistema.zonaHoraria],
-    idioma: [this.prefs().sistema.idioma],
-    sesionExpiraMin: [this.prefs().sesionExpiraMin],
-    mantenimiento: [this.prefs().sistema.mantenimiento],
-  });
 
   errorPasswordCampo(campo: 'actual' | 'nueva' | 'confirmar'): string {
     const control = this.passwordForm.controls[campo];
@@ -177,56 +163,10 @@ export class AdminConfiguracionComponent {
     });
   }
 
-  alternarDosFactores(evento: Event): void {
-    const activar = (evento.target as HTMLInputElement).checked;
-    if (activar) {
-      this.preferencias.actualizar({ dosFactores: true });
-      this.actividad.registrar('Configuración', 'Activó la verificación en dos pasos');
-      this.toastService.success('Verificación en dos pasos activada.');
-      return;
-    }
-    // Se vuelve a marcar hasta que confirme en el modal.
-    (evento.target as HTMLInputElement).checked = true;
-    this.modal.set('dosFactores');
-  }
-
-  confirmarDesactivarDosFactores(): void {
-    this.preferencias.actualizar({ dosFactores: false });
-    this.actividad.registrar('Configuración', 'Desactivó la verificación en dos pasos');
-    this.toastService.info('Verificación en dos pasos desactivada.');
-    this.modal.set(null);
-  }
-
-  guardarSistema(): void {
-    const v = this.sistemaForm.getRawValue();
-    const datos = {
-      sesionExpiraMin: Number(v.sesionExpiraMin),
-      sistema: { moneda: v.moneda, zonaHoraria: v.zonaHoraria, idioma: v.idioma, mantenimiento: v.mantenimiento },
-    };
-    this.preferencias.actualizar(datos);
-    console.log('[Admin Configuración] Configuración del sistema guardada:', datos);
-    this.sistemaForm.markAsPristine();
-    this.actividad.registrar('Configuración', 'Modificó la configuración del sistema', v.mantenimiento ? 'Modo mantenimiento activado.' : undefined);
-    this.toastService.success('Configuración del sistema guardada.');
-  }
-
-  alternarPrivacidad(campo: 'datosDeUso' | 'mostrarUltimoAcceso', evento: Event): void {
-    const valor = (evento.target as HTMLInputElement).checked;
-    this.preferencias.actualizar({ privacidad: { ...this.prefs().privacidad, [campo]: valor } });
-    this.toastService.success('Preferencia de privacidad guardada.');
-  }
-
-  cambiarRetencion(evento: Event): void {
-    const dias = Number((evento.target as HTMLSelectElement).value);
-    this.preferencias.actualizar({ privacidad: { ...this.prefs().privacidad, retencionAuditoriaDias: dias } });
-    this.toastService.success('Retención de la auditoría actualizada.');
-  }
-
   descargarMisDatos(): void {
     const u = this.usuario();
     const datos = {
       perfil: u ? { nombre: u.nombre, apellido: u.apellido, email: u.email, telefono: u.telefono, documento: u.documento, direccion: u.direccion, rol: u.rol } : null,
-      preferencias: this.prefs(),
       generadoEl: new Date().toISOString(),
     };
     const url = URL.createObjectURL(new Blob([JSON.stringify(datos, null, 2)], { type: 'application/json' }));
