@@ -1,146 +1,122 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Inversion, InversionesService } from '../../../services/inversiones';
+import { FormsModule } from '@angular/forms';
+import { FinanzasAdminService, InversionAdmin } from '../../../services/finanzas-admin';
 import { MonedaPipe } from '../../../pipes/moneda.pipe';
 import { EstadoVacioComponent } from '../../../shared/components/estado-vacio/estado-vacio';
 import { IconComponent } from '../../../shared/components/icon/icon';
 import { KpiComponent } from '../../../shared/components/kpi/kpi';
-import { ModalComponent } from '../../../shared/components/modal/modal';
 import { PaginacionComponent } from '../../../shared/components/paginacion/paginacion';
-import { AccionMenu, RowMenuComponent } from '../../../shared/components/row-menu/row-menu';
-import { ActividadAdminService } from '../../../shared/services/actividad-admin';
-import { ToastService } from '../../../shared/services/toast';
-import { crearPaginador, enlazarConShell, normalizarTexto, simularCarga } from '../../../shared/utils/lista';
+import { crearPaginador, enlazarConShell, normalizarTexto } from '../../../shared/utils/lista';
 
-type Riesgo = Inversion['riesgo'];
-type Columna = 'nombre' | 'monto' | 'rendimiento' | 'rendimientoPct' | 'riesgo' | 'duracion';
+type Pestana = '' | 'ganancia' | 'perdida';
+type Columna = 'nombre' | 'usuario' | 'monto' | 'rendimiento' | 'porcentaje';
 
-interface ModalInversion {
-  tipo: 'formulario' | 'eliminar';
-  inversion: Inversion | null;
+/** Inversión con la rentabilidad ya calculada para la tabla */
+interface FilaInversion extends InversionAdmin {
+  porcentaje: number;
 }
 
-const CLASE_RIESGO: Record<Riesgo, string> = {
-  Bajo: 'badge-activo',
-  Medio: 'badge-pendiente',
-  Alto: 'badge-bloqueado',
-};
-const CLASE_BARRA: Record<Riesgo, string> = { Bajo: '', Medio: 'warning', Alto: 'danger' };
-const ORDEN_RIESGO: Record<Riesgo, number> = { Bajo: 1, Medio: 2, Alto: 3 };
+/** Cuántos usuarios se muestran en la tarjeta de distribución */
+const TOP_USUARIOS = 5;
 
-const MENSAJES_ERROR: Record<string, string> = {
-  nombre: 'Escribe el nombre de la inversión.',
-  monto: 'Ingresa un monto mayor a 0.',
-  duracion: 'Indica la duración (por ejemplo, 1 año).',
-};
-
+/**
+ * Inversiones de todos los usuarios (GET /admin/finanzas).
+ * Es solo lectura: cada usuario registra las suyas desde Finanzas.
+ */
 @Component({
   selector: 'app-admin-inversiones',
-  imports: [FormsModule, ReactiveFormsModule, MonedaPipe, IconComponent, KpiComponent, ModalComponent, PaginacionComponent, EstadoVacioComponent, RowMenuComponent],
+  imports: [FormsModule, MonedaPipe, IconComponent, KpiComponent, PaginacionComponent, EstadoVacioComponent],
   templateUrl: './inversiones.html',
   styleUrl: './inversiones.css',
 })
 export class AdminInversionesComponent {
-  private inversionesService = inject(InversionesService);
-  private toastService = inject(ToastService);
-  private actividad = inject(ActividadAdminService);
-  private fb = inject(FormBuilder).nonNullable;
+  private finanzasAdmin = inject(FinanzasAdminService);
 
-  readonly riesgos: Riesgo[] = ['Bajo', 'Medio', 'Alto'];
-  readonly claseRiesgo = CLASE_RIESGO;
-  readonly claseBarra = CLASE_BARRA;
   readonly esqueletos = [1, 2, 3, 4];
-  readonly pestanas: { valor: Riesgo | ''; etiqueta: string }[] = [
+  readonly pestanas: { valor: Pestana; etiqueta: string }[] = [
     { valor: '', etiqueta: 'Todas' },
-    { valor: 'Bajo', etiqueta: 'Riesgo bajo' },
-    { valor: 'Medio', etiqueta: 'Riesgo medio' },
-    { valor: 'Alto', etiqueta: 'Riesgo alto' },
+    { valor: 'ganancia', etiqueta: 'Con ganancia' },
+    { valor: 'perdida', etiqueta: 'Con pérdida' },
   ];
 
-  inversiones = signal<Inversion[]>([...this.inversionesService.inversiones]);
-  cargando = simularCarga();
+  cargando = this.finanzasAdmin.cargando;
+  error = this.finanzasAdmin.error;
   busqueda = signal('');
-  filtroRiesgo = signal<Riesgo | ''>('');
+  pestana = signal<Pestana>('');
   orden = signal<{ columna: Columna; ascendente: boolean } | null>(null);
-  modal = signal<ModalInversion | null>(null);
-  errorModal = signal('');
 
-  formulario = this.fb.group({
-    nombre: ['', Validators.required],
-    monto: [null as number | null, [Validators.required, Validators.min(1)]],
-    rendimiento: [0],
-    riesgo: ['Bajo' as Riesgo],
-    duracion: ['', Validators.required],
-  });
+  inversiones = computed<FilaInversion[]>(() =>
+    this.finanzasAdmin.inversiones().map((i) => ({
+      ...i,
+      porcentaje: i.monto > 0 ? Math.round((i.rendimiento / i.monto) * 1000) / 10 : 0,
+    }))
+  );
 
   totalInvertido = computed(() => this.inversiones().reduce((suma, i) => suma + i.monto, 0));
   totalRendimiento = computed(() => this.inversiones().reduce((suma, i) => suma + i.rendimiento, 0));
   rendimientoGlobal = computed(() =>
     this.totalInvertido() > 0 ? Math.round((this.totalRendimiento() / this.totalInvertido()) * 1000) / 10 : 0
   );
+  totalUsuarios = computed(() => new Set(this.inversiones().map((i) => i.usuario)).size);
 
-  distribucion = computed(() =>
-    this.riesgos.map((riesgo) => {
-      const valor = this.inversiones().filter((i) => i.riesgo === riesgo).reduce((suma, i) => suma + i.monto, 0);
-      return { riesgo, valor, pct: this.totalInvertido() ? Math.round((valor / this.totalInvertido()) * 100) : 0 };
-    })
-  );
+  /** Los usuarios con más dinero invertido y su parte del total */
+  porUsuario = computed(() => {
+    const montos = new Map<string, number>();
+    for (const i of this.inversiones()) montos.set(i.usuario, (montos.get(i.usuario) ?? 0) + i.monto);
+    const total = this.totalInvertido();
+    return [...montos.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, TOP_USUARIOS)
+      .map(([usuario, valor]) => ({ usuario, valor, pct: total ? Math.round((valor / total) * 100) : 0 }));
+  });
 
   private base = computed(() => {
     const texto = normalizarTexto(this.busqueda().trim());
-    return this.inversiones().filter((i) => !texto || normalizarTexto(i.nombre).includes(texto));
+    return this.inversiones().filter((i) => !texto || normalizarTexto(`${i.nombre} ${i.usuario}`).includes(texto));
   });
 
   conteos = computed<Record<string, number>>(() => ({
     '': this.base().length,
-    Bajo: this.base().filter((i) => i.riesgo === 'Bajo').length,
-    Medio: this.base().filter((i) => i.riesgo === 'Medio').length,
-    Alto: this.base().filter((i) => i.riesgo === 'Alto').length,
+    ganancia: this.base().filter((i) => i.rendimiento >= 0).length,
+    perdida: this.base().filter((i) => i.rendimiento < 0).length,
   }));
 
   filtradas = computed(() => {
-    const riesgo = this.filtroRiesgo();
-    const lista = riesgo ? this.base().filter((i) => i.riesgo === riesgo) : [...this.base()];
+    const pestana = this.pestana();
+    let lista = [...this.base()];
+    if (pestana === 'ganancia') lista = lista.filter((i) => i.rendimiento >= 0);
+    if (pestana === 'perdida') lista = lista.filter((i) => i.rendimiento < 0);
+
     const orden = this.orden();
     if (!orden) return lista;
-
-    const valor = (i: Inversion): string | number => {
-      if (orden.columna === 'rendimientoPct') return this.porcentaje(i);
-      if (orden.columna === 'riesgo') return ORDEN_RIESGO[i.riesgo];
-      return i[orden.columna];
-    };
     return lista.sort((a, b) => {
-      const x = valor(a);
-      const y = valor(b);
+      const x = a[orden.columna];
+      const y = b[orden.columna];
       const comparacion = typeof x === 'number' ? x - (y as number) : String(x).localeCompare(String(y), 'es');
       return orden.ascendente ? comparacion : -comparacion;
     });
   });
 
   paginador = crearPaginador(() => this.filtradas().length);
-  filas = computed(() =>
-    this.paginador.recortar(this.filtradas()).map((inversion) => ({
-      inversion,
-      acciones: [
-        { id: 'editar', etiqueta: 'Editar', icono: 'pencil' },
-        { id: 'eliminar', etiqueta: 'Eliminar', icono: 'trash', peligro: true, separador: true },
-      ] as AccionMenu[],
-    }))
-  );
+  filas = computed(() => this.paginador.recortar(this.filtradas()));
 
   constructor() {
-    enlazarConShell(
-      (texto) => this.filtrar(this.busqueda, texto),
-      () => this.abrirFormulario()
-    );
+    this.finanzasAdmin.cargar();
+    enlazarConShell((texto) => this.filtrar(this.busqueda, texto));
   }
 
-  porcentaje(inversion: Inversion): number {
-    return inversion.monto > 0 ? Math.round((inversion.rendimiento / inversion.monto) * 1000) / 10 : 0;
+  recargar(): void {
+    this.finanzasAdmin.cargar();
   }
 
   filtrar<T>(senal: { set(valor: T): void }, valor: T): void {
     senal.set(valor);
+    this.paginador.reiniciar();
+  }
+
+  limpiarFiltros(): void {
+    this.busqueda.set('');
+    this.pestana.set('');
     this.paginador.reiniciar();
   }
 
@@ -158,78 +134,5 @@ export class AdminInversionesComponent {
   ariaOrden(columna: Columna): 'ascending' | 'descending' | 'none' {
     const actual = this.orden();
     return actual?.columna === columna ? (actual.ascendente ? 'ascending' : 'descending') : 'none';
-  }
-
-  alElegirAccion(id: string, inversion: Inversion): void {
-    if (id === 'editar') this.abrirFormulario(inversion);
-    if (id === 'eliminar') this.modal.set({ tipo: 'eliminar', inversion });
-  }
-
-  abrirFormulario(inversion: Inversion | null = null): void {
-    this.errorModal.set('');
-    this.formulario.reset({
-      nombre: inversion?.nombre ?? '',
-      monto: inversion?.monto ?? null,
-      rendimiento: inversion?.rendimiento ?? 0,
-      riesgo: inversion?.riesgo ?? 'Bajo',
-      duracion: inversion?.duracion ?? '',
-    });
-    this.modal.set({ tipo: 'formulario', inversion });
-  }
-
-  cerrarModal(): void {
-    this.modal.set(null);
-  }
-
-  errorDe(campo: 'nombre' | 'monto' | 'duracion'): string {
-    const control = this.formulario.controls[campo];
-    return control.touched && control.invalid ? MENSAJES_ERROR[campo] : '';
-  }
-
-  guardar(): void {
-    if (this.formulario.invalid || !this.formulario.controls.nombre.value.trim() || !this.formulario.controls.duracion.value.trim()) {
-      this.formulario.markAllAsTouched();
-      this.errorModal.set('Revisa los campos marcados.');
-      return;
-    }
-
-    const valores = this.formulario.getRawValue();
-    const datos = {
-      nombre: valores.nombre.trim(),
-      monto: Number(valores.monto),
-      rendimiento: Number(valores.rendimiento) || 0,
-      riesgo: valores.riesgo,
-      duracion: valores.duracion.trim(),
-    };
-
-    const edicion = this.modal()?.inversion;
-    if (edicion) {
-      this.inversionesService.editarInversion(edicion.id, datos);
-      console.log('[Admin Inversiones] Inversión actualizada:', { id: edicion.id, ...datos });
-      this.actividad.registrar('Inversiones', 'Inversión actualizada', datos.nombre);
-      this.toastService.success('Inversión actualizada correctamente.');
-    } else {
-      this.inversionesService.agregarInversion({ id: Date.now(), ...datos });
-      console.log('[Admin Inversiones] Inversión creada:', datos);
-      this.actividad.registrar('Inversiones', 'Inversión creada', datos.nombre);
-      this.toastService.success('Inversión agregada correctamente.');
-    }
-    this.cerrarModal();
-    this.refrescar();
-  }
-
-  confirmarEliminacion(): void {
-    const inversion = this.modal()?.inversion;
-    if (!inversion) return;
-
-    this.inversionesService.eliminarInversion(inversion.id);
-    this.actividad.registrar('Inversiones', 'Inversión eliminada', inversion.nombre);
-    this.toastService.success(`Inversión «${inversion.nombre}» eliminada.`);
-    this.cerrarModal();
-    this.refrescar();
-  }
-
-  private refrescar(): void {
-    this.inversiones.set([...this.inversionesService.inversiones]);
   }
 }

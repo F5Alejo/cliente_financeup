@@ -1,12 +1,7 @@
 <div class="page-head">
   <div>
     <h1 class="page-title">Finanzas</h1>
-    <p class="page-sub">Controla los movimientos que ven los usuarios en Finanzas y en el Libro Mayor.</p>
-  </div>
-  <div class="page-actions">
-    <button type="button" class="btn btn-primary" (click)="abrirFormulario()">
-      <app-icon nombre="plus" [tamano]="16" /> Nuevo movimiento
-    </button>
+    <p class="page-sub">Ingresos y gastos que registraron los usuarios. Solo lectura: cada usuario maneja los suyos desde Finanzas.</p>
   </div>
 </div>
 
@@ -48,7 +43,7 @@
       <span class="kpi-icon neutral"><app-icon nombre="list" [tamano]="18" /></span>
     </div>
     @if (cargando()) { <span class="skeleton sk-kpi"></span> } @else { <span class="kpi-value">{{ movimientos().length }}</span> }
-    <span class="kpi-foot">{{ categoriasUsadas().length }} categorías en uso</span>
+    <span class="kpi-foot">{{ totalUsuarios() }} {{ totalUsuarios() === 1 ? 'usuario' : 'usuarios' }} · {{ categoriasUsadas().length }} categorías</span>
   </article>
 </section>
 
@@ -128,7 +123,7 @@
       <input
         type="search"
         class="input"
-        placeholder="Buscar por concepto, categoría o método de pago"
+        placeholder="Buscar por concepto, categoría o usuario"
         aria-label="Buscar movimientos"
         [ngModel]="busqueda()"
         (ngModelChange)="filtrar(busqueda, $event)" />
@@ -196,11 +191,11 @@
       <thead>
         <tr>
           <th scope="col">Concepto</th>
+          <th scope="col" class="hide-md">Usuario</th>
           <th scope="col" class="hide-md">Categoría</th>
           <th scope="col">Fecha</th>
           <th scope="col" class="hide-md">Tipo</th>
           <th scope="col" class="num">Valor</th>
-          <th scope="col" class="col-actions"><span class="sr-only">Acciones</span></th>
         </tr>
       </thead>
       <tbody>
@@ -209,21 +204,21 @@
             <tr aria-hidden="true">
               <td><span class="skeleton sk-w160"></span></td>
               <td class="hide-md"><span class="skeleton sk-w120"></span></td>
+              <td class="hide-md"><span class="skeleton sk-w120"></span></td>
               <td><span class="skeleton sk-w80"></span></td>
               <td class="hide-md"><span class="skeleton sk-w80"></span></td>
               <td class="num"><span class="skeleton sk-w80 sk-right"></span></td>
-              <td></td>
             </tr>
           }
         } @else {
-          @for (fila of filas(); track fila.movimiento.id) {
-            @let m = fila.movimiento;
+          @for (m of filas(); track m.id) {
             <tr>
               <td>
                 <span class="cell-strong">{{ m.concepto }}</span>
-                <span class="cell-sub">{{ m.metodoPago || 'Sin método de pago' }}</span>
+                <span class="cell-sub show-md">{{ m.usuario }}</span>
               </td>
-              <td class="hide-md">{{ m.categoria }}</td>
+              <td class="hide-md">{{ m.usuario }}</td>
+              <td class="hide-md">{{ m.categoria || 'Sin categoría' }}</td>
               <td>{{ fecha(m.fecha) }}</td>
               <td class="hide-md">
                 <span [class]="'badge plain badge-' + m.tipo">{{ m.tipo === 'ingreso' ? 'Ingreso' : 'Gasto' }}</span>
@@ -233,29 +228,30 @@
                   {{ m.tipo === 'ingreso' ? '+' : '−' }}{{ m.valor | moneda }}
                 </span>
               </td>
-              <td class="col-actions">
-                <app-row-menu
-                  [acciones]="fila.acciones"
-                  [etiqueta]="'Acciones del movimiento ' + m.concepto"
-                  (seleccion)="alElegirAccion($event, m)" />
-              </td>
             </tr>
           }
         }
       </tbody>
     </table>
 
-    @if (!cargando() && filtrados().length === 0) {
+    @if (!cargando() && error()) {
+      <div class="empty" role="alert">
+        <span class="empty-icon"><app-icon nombre="inbox" [tamano]="26" /></span>
+        <p class="empty-title">No pudimos cargar los movimientos.</p>
+        <p class="empty-text">{{ error() }}</p>
+        <button type="button" class="btn btn-secondary" (click)="recargar()">Intentar de nuevo</button>
+      </div>
+    } @else if (!cargando() && filtrados().length === 0) {
       <div class="empty">
         <span class="empty-icon"><app-icon nombre="inbox" [tamano]="26" /></span>
-        <p class="empty-title">No hay movimientos que coincidan con estos filtros.</p>
-        <p class="empty-text">Ajusta la búsqueda o registra un nuevo movimiento para comenzar.</p>
-        <div class="empty-acciones">
-          @if (hayFiltros()) {
-            <button type="button" class="btn btn-secondary" (click)="limpiarFiltros()">Limpiar filtros</button>
-          }
-          <button type="button" class="btn btn-primary" (click)="abrirFormulario()">Nuevo movimiento</button>
-        </div>
+        @if (hayFiltros()) {
+          <p class="empty-title">No hay movimientos que coincidan con estos filtros.</p>
+          <p class="empty-text">Ajusta la búsqueda o quita algunos filtros.</p>
+          <button type="button" class="btn btn-secondary" (click)="limpiarFiltros()">Limpiar filtros</button>
+        } @else {
+          <p class="empty-title">Todavía no hay movimientos.</p>
+          <p class="empty-text">Aparecen aquí cuando los usuarios registran ingresos o gastos en Finanzas.</p>
+        }
       </div>
     }
   </div>
@@ -275,83 +271,3 @@
     </div>
   }
 </section>
-
-@if (modal(); as m) {
-  @if (m.tipo === 'formulario') {
-    <app-modal
-      [titulo]="esEdicion() ? 'Editar movimiento' : 'Nuevo movimiento'"
-      subtitulo="Los cambios se reflejan en Finanzas y en el Libro Mayor de los usuarios."
-      ancho="lg"
-      [fondoFijo]="true"
-      (cerrar)="cerrarModal()">
-      <form id="form-movimiento" class="form-grid" [formGroup]="formulario" novalidate (ngSubmit)="guardarFormulario()">
-        <div class="field full">
-          <span class="label" id="lbl-tipo">Tipo de movimiento</span>
-          <div class="segmented" role="radiogroup" aria-labelledby="lbl-tipo">
-            <label><input type="radio" formControlName="tipo" value="ingreso" /> Ingreso</label>
-            <label><input type="radio" formControlName="tipo" value="gasto" /> Gasto</label>
-          </div>
-        </div>
-
-        <div class="field full">
-          <label for="mov-concepto">Concepto</label>
-          <input id="mov-concepto" class="input" type="text" formControlName="concepto" placeholder="Ej. Salario, arriendo, mercado" autocomplete="off" />
-          @if (errorDe('concepto')) { <span class="field-error">{{ errorDe('concepto') }}</span> }
-        </div>
-
-        <div class="field">
-          <label for="mov-categoria">Categoría</label>
-          <input id="mov-categoria" class="input" type="text" formControlName="categoria" list="lista-categorias" autocomplete="off" />
-          <datalist id="lista-categorias">
-            @for (categoria of categorias(); track categoria) {
-              <option [value]="categoria"></option>
-            }
-          </datalist>
-          @if (errorDe('categoria')) { <span class="field-error">{{ errorDe('categoria') }}</span> }
-        </div>
-
-        <div class="field">
-          <label for="mov-valor">Valor (COP)</label>
-          <input id="mov-valor" class="input" type="number" min="1" step="1" formControlName="valor" placeholder="0" />
-          @if (errorDe('valor')) { <span class="field-error">{{ errorDe('valor') }}</span> }
-        </div>
-
-        <div class="field">
-          <label for="mov-fecha">Fecha</label>
-          <input id="mov-fecha" class="input" type="date" formControlName="fecha" />
-          @if (errorDe('fecha')) { <span class="field-error">{{ errorDe('fecha') }}</span> }
-        </div>
-
-        <div class="field">
-          <label for="mov-metodo">Método de pago <span class="opcional">(opcional)</span></label>
-          <select id="mov-metodo" class="input" formControlName="metodoPago">
-            <option value="">Sin especificar</option>
-            @for (metodo of metodosPago; track metodo) {
-              <option [value]="metodo">{{ metodo }}</option>
-            }
-          </select>
-        </div>
-
-        <div class="field full">
-          <label for="mov-obs">Observaciones <span class="opcional">(opcional)</span></label>
-          <textarea id="mov-obs" class="input" rows="2" formControlName="observaciones"></textarea>
-        </div>
-      </form>
-      @if (errorModal()) {
-        <p class="form-error" role="alert">{{ errorModal() }}</p>
-      }
-      <button pie type="button" class="btn btn-secondary" (click)="cerrarModal()">Cancelar</button>
-      <button pie type="submit" form="form-movimiento" class="btn btn-primary">{{ esEdicion() ? 'Guardar cambios' : 'Registrar movimiento' }}</button>
-    </app-modal>
-  } @else if (m.movimiento; as mov) {
-    <app-modal
-      titulo="Eliminar movimiento"
-      [subtitulo]="'Se eliminará «' + mov.concepto + '». Esta acción no se puede deshacer y el movimiento dejará de verse para los usuarios.'"
-      ancho="sm"
-      [alertdialog]="true"
-      (cerrar)="cerrarModal()">
-      <button pie type="button" class="btn btn-secondary" (click)="cerrarModal()">Cancelar</button>
-      <button pie type="button" class="btn btn-danger" (click)="confirmarEliminacion()">Eliminar movimiento</button>
-    </app-modal>
-  }
-}
