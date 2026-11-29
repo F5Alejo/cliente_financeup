@@ -630,10 +630,6 @@ export class LibroMayorComponent {
     const resultado = this.resultadoImportacion();
     if (!resultado || resultado.validos.length === 0) return;
     this.finanzasService.agregarMovimientos(resultado.validos);
-    console.log('[Libro mayor] Movimientos importados desde Excel:', {
-      cantidad: resultado.validos.length,
-      movimientos: resultado.validos,
-    });
     this.emitirMensaje('exito', `${resultado.validos.length} movimiento(s) importado(s) correctamente.`);
     this.cerrarImportador();
   }
