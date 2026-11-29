@@ -66,8 +66,8 @@ if [ ! -f "$CRUD/.env" ]; then
 fi
 if [ ! -f "$MID/.env" ]; then
   secreto="$(head -c 48 /dev/urandom | base64 | tr -d '/+=\n' | head -c 48)"
-  # LOGIN_CON_CODIGO=false: nadie necesita el codigo al correo hasta tener el Gmail de FinanceUp
-  printf 'JWT_SECRETO=%s\nLOGIN_CON_CODIGO=false\nGOOGLE_CLIENT_ID=\n' "$secreto" > "$MID/.env"
+  # CODIGOS_POR_CORREO=false: nadie necesita el codigo al correo hasta llenar SMTP_USUARIO y SMTP_CLAVE
+  printf 'JWT_SECRETO=%s\nCODIGOS_POR_CORREO=false\nSMTP_USUARIO=\nSMTP_CLAVE=\nGOOGLE_CLIENT_ID=\n' "$secreto" > "$MID/.env"
   echo "Creado $MID/.env (con una clave JWT nueva)"
 fi
 
@@ -103,7 +103,7 @@ else
 fi
 
 # Scripts que se agregaron después: no borran nada y se pueden correr varias veces
-for archivo in 05_permisos.sql; do
+for archivo in 05_permisos.sql 06_codigos_correo.sql; do
   psql -d financeup -v ON_ERROR_STOP=1 -q -f "$CRUD/sql/$archivo" >/dev/null 2>&1 \
     || aviso "No se pudo aplicar $archivo. Córrelo a mano: psql -d financeup -f $CRUD/sql/$archivo"
 done

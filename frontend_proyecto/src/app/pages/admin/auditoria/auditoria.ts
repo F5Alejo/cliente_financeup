@@ -10,6 +10,7 @@ import { ToastService } from '../../../shared/services/toast';
 import { exportarCsv, exportarExcel } from '../../../shared/utils/exportar';
 import { formatearFechaHora, parsearFecha } from '../../../shared/utils/fechas';
 import { crearPaginador, enlazarConShell, normalizarTexto } from '../../../shared/utils/lista';
+import { AuthService } from '../../../services/auth';
 
 const CLASE_RESULTADO: Record<ResultadoAuditoria, string> = {
   Exitoso: 'badge-activo',
@@ -25,6 +26,8 @@ const CLASE_RESULTADO: Record<ResultadoAuditoria, string> = {
 })
 export class AdminAuditoriaComponent {
   private actividad = inject(ActividadAdminService);
+  /** Exportar del panel (PDF, Excel, CSV) pide el permiso reportes.exportar */
+  readonly puedeExportar = inject(AuthService).puede('reportes.exportar');
   private toastService = inject(ToastService);
 
   readonly claseResultado = CLASE_RESULTADO;

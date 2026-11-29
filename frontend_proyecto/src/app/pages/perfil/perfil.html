@@ -101,8 +101,16 @@
         <input id="perfil-confirmar" type="password" [(ngModel)]="passwordConfirmar" name="passwordConfirmar" autocomplete="new-password">
       </div>
 
+      @if (pideCodigo()) {
+        <div class="form-group">
+          <label for="perfil-codigo">Código enviado a tu correo</label>
+          <input id="perfil-codigo" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code"
+            placeholder="000000" [(ngModel)]="codigoCambio" name="codigoCambio">
+        </div>
+      }
+
       <button type="button" class="btn-guardar" (click)="cambiarPassword()" [disabled]="cambiandoPassword()">
-        {{ cambiandoPassword() ? 'Actualizando…' : 'Actualizar contraseña' }}
+        {{ cambiandoPassword() ? 'Actualizando…' : pideCodigo() ? 'Confirmar con el código' : 'Actualizar contraseña' }}
       </button>
     </section>
   }

@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import * as XLSX from 'xlsx'; // misma librería que usa el libro mayor del usuario, para exportar a .xlsx
 import { ToastService } from '../../../shared/services/toast';
 import { FinanzasAdminService } from '../../../services/finanzas-admin';
+import { AuthService } from '../../../services/auth';
 
 @Component({
   selector: 'app-admin-libro-mayor',
@@ -13,6 +14,8 @@ import { FinanzasAdminService } from '../../../services/finanzas-admin';
 })
 export class AdminLibroMayorComponent {
   private toastService = inject(ToastService);
+  /** Exportar del panel (PDF, Excel, CSV) pide el permiso reportes.exportar */
+  readonly puedeExportar = inject(AuthService).puede('reportes.exportar');
   private finanzasAdmin = inject(FinanzasAdminService);
 
   /** Libros mayores de todos los usuarios, traídos del MID */

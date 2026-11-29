@@ -120,6 +120,18 @@ export interface Mensaje {
   mensaje: string;
 }
 
+/** Cambio de contraseña: con los códigos prendidos el MID primero pide el código del correo. */
+export interface RespuestaContrasena extends Mensaje {
+  requiere_codigo?: boolean;
+}
+
+/** Estado que el registro le pasa al login para pedir el código de confirmar la cuenta. */
+export interface RegistroPorConfirmar {
+  email: string;
+  mensaje: string;
+  tokenVerificacion: string;
+}
+
 const STORAGE_KEY = 'financeup_user';
 
 @Injectable({
@@ -160,11 +172,20 @@ export class AuthService {
     return this.http.post<Mensaje>(`${API_URL}/login/reenviar`, { token_verificacion: tokenVerificacion });
   }
 
-  /** Crea la cuenta en el MID; el MID responde con la sesión ya iniciada. */
-  registrar(datos: DatosRegistro): Observable<Usuario> {
+  /**
+   * Crea la cuenta en el MID. Responde con la sesión iniciada o, con los códigos
+   * por correo prendidos, con el código para confirmar el correo (paso 2 del login).
+   */
+  registrar(datos: DatosRegistro): Observable<ResultadoLogin> {
     return this.http
-      .post<SesionMid>(`${API_URL}/registro`, { ...datos, acepta_terminos: true, version_politica: VERSION_POLITICA })
-      .pipe(map((sesion) => this.guardarSesion(sesion)));
+      .post<RespuestaLogin>(`${API_URL}/registro`, { ...datos, acepta_terminos: true, version_politica: VERSION_POLITICA })
+      .pipe(
+        map((respuesta): ResultadoLogin =>
+          respuesta.requiere_codigo === true
+            ? { tipo: 'codigo', mensaje: respuesta.mensaje, tokenVerificacion: respuesta.token_verificacion }
+            : { tipo: 'sesion', usuario: this.guardarSesion(respuesta as SesionMid) },
+        ),
+      );
   }
 
   /** Pasa la respuesta del MID al formato del cliente y la guarda en sessionStorage. */
@@ -253,11 +274,16 @@ export class AuthService {
     return permiso !== 'admin' && !!this.usuarioActual?.permisos?.includes(permiso);
   }
 
-  /** Cambia la contraseña desde el perfil (el MID revisa que la actual sea correcta). */
-  cambiarContrasena(actual: string, nueva: string): Observable<Mensaje> {
-    return this.http.put<Mensaje>(`${API_URL}/perfil/${this.usuarioActual?.id}/contrasena`, {
+  /**
+   * Cambia la contraseña desde el perfil (el MID revisa que la actual sea correcta).
+   * Con los códigos prendidos, sin código responde requiere_codigo y envía el correo;
+   * se llama otra vez con el código para guardar la nueva.
+   */
+  cambiarContrasena(actual: string, nueva: string, codigo?: string): Observable<RespuestaContrasena> {
+    return this.http.put<RespuestaContrasena>(`${API_URL}/perfil/${this.usuarioActual?.id}/contrasena`, {
       contrasena_actual: actual,
       contrasena_nueva: nueva,
+      ...(codigo ? { codigo } : {}),
     });
   }
 

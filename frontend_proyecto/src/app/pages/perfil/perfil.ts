@@ -46,6 +46,9 @@ export class PerfilComponent implements OnInit {
   passwordActual = '';
   passwordNueva = '';
   passwordConfirmar = '';
+  /** Con los códigos por correo prendidos, el MID pide el código antes de guardar */
+  codigoCambio = '';
+  pideCodigo = signal(false);
 
   rules: PasswordRules = {
     minLength: false,
@@ -132,10 +135,23 @@ export class PerfilComponent implements OnInit {
       return;
     }
 
+    if (this.pideCodigo() && !/^\d{6}$/.test(this.codigoCambio.trim())) {
+      this.toastService.error('Escribe el código de 6 números que llegó a tu correo.');
+      return;
+    }
+
     this.cambiandoPassword.set(true);
-    this.authService.cambiarContrasena(this.passwordActual, this.passwordNueva).subscribe({
-      next: () => {
+    const codigo = this.pideCodigo() ? this.codigoCambio.trim() : undefined;
+    this.authService.cambiarContrasena(this.passwordActual, this.passwordNueva, codigo).subscribe({
+      next: (respuesta) => {
         this.cambiandoPassword.set(false);
+        if (respuesta.requiere_codigo) {
+          this.pideCodigo.set(true);
+          this.toastService.info(respuesta.mensaje);
+          return;
+        }
+        this.pideCodigo.set(false);
+        this.codigoCambio = '';
         this.passwordActual = '';
         this.passwordNueva = '';
         this.passwordConfirmar = '';

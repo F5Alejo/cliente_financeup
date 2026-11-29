@@ -4,7 +4,9 @@
             <h1>Libro Mayor — Administración</h1>
             <p class="subtitulo">Consulta y audita los registros financieros de los usuarios.</p>
         </div>
-        <button type="button" class="btn-secundario" (click)="exportarConsolidado()">⎘ Exportar consolidado</button>
+        @if (puedeExportar) {
+            <button type="button" class="btn-secundario" (click)="exportarConsolidado()">⎘ Exportar consolidado</button>
+        }
     </header>
 
     <section class="cards-resumen">
@@ -70,7 +72,9 @@
                 <div><span class="resumen-label">Ingresos</span><span class="resumen-valor positivo">{{ formatearCOP(totalIngresosUsuario()) }}</span></div>
                 <div><span class="resumen-label">Egresos</span><span class="resumen-valor negativo">{{ formatearCOP(totalEgresosUsuario()) }}</span></div>
                 <div><span class="resumen-label">Resultado</span><span class="resumen-valor" [class.positivo]="resultadoUsuario() >= 0" [class.negativo]="resultadoUsuario() < 0">{{ formatearCOP(resultadoUsuario()) }}</span></div>
-                <button type="button" class="link-boton" (click)="exportarLibro()">⎘ Exportar este libro</button>
+                @if (puedeExportar) {
+                    <button type="button" class="link-boton" (click)="exportarLibro()">⎘ Exportar este libro</button>
+                }
             </div>
         }
     </section>

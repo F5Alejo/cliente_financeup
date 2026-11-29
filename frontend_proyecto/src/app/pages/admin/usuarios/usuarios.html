@@ -44,7 +44,9 @@
       }
     </button>
 
-    <app-row-menu textoBoton="Exportar" iconoBoton="download" [acciones]="accionesExportar" (seleccion)="exportar($event)" />
+    @if (puedeExportar) {
+      <app-row-menu textoBoton="Exportar" iconoBoton="download" [acciones]="accionesExportar" (seleccion)="exportar($event)" />
+    }
   </div>
 
   @if (avanzados()) {

@@ -4,7 +4,9 @@
     <p class="page-sub">Registro de las acciones administrativas realizadas en la plataforma.</p>
   </div>
   <div class="page-actions">
-    <app-row-menu textoBoton="Exportar" iconoBoton="download" [acciones]="accionesExportar" (seleccion)="exportar($event)" />
+    @if (puedeExportar) {
+      <app-row-menu textoBoton="Exportar" iconoBoton="download" [acciones]="accionesExportar" (seleccion)="exportar($event)" />
+    }
   </div>
 </div>
 

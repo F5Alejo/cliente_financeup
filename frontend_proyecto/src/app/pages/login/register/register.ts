@@ -8,7 +8,7 @@ import {
   ValidationErrors,
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { AuthService } from '../../../services/auth';
+import { AuthService, RegistroPorConfirmar } from '../../../services/auth';
 import { mensajeDeError } from '../../../services/api';
 import { ToastService } from '../../../shared/services/toast';
 import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
@@ -149,7 +149,8 @@ export class RegisterComponent {
     const { nombre, apellido, correo, fechaNacimiento, password } = this.registerForm.value;
     this.cargando.set(true);
 
-    // El MID crea el usuario, su contraseña y su rol, y responde con la sesión iniciada
+    // El MID crea el usuario, su contraseña y su rol. Responde con la sesión iniciada
+    // o, con los códigos por correo prendidos, pide el código para confirmar el correo
     this.authService
       .registrar({
         nombre,
@@ -159,8 +160,17 @@ export class RegisterComponent {
         fecha_nacimiento: fechaNacimiento,
       })
       .subscribe({
-        next: () => {
+        next: (resultado) => {
           this.cargando.set(false);
+          if (resultado.tipo === 'codigo') {
+            const confirmar: RegistroPorConfirmar = {
+              email: correo,
+              mensaje: resultado.mensaje,
+              tokenVerificacion: resultado.tokenVerificacion,
+            };
+            this.router.navigate(['/login'], { state: { confirmar } });
+            return;
+          }
           this.toastService.success(`Cuenta creada. ¡Bienvenido ${nombre}!`);
           this.router.navigate(['/home']);
         },

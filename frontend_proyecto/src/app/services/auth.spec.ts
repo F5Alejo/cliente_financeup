@@ -121,6 +121,27 @@ describe('AuthService', () => {
     expect(service.obtenerUsuario()?.nombre).toBe('Ana');
   });
 
+  it('con códigos por correo el registro pide confirmar el correo y no deja sesión', () => {
+    let resultado: unknown;
+    service
+      .registrar({ nombre: 'Ana', apellido: 'Gómez', email: 'ana@correo.com', contrasena: 'Clave1234', fecha_nacimiento: '1998-04-12' })
+      .subscribe((r) => (resultado = r));
+
+    http.expectOne(`${API_URL}/registro`).flush({
+      mensaje: 'Te enviamos un codigo a tu correo para confirmar la cuenta',
+      requiere_codigo: true,
+      id_usuario: 9,
+      token_verificacion: 'token-temporal',
+    });
+
+    expect(resultado).toEqual({
+      tipo: 'codigo',
+      mensaje: 'Te enviamos un codigo a tu correo para confirmar la cuenta',
+      tokenVerificacion: 'token-temporal',
+    });
+    expect(service.obtenerUsuario()).toBeNull();
+  });
+
   describe('perfil (con sesión iniciada)', () => {
     const PERFIL_MID = {
       id_usuario: 7,
@@ -179,6 +200,18 @@ describe('AuthService', () => {
       const peticion = http.expectOne(`${API_URL}/perfil/7/contrasena`);
       expect(peticion.request.method).toBe('PUT');
       expect(peticion.request.body).toEqual({ contrasena_actual: 'Vieja1234', contrasena_nueva: 'Nueva1234' });
+      peticion.flush({ mensaje: 'Contrasena actualizada' });
+    });
+
+    it('con el código del correo lo manda junto a las contraseñas', () => {
+      let respuesta: unknown;
+      service.cambiarContrasena('Vieja1234', 'Nueva1234').subscribe((r) => (respuesta = r));
+      http.expectOne(`${API_URL}/perfil/7/contrasena`).flush({ mensaje: 'Te enviamos un codigo', requiere_codigo: true });
+      expect(respuesta).toEqual({ mensaje: 'Te enviamos un codigo', requiere_codigo: true });
+
+      service.cambiarContrasena('Vieja1234', 'Nueva1234', '123456').subscribe();
+      const peticion = http.expectOne(`${API_URL}/perfil/7/contrasena`);
+      expect(peticion.request.body).toEqual({ contrasena_actual: 'Vieja1234', contrasena_nueva: 'Nueva1234', codigo: '123456' });
       peticion.flush({ mensaje: 'Contrasena actualizada' });
     });
   });

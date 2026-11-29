@@ -94,11 +94,18 @@
                 <input id="pw-confirmar" class="input" type="password" formControlName="confirmar" autocomplete="new-password" />
                 @if (errorPasswordCampo('confirmar')) { <span class="field-error">{{ errorPasswordCampo('confirmar') }}</span> }
               </div>
+              @if (pideCodigo()) {
+                <div class="field full">
+                  <label for="pw-codigo">Código enviado a tu correo</label>
+                  <input id="pw-codigo" class="input" type="text" inputmode="numeric" maxlength="6"
+                    autocomplete="one-time-code" placeholder="000000" formControlName="codigo" />
+                </div>
+              }
               @if (errorPassword()) {
                 <p class="form-error full" role="alert">{{ errorPassword() }}</p>
               }
               <div class="full acciones-form">
-                <button type="submit" class="btn btn-primary">Actualizar contraseña</button>
+                <button type="submit" class="btn btn-primary">{{ pideCodigo() ? 'Confirmar con el código' : 'Actualizar contraseña' }}</button>
               </div>
             </form>
           </div>

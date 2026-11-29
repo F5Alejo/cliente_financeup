@@ -445,6 +445,20 @@ export class AlianzasService {
     });
   }
 
+  /**
+   * Aprueba o rechaza una solicitud (permiso alianzas.aprobar) y
+   * actualiza su estado en la tabla sin volver a cargarla.
+   */
+  cambiarEstadoSolicitud(idSolicitud: number, estado: 'aprobado' | 'rechazado'): Observable<void> {
+    return this.http.put<{ estado: string }>(`${API_URL}/admin/solicitudes-credito/${idSolicitud}`, { estado }).pipe(
+      map((respuesta) => {
+        this.solicitudes.update((lista) =>
+          lista.map((s) => (s.idSolicitud === idSolicitud ? { ...s, estado: ESTADOS[respuesta.estado] ?? respuesta.estado } : s))
+        );
+      })
+    );
+  }
+
   // ---- Administración de ofertas (solo admin) ----
 
   cargarAliados(): void {

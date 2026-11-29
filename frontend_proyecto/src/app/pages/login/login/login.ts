@@ -1,7 +1,7 @@
 import { Component, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { AuthService, Usuario } from '../../../services/auth';
+import { AuthService, RegistroPorConfirmar, Usuario } from '../../../services/auth';
 import { mensajeDeError } from '../../../services/api';
 import { ToastService } from '../../../shared/services/toast';
 import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
@@ -44,6 +44,15 @@ export class LoginComponent {
     if (emailGuardado) {
       this.email = emailGuardado;
       this.rememberMe = true;
+    }
+
+    // Viene del registro: la cuenta se confirma con el código que llegó al correo
+    const confirmar = (history.state as { confirmar?: RegistroPorConfirmar } | null)?.confirmar;
+    if (confirmar?.tokenVerificacion) {
+      this.email = confirmar.email;
+      this.tokenVerificacion = confirmar.tokenVerificacion;
+      this.stage.set('verificacion');
+      this.toastService.info(confirmar.mensaje);
     }
 
     effect(() => this.campoCodigo()?.nativeElement.focus());

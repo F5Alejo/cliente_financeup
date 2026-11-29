@@ -13,6 +13,7 @@ import { ActividadAdminService } from '../../../shared/services/actividad-admin'
 import { ToastService } from '../../../shared/services/toast';
 import { exportarExcel, FilaExportable } from '../../../shared/utils/exportar';
 import { formatearFechaHora, parsearFecha } from '../../../shared/utils/fechas';
+import { AuthService } from '../../../services/auth';
 
 type Tema = 'usuarios' | 'pqr' | 'cursos' | 'alianzas' | 'finanzas' | 'actividad';
 type Formato = 'numero' | 'moneda';
@@ -85,6 +86,8 @@ function agrupar<T>(lista: T[], clave: (item: T) => string): DatoGrafico[] {
 })
 export class AdminReportesComponent {
   private usuariosService = inject(UsuariosService);
+  /** Exportar del panel (PDF, Excel, CSV) pide el permiso reportes.exportar */
+  readonly puedeExportar = inject(AuthService).puede('reportes.exportar');
   private pqrService = inject(PqrService);
   private educacionService = inject(EducacionService);
   private alianzasService = inject(AlianzasService);

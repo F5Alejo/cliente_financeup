@@ -94,9 +94,13 @@ export class AdminConfiguracionComponent {
       actual: ['', Validators.required],
       nueva: ['', [Validators.required, Validators.pattern(PASSWORD_PATRON)]],
       confirmar: ['', Validators.required],
+      /** Solo se usa cuando el MID pide el código del correo */
+      codigo: [''],
     },
     { validators: coincideConfirmacion }
   );
+  /** Con los códigos por correo prendidos, el MID pide el código antes de guardar */
+  pideCodigo = signal(false);
 
   sistemaForm = this.fb.group({
     moneda: [this.prefs().sistema.moneda],
@@ -147,13 +151,24 @@ export class AdminConfiguracionComponent {
       this.passwordForm.markAllAsTouched();
       return;
     }
-    const { actual, nueva } = this.passwordForm.getRawValue();
+    const { actual, nueva, codigo } = this.passwordForm.getRawValue();
     if (actual === nueva) {
       this.errorPassword.set('La nueva contraseña debe ser distinta de la actual.');
       return;
     }
-    this.authService.cambiarContrasena(actual, nueva).subscribe({
-      next: () => {
+    const codigoEscrito = (codigo ?? '').trim();
+    if (this.pideCodigo() && !/^\d{6}$/.test(codigoEscrito)) {
+      this.errorPassword.set('Escribe el código de 6 números que llegó a tu correo.');
+      return;
+    }
+    this.authService.cambiarContrasena(actual ?? '', nueva ?? '', this.pideCodigo() ? codigoEscrito : undefined).subscribe({
+      next: (respuesta) => {
+        if (respuesta.requiere_codigo) {
+          this.pideCodigo.set(true);
+          this.toastService.info(respuesta.mensaje);
+          return;
+        }
+        this.pideCodigo.set(false);
         this.passwordForm.reset();
         this.actividad.registrar('Seguridad', 'Cambió su contraseña');
         this.toastService.success('Contraseña actualizada correctamente.');

@@ -67,6 +67,7 @@ export class AdminUsuariosComponent {
   readonly puedeCrear = this.authService.puede('usuarios.crear');
   readonly puedeEditar = this.authService.puede('usuarios.editar');
   readonly puedeBloquear = this.authService.puede('usuarios.bloquear');
+  readonly puedeExportar = this.authService.puede('reportes.exportar');
 
   /**
    * Roles de la base (Roles y permisos). Solo el Administrador los consulta y asigna;

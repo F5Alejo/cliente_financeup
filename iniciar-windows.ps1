@@ -79,8 +79,8 @@ if (-not (Test-Path "$Crud\.env")) {
 if (-not (Test-Path "$Mid\.env")) {
     $letras = [char[]]'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
     $secreto = -join (1..48 | ForEach-Object { $letras | Get-Random })
-    # LOGIN_CON_CODIGO=false: nadie necesita el codigo al correo hasta tener el Gmail de FinanceUp
-    [IO.File]::WriteAllText("$Mid\.env", "JWT_SECRETO=$secreto`nLOGIN_CON_CODIGO=false`nGOOGLE_CLIENT_ID=`n", $utf8)
+    # CODIGOS_POR_CORREO=false: nadie necesita el codigo al correo hasta llenar SMTP_USUARIO y SMTP_CLAVE
+    [IO.File]::WriteAllText("$Mid\.env", "JWT_SECRETO=$secreto`nCODIGOS_POR_CORREO=false`nSMTP_USUARIO=`nSMTP_CLAVE=`nGOOGLE_CLIENT_ID=`n", $utf8)
     Write-Host "Creado $Mid\.env (con una clave JWT nueva)"
 }
 
@@ -121,7 +121,7 @@ if ($existe -eq '1') {
 }
 
 # Scripts que se agregaron despues: no borran nada y se pueden correr varias veces
-foreach ($archivo in @('05_permisos.sql')) {
+foreach ($archivo in @('05_permisos.sql', '06_codigos_correo.sql')) {
     psql -d financeup -v ON_ERROR_STOP=1 -q -f "$Crud\sql\$archivo" *> $null
     if ($LASTEXITCODE -ne 0) { Aviso "No se pudo aplicar $archivo. Correlo a mano: psql -d financeup -f $Crud\sql\$archivo" }
 }
