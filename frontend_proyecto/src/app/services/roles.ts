@@ -1,4 +1,8 @@
-import { Injectable, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { forkJoin, map, Observable, of, switchMap, tap } from 'rxjs';
+
+import { API_URL, mensajeDeError } from './api';
 
 export interface AccionPermiso {
   id: string;
@@ -11,150 +15,97 @@ export interface ModuloPermisos {
   acciones: AccionPermiso[];
 }
 
+/** Un rol como lo devuelve GET /admin/roles. */
 export interface RolAdmin {
-  id: string;
+  id: number;
   nombre: string;
   descripcion: string;
   /** Identificadores con el formato "modulo.accion", por ejemplo "usuarios.ver". */
   permisos: string[];
-  /** Los roles de sistema no se pueden eliminar. */
+  /** Cuántos usuarios tienen este rol. */
+  usuarios: number;
+  /** Los roles de sistema no se pueden eliminar ni renombrar. */
   sistema: boolean;
   /** El rol bloqueado conserva todos los permisos y no se puede editar (evita quedarse sin acceso). */
   bloqueado: boolean;
 }
 
-export interface ResultadoRol {
-  exito: boolean;
-  mensaje?: string;
-  rol?: RolAdmin;
+interface RespuestaRol {
+  id: number;
+  mensaje: string;
 }
-
-const accion = (id: string, etiqueta: string): AccionPermiso => ({ id, etiqueta });
-
-export const MODULOS_PERMISOS: ModuloPermisos[] = [
-  { id: 'usuarios', nombre: 'Usuarios', acciones: [accion('ver', 'Ver'), accion('crear', 'Crear'), accion('editar', 'Editar'), accion('eliminar', 'Eliminar'), accion('bloquear', 'Bloquear')] },
-  { id: 'finanzas', nombre: 'Finanzas', acciones: [accion('ver', 'Ver'), accion('editar', 'Editar'), accion('administrar', 'Administrar')] },
-  { id: 'cursos', nombre: 'Cursos', acciones: [accion('ver', 'Ver'), accion('crear', 'Crear'), accion('editar', 'Editar'), accion('eliminar', 'Eliminar')] },
-  { id: 'pqr', nombre: 'PQR', acciones: [accion('ver', 'Ver'), accion('responder', 'Responder'), accion('cerrar', 'Cerrar')] },
-  { id: 'alianzas', nombre: 'Alianzas', acciones: [accion('ver', 'Ver'), accion('crear', 'Crear'), accion('editar', 'Editar'), accion('aprobar', 'Aprobar')] },
-  { id: 'reportes', nombre: 'Reportes', acciones: [accion('ver', 'Ver'), accion('exportar', 'Exportar')] },
-];
-
-export const TODOS_LOS_PERMISOS: string[] = MODULOS_PERMISOS.flatMap((m) => m.acciones.map((a) => `${m.id}.${a.id}`));
 
 export const NOMBRE_ROL_MIN_CARACTERES = 3;
 
-// TODO: BLOQUE TEMPORAL CON DATOS QUEMADOS (MOCK). Reemplazar por GET/POST/PUT/DELETE /roles del MID.
-// La comprobación real de permisos debe hacerla el backend; aquí solo se administra la configuración.
-const ROLES_MOCK: RolAdmin[] = [
-  {
-    id: 'admin',
-    nombre: 'Administrador',
-    descripcion: 'Acceso completo a todos los módulos del panel.',
-    permisos: [...TODOS_LOS_PERMISOS],
-    sistema: true,
-    bloqueado: true,
-  },
-  {
-    id: 'moderador',
-    nombre: 'Moderador',
-    descripcion: 'Atiende soporte y modera cuentas sin tocar la configuración financiera.',
-    permisos: ['usuarios.ver', 'usuarios.bloquear', 'pqr.ver', 'pqr.responder', 'pqr.cerrar', 'cursos.ver', 'alianzas.ver', 'finanzas.ver', 'reportes.ver'],
-    sistema: false,
-    bloqueado: false,
-  },
-  {
-    id: 'analista',
-    nombre: 'Analista',
-    descripcion: 'Consulta información y exporta reportes, sin modificar datos.',
-    permisos: ['usuarios.ver', 'finanzas.ver', 'cursos.ver', 'alianzas.ver', 'reportes.ver', 'reportes.exportar'],
-    sistema: false,
-    bloqueado: false,
-  },
-  {
-    id: 'user',
-    nombre: 'Usuario',
-    descripcion: 'Cliente de la plataforma. No tiene acceso al panel de administración.',
-    permisos: [],
-    sistema: true,
-    bloqueado: false,
-  },
-];
-
+/**
+ * Roles y permisos del panel. Todo se guarda en el MID (tablas auth.rol, auth.permiso y auth.rol_permiso).
+ * El MID valida y registra cada cambio en la auditoría.
+ */
 @Injectable({ providedIn: 'root' })
 export class RolesService {
-  private siguienteId = 1;
+  private http = inject(HttpClient);
 
-  readonly roles = signal<RolAdmin[]>(ROLES_MOCK.map((r) => ({ ...r, permisos: [...r.permisos] })));
+  readonly modulos = signal<ModuloPermisos[]>([]);
+  readonly roles = signal<RolAdmin[]>([]);
+  readonly cargando = signal(false);
+  readonly error = signal('');
 
-  obtener(id: string): RolAdmin | undefined {
+  readonly todosLosPermisos = computed(() => this.modulos().flatMap((m) => m.acciones.map((a) => `${m.id}.${a.id}`)));
+
+  /** Trae los permisos y los roles mostrando el estado de carga. */
+  cargar(): void {
+    this.cargando.set(true);
+    this.error.set('');
+
+    this.recargar().subscribe({
+      next: () => this.cargando.set(false),
+      error: (error) => {
+        this.error.set(mensajeDeError(error));
+        this.cargando.set(false);
+      },
+    });
+  }
+
+  obtener(id: number): RolAdmin | undefined {
     return this.roles().find((r) => r.id === id);
   }
 
-  crear(nombre: string, descripcion: string, copiarDe?: string): ResultadoRol {
-    const error = this.validarNombre(nombre);
-    if (error) {
-      return { exito: false, mensaje: error };
-    }
-
+  /** Crea el rol y, si se eligió uno de base, le copia sus permisos. Devuelve el id nuevo. */
+  crear(nombre: string, descripcion: string, copiarDe?: number): Observable<number> {
     const base = copiarDe ? this.obtener(copiarDe) : undefined;
-    const rol: RolAdmin = {
-      id: `rol-${this.siguienteId++}`,
-      nombre: nombre.trim(),
-      descripcion: descripcion.trim(),
-      permisos: base ? [...base.permisos] : [],
-      sistema: false,
-      bloqueado: false,
-    };
-    this.roles.update((lista) => [...lista, rol]);
-    return { exito: true, rol };
+
+    return this.http.post<RespuestaRol>(`${API_URL}/admin/roles`, { nombre: nombre.trim(), descripcion: descripcion.trim() }).pipe(
+      switchMap(({ id }) => (base?.permisos.length ? this.enviarPermisos(id, base.permisos) : of(id))),
+      switchMap((id) => this.recargar().pipe(map(() => id)))
+    );
   }
 
-  editar(id: string, nombre: string, descripcion: string): ResultadoRol {
-    const rol = this.obtener(id);
-    if (!rol) return { exito: false, mensaje: 'El rol no existe.' };
-    if (rol.bloqueado) return { exito: false, mensaje: 'El rol Administrador no se puede modificar.' };
-
-    const error = this.validarNombre(nombre, id);
-    if (error) return { exito: false, mensaje: error };
-
-    this.reemplazar({ ...rol, nombre: nombre.trim(), descripcion: descripcion.trim() });
-    return { exito: true };
+  editar(id: number, nombre: string, descripcion: string): Observable<void> {
+    return this.http
+      .put<RespuestaRol>(`${API_URL}/admin/roles/${id}`, { nombre: nombre.trim(), descripcion: descripcion.trim() })
+      .pipe(switchMap(() => this.recargar()));
   }
 
-  guardarPermisos(id: string, permisos: string[]): ResultadoRol {
-    const rol = this.obtener(id);
-    if (!rol) return { exito: false, mensaje: 'El rol no existe.' };
-    if (rol.bloqueado) return { exito: false, mensaje: 'El rol Administrador conserva todos los permisos.' };
-
-    this.reemplazar({ ...rol, permisos: TODOS_LOS_PERMISOS.filter((p) => permisos.includes(p)) });
-    return { exito: true };
+  guardarPermisos(id: number, permisos: string[]): Observable<void> {
+    return this.enviarPermisos(id, permisos).pipe(switchMap(() => this.recargar()));
   }
 
-  duplicar(id: string): ResultadoRol {
-    const rol = this.obtener(id);
-    if (!rol) return { exito: false, mensaje: 'El rol no existe.' };
-
+  /** Crea "Nombre (copia)" con los mismos permisos. Devuelve el id nuevo. */
+  duplicar(rol: RolAdmin): Observable<number> {
     let nombre = `${rol.nombre} (copia)`;
     for (let n = 2; this.nombreEnUso(nombre); n++) {
       nombre = `${rol.nombre} (copia ${n})`;
     }
-    return this.crear(nombre, rol.descripcion, id);
+    return this.crear(nombre, rol.descripcion, rol.id);
   }
 
-  eliminar(id: string, usuariosAsignados: number): ResultadoRol {
-    const rol = this.obtener(id);
-    if (!rol) return { exito: false, mensaje: 'El rol no existe.' };
-    if (rol.sistema) return { exito: false, mensaje: 'Los roles de sistema no se pueden eliminar.' };
-    if (usuariosAsignados > 0) {
-      return { exito: false, mensaje: `El rol tiene ${usuariosAsignados} usuarios asignados. Reasígnalos antes de eliminarlo.` };
-    }
-
-    this.roles.update((lista) => lista.filter((r) => r.id !== id));
-    return { exito: true };
+  /** El MID no borra el rol: lo deja inactivo. Falla si es de sistema o tiene usuarios. */
+  eliminar(id: number): Observable<void> {
+    return this.http.delete<RespuestaRol>(`${API_URL}/admin/roles/${id}`).pipe(switchMap(() => this.recargar()));
   }
 
-  private validarNombre(nombre: string, excluirId?: string): string | null {
+  /** Revisión rápida antes de llamar al MID (el MID vuelve a validar). */
+  validarNombre(nombre: string, excluirId?: number): string | null {
     const limpio = nombre.trim();
     if (limpio.length < NOMBRE_ROL_MIN_CARACTERES) {
       return `El nombre debe tener mínimo ${NOMBRE_ROL_MIN_CARACTERES} caracteres.`;
@@ -162,11 +113,24 @@ export class RolesService {
     return this.nombreEnUso(limpio, excluirId) ? 'Ya existe un rol con ese nombre.' : null;
   }
 
-  private nombreEnUso(nombre: string, excluirId?: string): boolean {
-    return this.roles().some((r) => r.id !== excluirId && r.nombre.toLowerCase() === nombre.trim().toLowerCase());
+  private recargar(): Observable<void> {
+    return forkJoin({
+      modulos: this.http.get<ModuloPermisos[] | null>(`${API_URL}/admin/permisos`),
+      roles: this.http.get<RolAdmin[] | null>(`${API_URL}/admin/roles`),
+    }).pipe(
+      tap(({ modulos, roles }) => {
+        this.modulos.set(modulos ?? []);
+        this.roles.set((roles ?? []).map((r) => ({ ...r, permisos: r.permisos ?? [] })));
+      }),
+      map(() => undefined)
+    );
   }
 
-  private reemplazar(rol: RolAdmin): void {
-    this.roles.update((lista) => lista.map((r) => (r.id === rol.id ? rol : r)));
+  private enviarPermisos(id: number, permisos: string[]): Observable<number> {
+    return this.http.put<RespuestaRol>(`${API_URL}/admin/roles/${id}/permisos`, { permisos }).pipe(map(() => id));
+  }
+
+  private nombreEnUso(nombre: string, excluirId?: number): boolean {
+    return this.roles().some((r) => r.id !== excluirId && r.nombre.toLowerCase() === nombre.trim().toLowerCase());
   }
 }

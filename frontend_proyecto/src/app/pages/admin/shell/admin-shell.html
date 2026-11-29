@@ -18,7 +18,7 @@
     </div>
 
     <nav class="sidebar-nav">
-      @for (grupo of grupos; track grupo.titulo) {
+      @for (grupo of gruposVisibles; track grupo.titulo) {
         <div class="grupo">
           <p class="grupo-titulo">{{ grupo.titulo }}</p>
           @for (item of grupo.items; track item.etiqueta) {
@@ -55,7 +55,7 @@
         <span class="avatar" aria-hidden="true">{{ iniciales }}</span>
         <div class="perfil-info">
           <span class="perfil-nombre">{{ nombre }}</span>
-          <span class="perfil-rol">Administrador</span>
+          <span class="perfil-rol">{{ rolVisible }}</span>
         </div>
       </div>
 
@@ -107,45 +107,6 @@
       <div class="panel-wrap" (click)="$event.stopPropagation()">
         <button
           type="button"
-          class="icon-btn campana"
-          aria-label="Notificaciones"
-          aria-haspopup="true"
-          [attr.aria-expanded]="panel() === 'notificaciones'"
-          (click)="alternarPanel('notificaciones', $event)">
-          <app-icon nombre="bell" [tamano]="20" />
-          @if (sinLeer()) {
-            <span class="punto" aria-hidden="true">{{ sinLeer() }}</span>
-          }
-        </button>
-
-        @if (panel() === 'notificaciones') {
-          <div class="panel panel-notif" role="region" aria-label="Notificaciones">
-            <div class="panel-cab panel-cab-notif">
-              <span>Notificaciones</span>
-              <button type="button" class="btn-texto" [disabled]="sinLeer() === 0" (click)="marcarTodasLeidas()">Marcar todas como leídas</button>
-            </div>
-            @for (nota of notificaciones(); track nota.id) {
-              <button type="button" class="notif" [class.sin-leer]="!nota.leida" (click)="abrirNotificacion(nota)">
-                <span class="notif-icono" [class.warning]="nota.nivel === 'warning'" [class.critico]="nota.nivel === 'critico'">
-                  <app-icon [nombre]="nota.nivel === 'info' ? 'info' : 'alert-triangle'" [tamano]="16" />
-                </span>
-                <span class="notif-cuerpo">
-                  <span class="notif-titulo">{{ nota.titulo }}</span>
-                  <span class="notif-detalle">{{ nota.detalle }}</span>
-                  <span class="notif-hora">{{ relativo(nota.fecha) }}</span>
-                </span>
-              </button>
-            } @empty {
-              <div class="panel-vacio">No tienes notificaciones.</div>
-            }
-            <a class="panel-pie" routerLink="/admin/notificaciones">Ver todas</a>
-          </div>
-        }
-      </div>
-
-      <div class="panel-wrap" (click)="$event.stopPropagation()">
-        <button
-          type="button"
           class="perfil-boton"
           aria-haspopup="menu"
           [attr.aria-expanded]="panel() === 'perfil'"
@@ -161,9 +122,11 @@
               <strong>{{ nombre }}</strong>
               <span>{{ usuario?.email }}</span>
             </div>
-            <a role="menuitem" class="panel-item" routerLink="/admin/configuracion">
-              <app-icon nombre="settings" [tamano]="16" /> Configuración
-            </a>
+            @if (esAdministrador) {
+              <a role="menuitem" class="panel-item" routerLink="/admin/configuracion">
+                <app-icon nombre="settings" [tamano]="16" /> Configuración
+              </a>
+            }
             <a role="menuitem" class="panel-item" routerLink="/perfil">
               <app-icon nombre="user" [tamano]="16" /> Mi perfil
             </a>

@@ -4,7 +4,6 @@ import { Observable, map, tap } from 'rxjs';
 
 import { API_URL, mensajeDeError } from './api';
 import { AuthService } from './auth';
-import { NotificacionesService } from './notificaciones';
 
 export type TipoAliado = 'Bancos' | 'Fintech' | 'Comercio';
 export type Beneficio = '0% Interés' | 'Cashback' | 'Sin Cuota';
@@ -318,7 +317,6 @@ function aOferta(o: OfertaMid): Oferta {
 export class AlianzasService {
   private http = inject(HttpClient);
   private authService = inject(AuthService);
-  private notificaciones = inject(NotificacionesService);
 
   /** Catálogo de productos de los aliados (GET /ofertas). */
   readonly ofertas = signal<Oferta[]>([]);
@@ -385,13 +383,6 @@ export class AlianzasService {
 
     return this.http.post<any>(`${API_URL}/solicitud-credito`, cuerpo).pipe(
       map((r) => {
-        this.notificaciones.agregar({
-          categoria: 'alianzas',
-          titulo: 'Nueva solicitud de alianza',
-          detalle: `${datos.nombre} solicitó ${r.producto}.`,
-          ruta: '/admin/alianzas',
-          nivel: 'info',
-        });
         return {
           idSolicitud: r.id_solicitud,
           radicado: r.radicado,
@@ -452,6 +443,20 @@ export class AlianzasService {
         ),
       error: (error) => this.error.set(mensajeDeError(error)),
     });
+  }
+
+  /**
+   * Aprueba o rechaza una solicitud (permiso alianzas.aprobar) y
+   * actualiza su estado en la tabla sin volver a cargarla.
+   */
+  cambiarEstadoSolicitud(idSolicitud: number, estado: 'aprobado' | 'rechazado'): Observable<void> {
+    return this.http.put<{ estado: string }>(`${API_URL}/admin/solicitudes-credito/${idSolicitud}`, { estado }).pipe(
+      map((respuesta) => {
+        this.solicitudes.update((lista) =>
+          lista.map((s) => (s.idSolicitud === idSolicitud ? { ...s, estado: ESTADOS[respuesta.estado] ?? respuesta.estado } : s))
+        );
+      })
+    );
   }
 
   // ---- Administración de ofertas (solo admin) ----

@@ -1,19 +1,14 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import {
-  MODULOS_PERMISOS,
-  NOMBRE_ROL_MIN_CARACTERES,
-  RolAdmin,
-  RolesService,
-  TODOS_LOS_PERMISOS,
-} from '../../../services/roles';
-import { UsuariosService } from '../../../services/usuarios';
+import { Observable } from 'rxjs';
+import { mensajeDeError } from '../../../services/api';
+import { NOMBRE_ROL_MIN_CARACTERES, RolAdmin, RolesService } from '../../../services/roles';
+import { EstadoVacioComponent } from '../../../shared/components/estado-vacio/estado-vacio';
 import { IconComponent } from '../../../shared/components/icon/icon';
 import { ModalComponent } from '../../../shared/components/modal/modal';
 import { AccionMenu, RowMenuComponent } from '../../../shared/components/row-menu/row-menu';
-import { ActividadAdminService } from '../../../shared/services/actividad-admin';
 import { ToastService } from '../../../shared/services/toast';
-import { enlazarConShell, simularCarga } from '../../../shared/utils/lista';
+import { enlazarConShell } from '../../../shared/utils/lista';
 
 interface ModalRol {
   tipo: 'formulario' | 'eliminar';
@@ -22,25 +17,25 @@ interface ModalRol {
 
 @Component({
   selector: 'app-admin-roles',
-  imports: [ReactiveFormsModule, IconComponent, ModalComponent, RowMenuComponent],
+  imports: [ReactiveFormsModule, IconComponent, ModalComponent, RowMenuComponent, EstadoVacioComponent],
   templateUrl: './roles.html',
   styleUrl: './roles.css',
 })
 export class AdminRolesComponent {
   private rolesService = inject(RolesService);
-  private usuariosService = inject(UsuariosService);
   private toastService = inject(ToastService);
-  private actividad = inject(ActividadAdminService);
   private fb = inject(FormBuilder).nonNullable;
 
-  readonly modulos = MODULOS_PERMISOS;
-  readonly totalPermisos = TODOS_LOS_PERMISOS.length;
+  readonly modulos = this.rolesService.modulos;
+  readonly totalPermisos = computed(() => this.rolesService.todosLosPermisos().length);
   readonly esqueletos = [1, 2, 3, 4];
 
-  cargando = simularCarga();
+  cargando = this.rolesService.cargando;
+  error = this.rolesService.error;
   roles = this.rolesService.roles;
-  seleccionadoId = signal('admin');
-  borrador = signal<string[]>([...TODOS_LOS_PERMISOS]);
+  /** Mientras se espera al MID no se deja enviar dos veces. */
+  guardando = signal(false);
+  seleccionadoId = signal<number | null>(null);
   modal = signal<ModalRol | null>(null);
   errorModal = signal('');
 
@@ -50,32 +45,24 @@ export class AdminRolesComponent {
     copiarDe: [''],
   });
 
-  private usuarios = computed(() => {
-    this.usuariosService.cambios();
-    return this.usuariosService.listar();
-  });
-
   seleccionado = computed(() => this.roles().find((r) => r.id === this.seleccionadoId()) ?? this.roles()[0]);
+  /** Permisos marcados en pantalla; vuelve a los del rol cada vez que cambia el rol o llegan datos nuevos. */
+  borrador = linkedSignal(() => [...(this.seleccionado()?.permisos ?? [])]);
   sucio = computed(() => {
-    const original = this.seleccionado().permisos;
+    const original = this.seleccionado()?.permisos ?? [];
     const actual = this.borrador();
     return original.length !== actual.length || original.some((p) => !actual.includes(p));
   });
 
   constructor() {
+    this.rolesService.cargar();
     enlazarConShell(() => undefined, () => this.abrirFormulario());
   }
 
-  filas = computed(() =>
-    this.roles().map((rol) => ({
-      rol,
-      usuarios: this.usuariosDe(rol.id),
-      acciones: this.accionesDe(rol),
-    }))
-  );
+  filas = computed(() => this.roles().map((rol) => ({ rol, acciones: this.accionesDe(rol) })));
 
-  usuariosDe(rolId: string): number {
-    return this.usuarios().filter((u) => u.rol === rolId).length;
+  recargar(): void {
+    this.rolesService.cargar();
   }
 
   accionesDe(rol: RolAdmin): AccionMenu[] {
@@ -87,12 +74,11 @@ export class AdminRolesComponent {
   }
 
   seleccionar(rol: RolAdmin): void {
-    if (rol.id === this.seleccionadoId()) return;
+    if (rol.id === this.seleccionado()?.id) return;
     if (this.sucio()) {
       this.toastService.info('Se descartaron los cambios sin guardar.');
     }
     this.seleccionadoId.set(rol.id);
-    this.borrador.set([...rol.permisos]);
   }
 
   tiene(permiso: string): boolean {
@@ -104,7 +90,7 @@ export class AdminRolesComponent {
   }
 
   permisosDeModulo(moduloId: string): string[] {
-    return this.modulos.find((m) => m.id === moduloId)?.acciones.map((a) => `${moduloId}.${a.id}`) ?? [];
+    return this.modulos().find((m) => m.id === moduloId)?.acciones.map((a) => `${moduloId}.${a.id}`) ?? [];
   }
 
   moduloCompleto(moduloId: string): boolean {
@@ -121,20 +107,24 @@ export class AdminRolesComponent {
   }
 
   descartar(): void {
-    this.borrador.set([...this.seleccionado().permisos]);
+    this.borrador.set([...(this.seleccionado()?.permisos ?? [])]);
   }
 
   guardarPermisos(): void {
     const rol = this.seleccionado();
-    const resultado = this.rolesService.guardarPermisos(rol.id, this.borrador());
-    if (!resultado.exito) {
-      console.log('[Admin Roles] No se pudieron guardar los permisos:', resultado.mensaje);
-      this.toastService.error(resultado.mensaje ?? 'No se pudieron guardar los permisos.');
-      return;
-    }
-    console.log('[Admin Roles] Permisos guardados:', { rol: rol.nombre, permisos: this.borrador() });
-    this.actividad.registrar('Roles', 'Modificó permisos', `Rol ${rol.nombre}: ${this.borrador().length} de ${this.totalPermisos} permisos.`);
-    this.toastService.success(`Permisos del rol ${rol.nombre} actualizados.`);
+    if (!rol || this.guardando()) return;
+
+    this.guardando.set(true);
+    this.rolesService.guardarPermisos(rol.id, this.borrador()).subscribe({
+      next: () => {
+        this.guardando.set(false);
+        this.toastService.success(`Permisos del rol ${rol.nombre} actualizados.`);
+      },
+      error: (error) => {
+        this.guardando.set(false);
+        this.toastService.error(mensajeDeError(error));
+      },
+    });
   }
 
   alElegirAccion(id: string, rol: RolAdmin): void {
@@ -162,52 +152,68 @@ export class AdminRolesComponent {
       this.errorModal.set(`El nombre debe tener mínimo ${NOMBRE_ROL_MIN_CARACTERES} caracteres.`);
       return;
     }
+    if (this.guardando()) return;
 
     const { nombre, descripcion, copiarDe } = this.formulario.getRawValue();
     const edicion = this.modal()?.rol;
-    const resultado = edicion
-      ? this.rolesService.editar(edicion.id, nombre, descripcion)
-      : this.rolesService.crear(nombre, descripcion, copiarDe || undefined);
-
-    if (!resultado.exito) {
-      console.log('[Admin Roles] No se pudo guardar el rol:', resultado.mensaje);
-      this.errorModal.set(resultado.mensaje ?? 'No se pudo guardar el rol.');
+    const aviso = this.rolesService.validarNombre(nombre, edicion?.id);
+    if (aviso) {
+      this.errorModal.set(aviso);
       return;
     }
 
-    console.log(edicion ? '[Admin Roles] Rol actualizado:' : '[Admin Roles] Rol creado:', { nombre: nombre.trim(), descripcion });
-    this.actividad.registrar('Roles', edicion ? 'Editó un rol' : 'Creó un rol', nombre.trim());
-    this.toastService.success(edicion ? 'Rol actualizado correctamente.' : 'Rol creado correctamente.');
-    if (resultado.rol) this.seleccionar(resultado.rol);
-    this.cerrarModal();
+    this.guardando.set(true);
+    const peticion: Observable<number | void> = edicion
+      ? this.rolesService.editar(edicion.id, nombre, descripcion)
+      : this.rolesService.crear(nombre, descripcion, copiarDe ? Number(copiarDe) : undefined);
+
+    peticion.subscribe({
+      next: (idNuevo) => {
+        this.guardando.set(false);
+        this.toastService.success(edicion ? 'Rol actualizado correctamente.' : 'Rol creado correctamente.');
+        if (typeof idNuevo === 'number') this.seleccionadoId.set(idNuevo);
+        this.cerrarModal();
+      },
+      error: (error) => {
+        this.guardando.set(false);
+        this.errorModal.set(mensajeDeError(error));
+      },
+    });
   }
 
   duplicar(rol: RolAdmin): void {
-    const resultado = this.rolesService.duplicar(rol.id);
-    if (!resultado.exito || !resultado.rol) {
-      this.toastService.error(resultado.mensaje ?? 'No se pudo duplicar el rol.');
-      return;
-    }
-    this.actividad.registrar('Roles', 'Duplicó un rol', `${rol.nombre} → ${resultado.rol.nombre}`);
-    this.toastService.success(`Rol duplicado como «${resultado.rol.nombre}».`);
-    this.seleccionar(resultado.rol);
+    if (this.guardando()) return;
+
+    this.guardando.set(true);
+    this.rolesService.duplicar(rol).subscribe({
+      next: (idNuevo) => {
+        this.guardando.set(false);
+        this.seleccionadoId.set(idNuevo);
+        this.toastService.success(`Rol duplicado como «${this.seleccionado()?.nombre}».`);
+      },
+      error: (error) => {
+        this.guardando.set(false);
+        this.toastService.error(mensajeDeError(error));
+      },
+    });
   }
 
   confirmarEliminacion(): void {
     const rol = this.modal()?.rol;
-    if (!rol) return;
+    if (!rol || this.guardando()) return;
 
-    const resultado = this.rolesService.eliminar(rol.id, this.usuariosDe(rol.id));
-    if (!resultado.exito) {
-      this.errorModal.set(resultado.mensaje ?? 'No se pudo eliminar el rol.');
-      return;
-    }
-
-    this.actividad.registrar('Roles', 'Eliminó un rol', rol.nombre);
-    this.toastService.success(`Rol «${rol.nombre}» eliminado.`);
-    if (this.seleccionadoId() === rol.id) {
-      this.seleccionar(this.roles()[0]);
-    }
-    this.cerrarModal();
+    this.guardando.set(true);
+    this.rolesService.eliminar(rol.id).subscribe({
+      next: () => {
+        this.guardando.set(false);
+        this.toastService.success(`Rol «${rol.nombre}» eliminado.`);
+        if (this.seleccionadoId() === rol.id) this.seleccionadoId.set(null);
+        this.cerrarModal();
+      },
+      error: (error) => {
+        this.guardando.set(false);
+        this.errorModal.set(mensajeDeError(error));
+      },
+    });
   }
 }

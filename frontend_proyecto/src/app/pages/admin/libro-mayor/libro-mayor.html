@@ -4,7 +4,9 @@
             <h1>Libro Mayor — Administración</h1>
             <p class="subtitulo">Consulta y audita los registros financieros de los usuarios.</p>
         </div>
-        <button type="button" class="btn-secundario" (click)="exportarConsolidado()">⎘ Exportar consolidado</button>
+        @if (puedeExportar) {
+            <button type="button" class="btn-secundario" (click)="exportarConsolidado()">⎘ Exportar consolidado</button>
+        }
     </header>
 
     <section class="cards-resumen">
@@ -25,14 +27,22 @@
     <section class="panel">
         <div class="panel-header">
             <h2>Libro mayor por usuario</h2>
-            <select class="selector-usuario" [ngModel]="usuarioSeleccionadoId()" (ngModelChange)="seleccionarUsuario($event)">
+            <select class="selector-usuario" [ngModel]="libroSeleccionado()?.usuarioId" (ngModelChange)="seleccionarUsuario($event)">
                 @for (l of libros(); track l.usuarioId) {
                     <option [value]="l.usuarioId">{{ l.nombreUsuario }}</option>
                 }
             </select>
         </div>
 
-        @if (libroSeleccionado(); as libro) {
+        @if (cargando()) {
+            <p class="estado-carga">Cargando los libros mayores…</p>
+        } @else if (error()) {
+            <p class="estado-carga negativo">{{ error() }}</p>
+        } @else if (libros().length === 0) {
+            <p class="estado-carga">Todavía ningún usuario tiene movimientos registrados.</p>
+        }
+
+        @if (!cargando() && libroSeleccionado(); as libro) {
             <div class="tabla-scroll">
                 <table>
                     <thead>
@@ -62,7 +72,9 @@
                 <div><span class="resumen-label">Ingresos</span><span class="resumen-valor positivo">{{ formatearCOP(totalIngresosUsuario()) }}</span></div>
                 <div><span class="resumen-label">Egresos</span><span class="resumen-valor negativo">{{ formatearCOP(totalEgresosUsuario()) }}</span></div>
                 <div><span class="resumen-label">Resultado</span><span class="resumen-valor" [class.positivo]="resultadoUsuario() >= 0" [class.negativo]="resultadoUsuario() < 0">{{ formatearCOP(resultadoUsuario()) }}</span></div>
-                <button type="button" class="link-boton" (click)="exportarLibro()">⎘ Exportar este libro</button>
+                @if (puedeExportar) {
+                    <button type="button" class="link-boton" (click)="exportarLibro()">⎘ Exportar este libro</button>
+                }
             </div>
         }
     </section>

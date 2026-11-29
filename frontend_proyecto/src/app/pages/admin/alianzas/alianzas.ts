@@ -1,7 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { AlianzasService, DatosOferta, FamiliaProducto, Oferta } from '../../../services/alianzas';
+import { AlianzasService, DatosOferta, FamiliaProducto, Oferta, Solicitud } from '../../../services/alianzas';
+import { AuthService } from '../../../services/auth';
 import { mensajeDeError } from '../../../services/api';
 import { MonedaPipe } from '../../../pipes/moneda.pipe';
 import { EstadoVacioComponent } from '../../../shared/components/estado-vacio/estado-vacio';
@@ -43,6 +44,12 @@ export class AdminAlianzasComponent {
 
   readonly familias: FamiliaProducto[] = ['Créditos', 'Tarjetas', 'Ahorro', 'Comercios'];
   readonly esqueletos = [1, 2, 3, 4];
+  /** Aprobar o rechazar solicitudes pide el permiso alianzas.aprobar */
+  readonly puedeAprobar = inject(AuthService).puede('alianzas.aprobar');
+  readonly accionesSolicitud: AccionMenu[] = [
+    { id: 'aprobado', etiqueta: 'Aprobar', icono: 'check-circle' },
+    { id: 'rechazado', etiqueta: 'Rechazar', icono: 'ban', peligro: true },
+  ];
 
   // Ofertas y solicitudes reales del MID
   ofertas = this.alianzasService.ofertas;
@@ -140,6 +147,27 @@ export class AdminAlianzasComponent {
       this.modal.set({ tipo: 'eliminar', oferta });
     }
     if (id === 'destacar') this.cambiarDestacada(oferta);
+  }
+
+  /** Solo se decide sobre las que siguen abiertas (el MID responde 409 con las demás). */
+  sePuedeDecidir(solicitud: Solicitud): boolean {
+    return ['En estudio', 'Contactado', 'En proceso'].includes(solicitud.estado);
+  }
+
+  claseEstado(estado: string): string {
+    if (estado === 'Aprobado') return 'badge-activo';
+    if (estado === 'Rechazado') return 'badge-bloqueado';
+    if (estado === 'Cancelado') return 'badge-suspendido';
+    return 'badge-pendiente';
+  }
+
+  decidirSolicitud(estado: string, solicitud: Solicitud): void {
+    if (estado !== 'aprobado' && estado !== 'rechazado') return;
+    this.alianzasService.cambiarEstadoSolicitud(solicitud.idSolicitud, estado).subscribe({
+      next: () =>
+        this.toastService.success(`Solicitud ${solicitud.radicado} ${estado === 'aprobado' ? 'aprobada' : 'rechazada'}.`),
+      error: (error) => this.toastService.error(mensajeDeError(error)),
+    });
   }
 
   /** Marca o quita la oferta de destacadas: se manda la misma oferta con ese dato cambiado. */

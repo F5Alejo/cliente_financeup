@@ -1,5 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+
 import { CentroAyudaConponent } from './centro-ayuda';
 
 describe('CentroAyuda', () => {
@@ -8,7 +11,8 @@ describe('CentroAyuda', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [CentroAyudaConponent]
+      imports: [CentroAyudaConponent],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
     })
     .compileComponents();
 

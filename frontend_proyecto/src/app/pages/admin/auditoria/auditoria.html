@@ -4,7 +4,9 @@
     <p class="page-sub">Registro de las acciones administrativas realizadas en la plataforma.</p>
   </div>
   <div class="page-actions">
-    <app-row-menu textoBoton="Exportar" iconoBoton="download" [acciones]="accionesExportar" (seleccion)="exportar($event)" />
+    @if (puedeExportar) {
+      <app-row-menu textoBoton="Exportar" iconoBoton="download" [acciones]="accionesExportar" (seleccion)="exportar($event)" />
+    }
   </div>
 </div>
 
@@ -110,7 +112,7 @@
               </td>
               <td class="hide-md"><span class="badge plain">{{ r.modulo }}</span></td>
               <td class="hide-lg">{{ r.afectado || '—' }}</td>
-              <td class="hide-lg mono">{{ r.ip }}</td>
+              <td class="hide-lg mono">{{ r.ip || '—' }}</td>
               <td><span [class]="'badge ' + claseResultado[r.resultado]">{{ r.resultado }}</span></td>
             </tr>
           }
@@ -118,7 +120,11 @@
       </tbody>
     </table>
 
-    @if (!cargando() && filtrados().length === 0) {
+    @if (!cargando() && error()) {
+      <app-estado-vacio titulo="No se pudo cargar la auditoría." [texto]="error()">
+        <button type="button" class="btn btn-secondary" (click)="recargar()">Reintentar</button>
+      </app-estado-vacio>
+    } @else if (!cargando() && filtrados().length === 0) {
       <app-estado-vacio titulo="No hay registros que coincidan con estos filtros." texto="Ajusta las fechas o quita algún filtro para ver más actividad.">
         <button type="button" class="btn btn-secondary" (click)="limpiarFiltros()">Limpiar filtros</button>
       </app-estado-vacio>

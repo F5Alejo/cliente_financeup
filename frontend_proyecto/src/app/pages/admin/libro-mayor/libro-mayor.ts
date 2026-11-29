@@ -1,45 +1,9 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import * as XLSX from 'xlsx'; // misma librería que usa el libro mayor del usuario, para exportar a .xlsx
 import { ToastService } from '../../../shared/services/toast';
-
-export interface FilaLibroAdmin {
-  id: number;
-  fecha: string;
-  concepto: string;
-  categoria: string;
-  ingreso: number;
-  egreso: number;
-}
-
-export interface LibroDeUsuario {
-  usuarioId: number;
-  nombreUsuario: string;
-  filas: FilaLibroAdmin[];
-}
-
-/** Punto de extensión: esto debería venir de un servicio (ej. LibroMayorService)
- *  que consulte el backend por todos los libros mayores de los usuarios.
- *  Se deja como datos de ejemplo para no bloquear el resto de la UI admin. */
-const LIBROS_EJEMPLO: LibroDeUsuario[] = [
-  {
-    usuarioId: 1,
-    nombreUsuario: 'Sharith R.',
-    filas: [
-      { id: 1, fecha: '2026-08-01', concepto: 'Pago cliente Quimiaroma', categoria: 'Ventas', ingreso: 1850000, egreso: 0 },
-      { id: 2, fecha: '2026-08-05', concepto: 'Arriendo oficina', categoria: 'Fijo', ingreso: 0, egreso: 620000 },
-      { id: 3, fecha: '2026-08-12', concepto: 'Servicios (luz, internet)', categoria: 'Variable', ingreso: 0, egreso: 245000 },
-    ],
-  },
-  {
-    usuarioId: 2,
-    nombreUsuario: 'Camilo T.',
-    filas: [
-      { id: 1, fecha: '2026-08-03', concepto: 'Nómina', categoria: 'Ingreso fijo', ingreso: 2200000, egreso: 0 },
-      { id: 2, fecha: '2026-08-10', concepto: 'Mercado', categoria: 'Variable', ingreso: 0, egreso: 380000 },
-    ],
-  },
-];
+import { FinanzasAdminService } from '../../../services/finanzas-admin';
+import { AuthService } from '../../../services/auth';
 
 @Component({
   selector: 'app-admin-libro-mayor',
@@ -49,18 +13,30 @@ const LIBROS_EJEMPLO: LibroDeUsuario[] = [
   styleUrl: './libro-mayor.css',
 })
 export class AdminLibroMayorComponent {
-  constructor(private toastService: ToastService) {}
+  private toastService = inject(ToastService);
+  /** Exportar del panel (PDF, Excel, CSV) pide el permiso reportes.exportar */
+  readonly puedeExportar = inject(AuthService).puede('reportes.exportar');
+  private finanzasAdmin = inject(FinanzasAdminService);
 
-  libros = signal<LibroDeUsuario[]>(LIBROS_EJEMPLO);
+  /** Libros mayores de todos los usuarios, traídos del MID */
+  libros = this.finanzasAdmin.libros;
+  cargando = this.finanzasAdmin.cargando;
+  error = this.finanzasAdmin.error;
 
-  usuarioSeleccionadoId = signal<number>(LIBROS_EJEMPLO[0]?.usuarioId ?? 0);
+  /** 0 = todavía no se ha escogido: se muestra el primero de la lista */
+  usuarioSeleccionadoId = signal<number>(0);
 
-  libroSeleccionado = computed(() =>
-    this.libros().find(l => l.usuarioId === this.usuarioSeleccionadoId()) ?? null
-  );
+  libroSeleccionado = computed(() => {
+    const libros = this.libros();
+    return libros.find(l => l.usuarioId === this.usuarioSeleccionadoId()) ?? libros[0] ?? null;
+  });
 
-  seleccionarUsuario(id: number): void {
-    this.usuarioSeleccionadoId.set(id);
+  constructor() {
+    this.finanzasAdmin.cargarLibros();
+  }
+
+  seleccionarUsuario(id: number | string): void {
+    this.usuarioSeleccionadoId.set(Number(id));
   }
 
   /** ----- Totales del usuario seleccionado ----- */

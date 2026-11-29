@@ -134,6 +134,9 @@
               <th scope="col" class="num hide-md">Monto</th>
               <th scope="col" class="hide-lg">Fecha</th>
               <th scope="col">Estado</th>
+              @if (puedeAprobar) {
+                <th scope="col" class="col-actions"><span class="sr-only">Acciones</span></th>
+              }
             </tr>
           </thead>
           <tbody>
@@ -150,7 +153,14 @@
                 </td>
                 <td class="num hide-md">{{ s.monto | moneda }}</td>
                 <td class="hide-lg">{{ s.fecha }}</td>
-                <td><span class="badge badge-pendiente">{{ s.estado }}</span></td>
+                <td><span [class]="'badge ' + claseEstado(s.estado)">{{ s.estado }}</span></td>
+                @if (puedeAprobar) {
+                  <td class="col-actions">
+                    @if (sePuedeDecidir(s)) {
+                      <app-row-menu [acciones]="accionesSolicitud" [etiqueta]="'Decidir la solicitud ' + s.radicado" (seleccion)="decidirSolicitud($event, s)" />
+                    }
+                  </td>
+                }
               </tr>
             }
           </tbody>

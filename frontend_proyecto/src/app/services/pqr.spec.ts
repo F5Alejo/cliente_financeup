@@ -3,7 +3,6 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { API_URL } from './api';
-import { NotificacionesService } from './notificaciones';
 import { PqrService } from './pqr';
 
 // Así responde el MID GET /v1/pqr/usuario/:id
@@ -78,10 +77,8 @@ describe('PqrService', () => {
     expect(service.cargando()).toBe(false);
   });
 
-  it('radicar manda los códigos que espera el MID y avisa al admin', () => {
+  it('radicar manda los códigos que espera el MID', () => {
     crear(true);
-    const notificaciones = TestBed.inject(NotificacionesService);
-    const total = notificaciones.notificaciones().length;
     let radicado = '';
 
     service
@@ -109,8 +106,6 @@ describe('PqrService', () => {
     peticion.flush({ id_pqr: 9, radicado: 'PQR-20261125-120000', estado: 'Abierta' });
 
     expect(radicado).toBe('PQR-20261125-120000');
-    expect(notificaciones.notificaciones()).toHaveLength(total + 1);
-    expect(notificaciones.notificaciones()[0].categoria).toBe('pqr');
   });
 
   it('el detalle trae la conversación y los adjuntos', () => {

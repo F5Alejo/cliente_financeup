@@ -1,9 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 
-export type CategoriaNotificacion = 'seguridad' | 'usuarios' | 'pqr' | 'alianzas' | 'actividad';
-
 export interface PreferenciasAdmin {
-  notificaciones: Record<CategoriaNotificacion, boolean>;
   dosFactores: boolean;
   sesionExpiraMin: number;
   sistema: {
@@ -22,7 +19,6 @@ export interface PreferenciasAdmin {
 const LLAVE = 'financeup_admin_prefs';
 
 const POR_DEFECTO: PreferenciasAdmin = {
-  notificaciones: { seguridad: true, usuarios: true, pqr: true, alianzas: true, actividad: false },
   dosFactores: true,
   sesionExpiraMin: 30,
   sistema: { moneda: 'COP', zonaHoraria: 'America/Bogota', idioma: 'es-CO', mantenimiento: false },
@@ -65,7 +61,6 @@ export class PreferenciasAdminService {
       return {
         ...base,
         ...datos,
-        notificaciones: { ...base.notificaciones, ...datos.notificaciones },
         sistema: { ...base.sistema, ...datos.sistema },
         privacidad: { ...base.privacidad, ...datos.privacidad },
       };

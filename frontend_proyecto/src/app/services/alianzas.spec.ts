@@ -210,6 +210,23 @@ describe('AlianzasService', () => {
     expect(solicitud.fecha).toBe('25 de noviembre de 2026');
   });
 
+  it('aprobar una solicitud manda el estado y cambia la fila sin recargar', () => {
+    crear(true);
+    service.cargarSolicitudesAdmin();
+    http.expectOne(`${API_URL}/admin/solicitudes-credito`).flush([
+      { id_solicitud: 12, radicado: 'SOL-1', nombre: 'Ana', correo: 'a@b.co', producto: 'P', aliado: 'A', monto: 1, plazo_meses: 12, fecha: '2026-11-25', estado: 'nuevo' },
+      { id_solicitud: 13, radicado: 'SOL-2', nombre: 'Luis', correo: 'l@b.co', producto: 'P', aliado: 'A', monto: 1, plazo_meses: 12, fecha: '2026-11-25', estado: 'nuevo' },
+    ]);
+
+    service.cambiarEstadoSolicitud(12, 'aprobado').subscribe();
+    const peticion = http.expectOne(`${API_URL}/admin/solicitudes-credito/12`);
+    expect(peticion.request.method).toBe('PUT');
+    expect(peticion.request.body).toEqual({ estado: 'aprobado' });
+    peticion.flush({ id_solicitud: 12, radicado: 'SOL-1', estado: 'aprobado' });
+
+    expect(service.solicitudes().map((s) => s.estado)).toEqual(['Aprobado', 'En estudio']);
+  });
+
   it('carga las solicitudes del usuario de la sesión con estado y fecha legibles', () => {
     crear(true);
     service.cargarMisSolicitudes();

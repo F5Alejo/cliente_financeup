@@ -335,3 +335,8 @@
     padding: 0 20px 20px;
   }
 }
+
+.faq-estado {
+  padding: 24px 0;
+  color: var(--texto-suave);
+}

@@ -1,10 +1,11 @@
-import { Component, computed, OnDestroy, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ToastService } from '../../../shared/services/toast';
 
 import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
 import { IconComponent, NombreIcono } from '../../../shared/components/icon/icon';
+import { PreguntasFrecuentesService } from '../../../services/preguntas-frecuentes';
 
 interface CategoriaAyuda {
   icono: NombreIcono;
@@ -12,8 +13,16 @@ interface CategoriaAyuda {
   descripcion: string;
   articulos: number;
   temas: string[];
-  ruta: string;
   categoriaFaq: string;
+}
+
+/** Cómo se ve cada categoría de la base en una tarjeta (solo el texto y el icono). */
+const ASPECTO_CATEGORIA: Record<string, { icono: NombreIcono; titulo: string; descripcion: string }> = {
+  Cuenta: { icono: 'user', titulo: 'Cuenta y acceso', descripcion: 'Registro, contraseñas y datos de tu perfil.' },
+  Seguridad: { icono: 'shield-check', titulo: 'Seguridad', descripcion: 'Cómo protegemos tu información y tus datos financieros.' },
+  'Educación': { icono: 'graduation-cap', titulo: 'Educación financiera', descripcion: 'Cursos, clases y certificados.' },
+  Alianzas: { icono: 'briefcase', titulo: 'Alianzas y beneficios', descripcion: 'Ofertas de aliados, requisitos y tasas preferenciales.' },
+  PQR: { icono: 'clipboard-list', titulo: 'PQR', descripcion: 'Peticiones, quejas y reclamos: cómo radicarlas y seguirlas.' },
 }
 
 interface CanalAtencion {
@@ -50,10 +59,13 @@ interface SupportBlock {
   styleUrl: './centro-ayuda.css',
 })
 export class CentroAyudaConponent implements OnDestroy {
+  private readonly faq = inject(PreguntasFrecuentesService);
   constructor(
     private readonly router: Router,
     private readonly toastService: ToastService,
-  ) {}
+  ) {
+    this.faq.cargar();
+  }
 
   // Encabezado
   title: string = '¿En qué podemos ayudarte?';
@@ -75,67 +87,32 @@ export class CentroAyudaConponent implements OnDestroy {
     { valor: '6 a.m. – 6 p.m.', etiqueta: 'WhatsApp, todos los días' },
   ];
 
-  // Categorías de ayuda
-  categorias: CategoriaAyuda[] = [
-    {
-      icono: 'shield-check',
-      titulo: 'Cuenta y acceso',
-      descripcion: 'Registro, contraseñas, verificación de identidad y seguridad.',
-      articulos: 12,
-      temas: [
-        '¿Cómo restablecer mi contraseña?',
-        'Verificar mi identidad',
-        'Activar doble factor',
-      ],
-      ruta: '/linea-ayuda',
-      categoriaFaq: 'Cuenta',
-    },
-    {
-      icono: 'wallet',
-      titulo: 'Movimientos y pagos',
-      descripcion: 'Transferencias, recargas, comprobantes y cobros duplicados.',
-      articulos: 18,
-      temas: [
-        '¿Cómo transferir dinero?',
-        'Descargar comprobantes',
-        'Reportar un cobro duplicado',
-      ],
-      ruta: '/linea-ayuda',
-      categoriaFaq: 'PQR',
-    },
-    {
-      icono: 'trending-up',
-      titulo: 'Inversiones y metas',
-      descripcion: 'Fondos, rendimientos, retiros y seguimiento de tus metas.',
-      articulos: 15,
-      temas: [
-        '¿Cómo invertir en fondos?',
-        'Retirar mi inversión',
-        'Crear una meta de ahorro',
-      ],
-      ruta: '/linea-ayuda',
-      categoriaFaq: 'Educación',
-    },
-    {
-      icono: 'briefcase',
-      titulo: 'Alianzas y beneficios',
-      descripcion: 'Ofertas de aliados, requisitos, cashback y tasas preferenciales.',
-      articulos: 9,
-      temas: [
-        '¿Qué son las alianzas financieras?',
-        'Requisitos de una oferta',
-        'Cómo mejorar mi tasa',
-      ],
-      ruta: '/linea-ayuda',
-      categoriaFaq: 'Alianzas',
-    },
-  ];
+  // Categorías de ayuda: una tarjeta por cada categoría de preguntas frecuentes de la base
+  readonly cargandoFaq = this.faq.cargando;
+  readonly errorFaq = this.faq.error;
+
+  readonly categorias = computed<CategoriaAyuda[]>(() => {
+    const porCategoria = new Map<string, string[]>();
+    for (const p of this.faq.preguntas()) {
+      porCategoria.set(p.categoria, [...(porCategoria.get(p.categoria) ?? []), p.pregunta]);
+    }
+
+    return [...porCategoria].map(([categoria, preguntas]) => {
+      const aspecto = ASPECTO_CATEGORIA[categoria] ?? { icono: 'help-circle', titulo: categoria, descripcion: '' };
+      return {
+        ...aspecto,
+        articulos: preguntas.length,
+        temas: preguntas.slice(0, 3),
+        categoriaFaq: categoria,
+      };
+    });
+  });
 
   readonly categoriasFiltradas = computed(() => {
     const texto = this.busqueda().toLowerCase().trim();
-    if (!texto) return this.categorias;
+    if (!texto) return this.categorias();
 
-    return this.categorias.filter(
+    return this.categorias().filter(
       (categoria) =>
         categoria.titulo.toLowerCase().includes(texto) ||
         categoria.descripcion.toLowerCase().includes(texto) ||
@@ -144,7 +121,7 @@ export class CentroAyudaConponent implements OnDestroy {
   });
 
   readonly totalArticulos = computed(() =>
-    this.categorias.reduce((total, categoria) => total + categoria.articulos, 0)
+    this.faq.preguntas().length
   );
 
   // Canales de atención
@@ -211,7 +188,7 @@ export class CentroAyudaConponent implements OnDestroy {
   ];
 
   abrirCategoria(categoria: CategoriaAyuda): void {
-    this.router.navigate([categoria.ruta], {
+    this.router.navigate(['/linea-ayuda'], {
       queryParams: { categoria: categoria.categoriaFaq },
     });
   }

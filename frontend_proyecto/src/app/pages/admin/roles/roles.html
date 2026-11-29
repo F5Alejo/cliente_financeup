@@ -20,17 +20,23 @@
         @for (n of esqueletos; track n) {
           <li class="rol-esqueleto" aria-hidden="true"><span class="skeleton sk-w120"></span><span class="skeleton sk-w160"></span></li>
         }
+      } @else if (error()) {
+        <li>
+          <app-estado-vacio titulo="No se pudieron cargar los roles." [texto]="error()">
+            <button type="button" class="btn btn-secondary" (click)="recargar()">Reintentar</button>
+          </app-estado-vacio>
+        </li>
       } @else {
         @for (fila of filas(); track fila.rol.id) {
-          <li class="rol-fila" [class.activo]="fila.rol.id === seleccionado().id">
-            <button type="button" class="rol-boton" [attr.aria-pressed]="fila.rol.id === seleccionado().id" (click)="seleccionar(fila.rol)">
+          <li class="rol-fila" [class.activo]="fila.rol.id === seleccionado()?.id">
+            <button type="button" class="rol-boton" [attr.aria-pressed]="fila.rol.id === seleccionado()?.id" (click)="seleccionar(fila.rol)">
               <span class="rol-nombre">
                 {{ fila.rol.nombre }}
                 @if (fila.rol.sistema) {
                   <span class="badge plain">Sistema</span>
                 }
               </span>
-              <span class="cell-sub">{{ fila.usuarios }} {{ fila.usuarios === 1 ? 'usuario' : 'usuarios' }} · {{ fila.rol.permisos.length }} de {{ totalPermisos }} permisos</span>
+              <span class="cell-sub">{{ fila.rol.usuarios }} {{ fila.rol.usuarios === 1 ? 'usuario' : 'usuarios' }} · {{ fila.rol.permisos.length }} de {{ totalPermisos() }} permisos</span>
             </button>
             <app-row-menu [acciones]="fila.acciones" [etiqueta]="'Acciones del rol ' + fila.rol.nombre" (seleccion)="alElegirAccion($event, fila.rol)" />
           </li>
@@ -39,16 +45,17 @@
     </ul>
   </section>
 
+  @if (seleccionado(); as sel) {
   <section class="card matriz" aria-labelledby="titulo-matriz">
     <div class="card-head">
       <div>
-        <h2 class="card-title" id="titulo-matriz">Permisos del rol {{ seleccionado().nombre }}</h2>
-        <p class="card-hint">{{ seleccionado().descripcion }}</p>
+        <h2 class="card-title" id="titulo-matriz">Permisos del rol {{ sel.nombre }}</h2>
+        <p class="card-hint">{{ sel.descripcion }}</p>
       </div>
-      <span class="badge plain" [class.badge-activo]="borrador().length === totalPermisos">{{ borrador().length }} de {{ totalPermisos }}</span>
+      <span class="badge plain" [class.badge-activo]="borrador().length === totalPermisos()">{{ borrador().length }} de {{ totalPermisos() }}</span>
     </div>
 
-    @if (seleccionado().bloqueado) {
+    @if (sel.bloqueado) {
       <div class="card-body sin-relleno-inferior">
         <p class="notice">El rol Administrador conserva todos los permisos y no se puede modificar, para evitar perder el acceso al panel.</p>
       </div>
@@ -56,7 +63,7 @@
 
     <div class="table-wrap matriz-tabla">
       <table class="table">
-        <caption class="sr-only">Matriz de permisos del rol {{ seleccionado().nombre }}</caption>
+        <caption class="sr-only">Matriz de permisos del rol {{ sel.nombre }}</caption>
         <thead>
           <tr>
             <th scope="col">Módulo</th>
@@ -65,17 +72,17 @@
           </tr>
         </thead>
         <tbody>
-          @for (modulo of modulos; track modulo.id) {
+          @for (modulo of modulos(); track modulo.id) {
             <tr>
               <th scope="row" class="modulo">{{ modulo.nombre }}</th>
               <td>
                 <div class="permisos" role="group" [attr.aria-label]="'Permisos de ' + modulo.nombre">
                   @for (accion of modulo.acciones; track accion.id) {
-                    <label class="permiso" [class.marcado]="tiene(modulo.id + '.' + accion.id)" [class.bloqueado]="seleccionado().bloqueado">
+                    <label class="permiso" [class.marcado]="tiene(modulo.id + '.' + accion.id)" [class.bloqueado]="sel.bloqueado">
                       <input
                         type="checkbox"
                         [checked]="tiene(modulo.id + '.' + accion.id)"
-                        [disabled]="seleccionado().bloqueado"
+                        [disabled]="sel.bloqueado"
                         (change)="alternar(modulo.id + '.' + accion.id)" />
                       {{ accion.etiqueta }}
                     </label>
@@ -87,7 +94,7 @@
                   <input
                     type="checkbox"
                     [checked]="moduloCompleto(modulo.id)"
-                    [disabled]="seleccionado().bloqueado"
+                    [disabled]="sel.bloqueado"
                     [attr.aria-label]="'Todos los permisos de ' + modulo.nombre"
                     (change)="alternarModulo(modulo.id)" />
                 </label>
@@ -103,11 +110,12 @@
         <span>Tienes cambios sin guardar.</span>
         <div class="barra-acciones">
           <button type="button" class="btn btn-secondary" (click)="descartar()">Descartar</button>
-          <button type="button" class="btn btn-primary" (click)="guardarPermisos()">Guardar cambios</button>
+          <button type="button" class="btn btn-primary" [disabled]="guardando()" (click)="guardarPermisos()">Guardar cambios</button>
         </div>
       </div>
     }
   </section>
+  }
 </div>
 
 @if (modal(); as m) {
@@ -142,7 +150,7 @@
         <p class="form-error" role="alert">{{ errorModal() }}</p>
       }
       <button pie type="button" class="btn btn-secondary" (click)="cerrarModal()">Cancelar</button>
-      <button pie type="submit" form="form-rol" class="btn btn-primary">{{ m.rol ? 'Guardar cambios' : 'Crear rol' }}</button>
+      <button pie type="submit" form="form-rol" class="btn btn-primary" [disabled]="guardando()">{{ m.rol ? 'Guardar cambios' : 'Crear rol' }}</button>
     </app-modal>
   } @else if (m.rol; as rol) {
     <app-modal
@@ -155,7 +163,7 @@
         <p class="form-error" role="alert">{{ errorModal() }}</p>
       }
       <button pie type="button" class="btn btn-secondary" (click)="cerrarModal()">Cancelar</button>
-      <button pie type="button" class="btn btn-danger" (click)="confirmarEliminacion()">Eliminar rol</button>
+      <button pie type="button" class="btn btn-danger" [disabled]="guardando()" (click)="confirmarEliminacion()">Eliminar rol</button>
     </app-modal>
   }
 }

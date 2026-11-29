@@ -210,3 +210,7 @@ td.negativo { color: var(--negative); font-weight: 700; }
         gap: 12px;
     }
 }
+.estado-carga {
+    padding: 16px 0;
+    color: var(--texto-suave);
+}

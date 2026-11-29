@@ -1,9 +1,10 @@
 import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AlianzasService } from '../../../services/alianzas';
+import { AuthService } from '../../../services/auth';
 import { EducacionService } from '../../../services/educacion';
 import { PqrService } from '../../../services/pqr';
-import { AccionBitacora, UsuariosService } from '../../../services/usuarios';
+import { UsuariosService } from '../../../services/usuarios';
 import { IconComponent, NombreIcono } from '../../../shared/components/icon/icon';
 import { KpiComponent, TendenciaKpi } from '../../../shared/components/kpi/kpi';
 import { ActividadAdminService, ModuloAdmin } from '../../../shared/services/actividad-admin';
@@ -28,15 +29,6 @@ interface Alerta {
   ruta: string;
   nivel: 'warning' | 'info';
 }
-
-const BITACORA: Record<AccionBitacora, { titulo: string; icono: NombreIcono; tono: Tono }> = {
-  creacion: { titulo: 'Usuario creado', icono: 'user-plus', tono: 'primary' },
-  edicion: { titulo: 'Datos de usuario actualizados', icono: 'pencil', tono: 'neutral' },
-  'cambio-rol': { titulo: 'Cambio de permisos', icono: 'shield-check', tono: 'warning' },
-  bloqueo: { titulo: 'Usuario bloqueado', icono: 'ban', tono: 'danger' },
-  desbloqueo: { titulo: 'Usuario desbloqueado', icono: 'unlock', tono: 'primary' },
-  restablecimiento: { titulo: 'Código de recuperación enviado', icono: 'key', tono: 'neutral' },
-};
 
 const ICONO_MODULO: Record<ModuloAdmin, NombreIcono> = {
   Usuarios: 'users',
@@ -77,12 +69,27 @@ export class AdminDashboardComponent {
   private actividadAdmin = inject(ActividadAdminService);
   private shell = inject(AdminBusquedaService);
   private router = inject(Router);
+  private authService = inject(AuthService);
+
+  /** Cada indicador sale solo si el rol puede ver ese módulo (el MID niega el resto). */
+  readonly ver = {
+    usuarios: this.authService.puede('usuarios.ver'),
+    pqr: this.authService.puede('pqr.ver'),
+    alianzas: this.authService.puede('alianzas.ver'),
+    cursos: this.authService.puede('cursos.ver'),
+    actividad: this.authService.puede('reportes.ver'),
+  };
+
+  puede(permiso: string): boolean {
+    return this.authService.puede(permiso);
+  }
 
   constructor() {
     // Ofertas, solicitudes de crédito y PQR salen del MID
     this.alianzasService.cargarOfertas();
-    this.alianzasService.cargarSolicitudesAdmin();
-    this.pqrService.cargarPqrAdmin();
+    if (this.ver.alianzas) this.alianzasService.cargarSolicitudesAdmin();
+    if (this.ver.pqr) this.pqrService.cargarPqrAdmin();
+    if (this.ver.actividad) this.actividadAdmin.cargar();
   }
 
   readonly esqueletos = [1, 2, 3, 4, 5];
@@ -127,16 +134,13 @@ export class AdminDashboardComponent {
         agregar(u.fechaRegistro, parsearFecha(u.fechaRegistro).getTime(), 'Usuario registrado', `${u.nombre} ${u.apellido ?? ''}`.trim() + ` · ${u.email}`, 'user-plus', 'primary');
       }
     }
-    this.usuariosService.cambios();
-    for (const r of this.usuariosService.bitacora()) {
-      const info = BITACORA[r.accion];
-      agregar(r.fecha, parsearFecha(r.fecha).getTime(), info.titulo, `${r.email} · ${r.motivo}`, info.icono, info.tono);
-    }
     for (const p of this.pqrService.pqrsAdmin()) {
       const ms = fechaTextoAMs(p.fechaCreacion);
       if (ms !== null) agregar(new Date(ms).toISOString(), ms, 'PQR recibido', `${p.titulo} · ${p.radicado}`, 'life-buoy', 'warning');
     }
+    // Bitácora del MID: los inicios de sesión y las PQR (ya listadas arriba) se dejan para la auditoría
     for (const e of this.actividadAdmin.eventos()) {
+      if (e.modulo === 'Seguridad' || e.modulo === 'PQR') continue;
       agregar(e.fecha, parsearFecha(e.fecha).getTime(), e.titulo, e.detalle ?? e.modulo, ICONO_MODULO[e.modulo], 'primary');
     }
     return lista.sort((a, b) => b.ms - a.ms).slice(0, 8);
