@@ -1,4 +1,4 @@
-import { DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { computed, effect, inject, signal, untracked } from '@angular/core';
 import { AdminBusquedaService } from '../services/admin-busqueda';
 
 /** Estado de paginación de una tabla, calculado a partir del total de filas ya filtradas. */
@@ -21,18 +21,6 @@ export function crearPaginador(total: () => number, tamano = 8) {
     /** Recorta una lista a la página actual. */
     recortar: <T>(lista: T[]): T[] => lista.slice(rango().inicio, rango().inicio + tamano),
   };
-}
-
-/**
- * Señal que empieza en true y pasa a false tras un instante, para mostrar el skeleton al abrir la vista.
- * Debe llamarse dentro de un contexto de inyección (constructor o inicializador de campo).
- */
-export function simularCarga(ms = 700) {
-  const cargando = signal(true);
-  const temporizador = setTimeout(() => cargando.set(false), ms);
-  inject(DestroyRef).onDestroy(() => clearTimeout(temporizador));
-  // TODO: al conectar el backend, reemplazar por el estado real de la petición HTTP.
-  return cargando;
 }
 
 /** Recibe del shell el texto del buscador global y la acción rápida 'nuevo'. Debe llamarse en un contexto de inyección. */
