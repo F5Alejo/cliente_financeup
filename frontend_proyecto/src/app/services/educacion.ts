@@ -131,8 +131,9 @@ function aLeccion(leccion: LeccionMid): Leccion {
 
 /**
  * Foto de cada curso por slug (CC0, `public/assets/img/educacion/`, créditos en
- * `assets/img/CREDITOS.md`). La base guarda íconos SVG o direcciones de prueba que
- * no cargan; un curso nuevo sin foto aquí usa su ruta solo si es un archivo propio.
+ * `assets/img/CREDITOS.md`). La base ya guarda estas rutas (migración
+ * `10_imagenes_cursos.sql`); el mapa cubre una base sin esa migración. Un curso
+ * nuevo sin foto aquí usa su ruta solo si es un archivo propio, nunca una externa.
  */
 const FOTOS: Record<string, string> = {
   'introduccion-finanzas-personales': 'introduccion',
