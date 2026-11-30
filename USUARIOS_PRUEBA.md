@@ -5,7 +5,7 @@ arma la base por primera vez. Todos tienen la misma clave: **`Financeup2026*`**
 
 | Correo | Rol en la base | Entra como |
 |---|---|---|
-| harold.arciniegas@email.com | Administrador | Panel de administración (`/admin`) |
+| financeup.F4@gmail.com (se llama "Administrador") | Administrador | Panel de administración (`/admin`) |
 | fabio.zorro@email.com | Usuario | Usuario normal |
 | sharith.bermudez@email.com | Usuario | Usuario normal |
 | johan.barreto@email.com | Asesor | Usuario normal (la app solo distingue admin y usuario) |
@@ -15,9 +15,11 @@ arma la base por primera vez. Todos tienen la misma clave: **`Financeup2026*`**
 
 1. Prende todo con `bash iniciar-linux.sh` (Linux/macOS) o `iniciar-windows.ps1` (Windows).
 2. Abre http://localhost:4200, pulsa **Iniciar sesión** y escribe el correo y la clave.
-3. Por ahora **no se pide código al correo**: FinanceUp todavía no tiene su propio Gmail.
-   Cuando lo tenga, se prende con `LOGIN_CON_CODIGO=true` en `MID_FINANCEUP/.env`
-   y el código sale desde ese correo.
+3. Con `CODIGOS_POR_CORREO=true` en `MID_FINANCEUP/.env` (y `SMTP_USUARIO` / `SMTP_CLAVE`
+   llenos) **todos los roles, también el admin, reciben un código al correo** para entrar.
+   El código del admin llega a la bandeja de `financeup.F4@gmail.com`, que comparte el equipo.
+   Los otros usuarios de prueba tienen correos inventados: para probar con código,
+   crea tu propia cuenta en **Registrarse** con un correo real.
 
 También puedes crear tu propia cuenta en **Registrarse**.
 
