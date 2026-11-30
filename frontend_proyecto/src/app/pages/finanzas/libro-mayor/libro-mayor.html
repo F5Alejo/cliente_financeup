@@ -176,18 +176,7 @@
     @if (cargaInicial) {
       <span class="visualmente-oculto" role="status">Cargando…</span>
     }
-    @if (!cargaInicial && movimientosFiltrados.length === 0) {
-      <div class="vacio">
-        <app-icon nombre="inbox" [tamano]="28" />
-        @if (hayFiltros) {
-          <p>No hay movimientos que coincidan con los filtros.</p>
-          <app-boton variante="secundario" (accion)="limpiarFiltros()">Limpiar filtros</app-boton>
-        } @else {
-          <p>Aún no tienes movimientos. Registra el primero y aquí verás en qué se va tu dinero.</p>
-          <app-boton (accion)="abrirFormularioNuevo()">Registrar el primero</app-boton>
-        }
-      </div>
-    } @else {
+    @if (cargaInicial || movimientosFiltrados.length > 0) {
       <div class="tabla-envoltura">
         <table class="tabla">
           <caption class="visualmente-oculto">Movimientos ordenados por {{ columnaOrden() }}</caption>
@@ -289,6 +278,16 @@
           </app-boton>
           <span class="mas__nota">Viendo {{ limite() }} de {{ movimientosFiltrados.length }}</span>
         </div>
+      }
+    } @else if (!error()) {
+      @if (!movimientos.length) {
+        <app-estado-vacio titulo="Aún no tienes movimientos." icono="list">
+          <app-boton (accion)="abrirFormularioNuevo()">Registrar el primero</app-boton>
+        </app-estado-vacio>
+      } @else {
+        <app-estado-vacio titulo="No hay movimientos que coincidan con los filtros." icono="search">
+          <app-boton variante="secundario" (accion)="limpiarFiltros()">Quitar filtros</app-boton>
+        </app-estado-vacio>
       }
     }
   </section>

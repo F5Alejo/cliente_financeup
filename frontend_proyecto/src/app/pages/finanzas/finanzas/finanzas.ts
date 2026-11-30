@@ -1,10 +1,11 @@
 import { TarjetaFocoDirective } from '../../../shared/directivas/tarjeta-foco';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DOCUMENT, Injector, OnInit, afterNextRender, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../services/auth';
 import { FinanzasService, Movimiento, ResumenMes } from '../../../services/finanzas';
 import { MetasService } from '../../../services/metas';
 import { InversionesService } from '../../../services/inversiones';
+import { EducacionService } from '../../../services/educacion';
 import { FinanzasMenuComponent } from '../finanzas-menu/finanzas-menu';
 import { MonedaPipe } from '../../../pipes/moneda.pipe';
 import { CifraAnimadaComponent } from '../../../shared/components/cifra-animada/cifra-animada';
@@ -33,6 +34,14 @@ interface ResultadoBusqueda {
   nombre: string;
   ruta: string;
   tipo: string;
+}
+
+interface PasoInicial {
+  icono: NombreIcono;
+  titulo: string;
+  ruta: string;
+  accion: string;
+  hecho: boolean;
 }
 
 type EstadoSalud = 'orden' | 'atencion' | 'riesgo';
@@ -75,6 +84,43 @@ export class FinanzasComponent implements OnInit {
   private finanzasService = inject(FinanzasService);
   private metasService = inject(MetasService);
   private inversionesService = inject(InversionesService);
+  private educacionService = inject(EducacionService);
+  private documento = inject(DOCUMENT);
+  private inyector = inject(Injector);
+  private readonly idUsuario = this.authService.obtenerUsuario()?.id;
+  private readonly clavePrimerosPasos = `financeup.primeros-pasos.ocultos.${this.idUsuario}`;
+  readonly pasosOcultos = signal(this.leerPreferenciaPrimerosPasos());
+  readonly errorAvance = this.educacionService.errorAvance;
+  readonly errorMovimientos = this.finanzasService.error;
+  readonly errorMetas = this.metasService.error;
+  readonly errorInversiones = this.inversionesService.error;
+
+  readonly primerosPasos = computed<PasoInicial[]>(() => [
+    {
+      icono: 'list', titulo: 'Registrar tu primer movimiento', ruta: '/libro-mayor', accion: 'Ir al Libro Mayor',
+      hecho: this.finanzasService.movimientos().length > 0,
+    },
+    {
+      icono: 'target', titulo: 'Crear una meta de ahorro', ruta: '/metas', accion: 'Ir a Metas',
+      hecho: this.metasService.metas().length > 0,
+    },
+    {
+      icono: 'trending-up', titulo: 'Registrar una inversión', ruta: '/inversiones', accion: 'Ir a Inversiones',
+      hecho: this.inversionesService.inversiones().length > 0,
+    },
+    {
+      icono: 'graduation-cap', titulo: 'Empezar un curso', ruta: '/educacion', accion: 'Ver cursos',
+      hecho: (this.educacionService.avance()?.size ?? 0) > 0,
+    },
+  ]);
+  readonly pasosHechos = computed(() => this.primerosPasos().filter((paso) => paso.hecho).length);
+  readonly primerPasoPendiente = computed(() => this.primerosPasos().find((paso) => !paso.hecho));
+  readonly mostrarPrimerosPasos = computed(() =>
+    !!this.idUsuario && !this.pasosOcultos() && !this.error && !this.errorAvance() &&
+    !this.finanzasService.cargando() && !this.metasService.cargando() &&
+    !this.inversionesService.cargando() && !this.educacionService.cargandoAvance() &&
+    this.educacionService.avance() !== null && !!this.primerPasoPendiente(),
+  );
 
   get cargandoMovimientos(): boolean {
     return this.finanzasService.cargando() && !this.finanzasService.movimientos().length;
@@ -94,20 +140,38 @@ export class FinanzasComponent implements OnInit {
 
   ngOnInit(): void {
     this.usuario = this.authService.obtenerNombre();
-    this.finanzasService.cargar();
-    this.metasService.cargar();
-    this.inversionesService.cargar();
+    this.recargar();
   }
 
   /** Mensaje si alguna de las tres partes no se pudo cargar. */
   get error(): string {
-    return this.finanzasService.error() || this.metasService.error() || this.inversionesService.error();
+    return this.errorMovimientos() || this.errorMetas() || this.errorInversiones();
   }
 
   recargar(): void {
     this.finanzasService.cargar();
     this.metasService.cargar();
     this.inversionesService.cargar();
+    this.educacionService.cargarAvance();
+  }
+
+  ocultarPrimerosPasos(): void {
+    this.pasosOcultos.set(true);
+    try {
+      // Es una preferencia local por cuenta, no se guarda en el backend.
+      this.documento.defaultView?.localStorage.setItem(this.clavePrimerosPasos, 'true');
+    } catch {
+      // La tarjeta también se oculta si el navegador bloquea el almacenamiento.
+    }
+    afterNextRender(() => this.documento.getElementById('flujo-titulo')?.focus(), { injector: this.inyector });
+  }
+
+  private leerPreferenciaPrimerosPasos(): boolean {
+    try {
+      return this.documento.defaultView?.localStorage.getItem(this.clavePrimerosPasos) === 'true';
+    } catch {
+      return false;
+    }
   }
 
   /** Primer nombre, para el saludo. */

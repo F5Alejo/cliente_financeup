@@ -81,8 +81,37 @@
 </app-banda-seccion>
 
 <div class="aula">
+  @if (cargaInicial || (conSesion && cargandoAvance() && !misCursos().length)) {
+    <span class="visualmente-oculto" role="status">Cargando…</span>
+  }
+  @if (conSesion && !error()) {
+    @let misCursosEnCarga = cargaInicial || (cargandoAvance() && !misCursos().length);
+    <section class="mis-cursos" aria-labelledby="mis-cursos-titulo" [attr.aria-busy]="misCursosEnCarga ? 'true' : null">
+      <h2 id="mis-cursos-titulo" class="escuela__nombre">Mis cursos</h2>
+      @if (misCursosEnCarga) {
+        <app-esqueleto [lineas]="2" ancho="18rem" />
+      } @else if (errorAvance() && !misCursos().length) {
+        <app-estado-vacio titulo="No pudimos cargar tu avance." [texto]="errorAvance()" icono="graduation-cap">
+          <app-boton variante="secundario" (accion)="recargarAvance()">Intentar de nuevo</app-boton>
+        </app-estado-vacio>
+      } @else if (misCursos().length) {
+        <ul class="mis-cursos__lista" role="list">
+          @for (curso of misCursos(); track curso.id) {
+            <li>
+              <a [routerLink]="['/educacion/curso', curso.id]">{{ curso.titulo }}</a>
+              <span class="cifra">{{ curso.progreso >= 100 ? 'Terminado' : curso.progreso + ' % de avance' }}</span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <app-estado-vacio titulo="Aún no tienes cursos empezados." icono="graduation-cap">
+          <app-boton (accion)="limpiarFiltros(); filtrosCursos.focus()">Explorar cursos</app-boton>
+        </app-estado-vacio>
+      }
+    </section>
+  }
   <!-- ============ FILTROS ============ -->
-  <section class="rail" aria-label="Filtrar cursos">
+  <section #filtrosCursos class="rail" aria-label="Filtrar cursos" tabindex="-1">
     @if (escuelas().length) {
       <div class="chips" role="group" aria-label="Escuela">
         @for (escuela of escuelas(); track escuela.id) {
@@ -142,7 +171,6 @@
       <button type="button" class="btn btn--play" (click)="cargar()">Intentar de nuevo</button>
     </section>
   } @else if (cargaInicial) {
-    <span class="visualmente-oculto" role="status">Cargando…</span>
     <section class="escuela" aria-busy="true" aria-label="Catálogo de cursos">
       <header class="escuela__head" aria-hidden="true">
         <div>
@@ -228,16 +256,15 @@
         </div>
       </section>
     } @empty {
-      <section class="vacio">
-        <h2>No hay cursos con esos filtros</h2>
-        <p>
-          Buscaste “{{ terminoBusqueda() }}”. Prueba con otro tema o quita los filtros para ver los
-          {{ escuelas().length }} programas completos.
-        </p>
-        <button type="button" class="btn btn--play" (click)="limpiarFiltros()">
-          Ver todos los cursos
-        </button>
-      </section>
+      @if (totalCursos()) {
+        <app-estado-vacio titulo="No hay cursos con esos filtros." icono="search">
+          <app-boton variante="secundario" (accion)="limpiarFiltros(); filtrosCursos.focus()">Ver todos los cursos</app-boton>
+        </app-estado-vacio>
+      } @else {
+        <app-estado-vacio titulo="Aún no hay cursos disponibles." icono="graduation-cap">
+          <app-boton variante="secundario" (accion)="cargar()">Actualizar catálogo</app-boton>
+        </app-estado-vacio>
+      }
     }
   }
 </div>

@@ -8,6 +8,7 @@
   <div class="banda-buscador">
     <app-icon nombre="search" [tamano]="20" />
     <input
+      #buscarProductos
       id="buscar-productos"
       type="search"
       placeholder="Busca un aliado o un producto"
@@ -162,7 +163,9 @@
           </table>
         </div>
       } @else {
-        <p class="conteo">Aún no has radicado solicitudes de productos.</p>
+        <app-estado-vacio titulo="Aún no has radicado solicitudes de productos." icono="file-text">
+          <app-boton (accion)="limpiarFiltros(); buscarProductos.focus()">Explorar productos</app-boton>
+        </app-estado-vacio>
       }
     </section>
   }

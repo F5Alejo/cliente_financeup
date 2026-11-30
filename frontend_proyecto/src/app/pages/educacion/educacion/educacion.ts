@@ -3,16 +3,19 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Curso, EscuelaCursos, OpcionFiltro } from './educacion.model';
 import { EducacionService } from '../../../services/educacion';
+import { AuthService } from '../../../services/auth';
 import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
 import { IconComponent } from '../../../shared/components/icon/icon';
 import { MedidorComponent } from '../../../shared/graficas/medidor';
 import { TarjetaFocoDirective } from '../../../shared/directivas/tarjeta-foco';
 import { EsqueletoComponent } from '../../../shared/components/ui/esqueleto/esqueleto';
+import { EstadoVacioComponent } from '../../../shared/components/estado-vacio/estado-vacio';
+import { BotonComponent } from '../../../shared/components/ui/boton/boton';
 
 @Component({
   selector: 'app-educacion',
   standalone: true,
-  imports: [EsqueletoComponent, FormsModule, RouterLink, BandaSeccionComponent, IconComponent, MedidorComponent, TarjetaFocoDirective],
+  imports: [EsqueletoComponent, FormsModule, RouterLink, BandaSeccionComponent, IconComponent, MedidorComponent, TarjetaFocoDirective, EstadoVacioComponent, BotonComponent],
   templateUrl: './educacion.html',
   styleUrls: ['./educacion.css'],
 })
@@ -22,6 +25,9 @@ export class EducacionComponent implements OnInit {
 
   readonly cargando = this.educacionService.cargando;
   readonly error = this.educacionService.error;
+  readonly conSesion = !!inject(AuthService).obtenerUsuario()?.id;
+  readonly cargandoAvance = this.educacionService.cargandoAvance;
+  readonly errorAvance = this.educacionService.errorAvance;
 
   /** Curso a medias con sus lecciones (el catálogo solo trae el %). */
   readonly cursoEnProgreso = signal<Curso | null>(null);
@@ -38,6 +44,10 @@ export class EducacionComponent implements OnInit {
   /** Pide el catálogo al MID; el % de avance llega aparte y luego se busca el curso a medias. */
   cargar(): void {
     this.educacionService.cargarCatalogo();
+  }
+
+  recargarAvance(): void {
+    this.educacionService.cargarAvance();
   }
 
   constructor() {
@@ -152,6 +162,10 @@ export class EducacionComponent implements OnInit {
   // ---------------------------------------------------------------------
 
   private readonly todosLosCursos = computed(() => this.escuelas().flatMap((e) => e.cursos));
+  readonly misCursos = computed(() => {
+    const avance = this.educacionService.avance();
+    return avance ? this.todosLosCursos().filter((curso) => avance.has(curso.id)) : [];
+  });
   readonly totalCursos = computed(() => this.todosLosCursos().length);
   readonly cursosTerminados = computed(() => this.todosLosCursos().filter((c) => c.progreso >= 100).length);
   readonly cursosEmpezados = computed(() => this.todosLosCursos().filter((c) => c.progreso > 0 && c.progreso < 100).length);

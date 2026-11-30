@@ -87,6 +87,40 @@
     <app-estado-vacio titulo="No pudimos cargar tus finanzas." [texto]="error" icono="bar-chart">
       <app-boton variante="secundario" (accion)="recargar()">Intentar de nuevo</app-boton>
     </app-estado-vacio>
+  } @else if (errorAvance() && !pasosOcultos()) {
+    <app-estado-vacio role="alert" titulo="No pudimos cargar tu avance de Primeros pasos." [texto]="errorAvance()" icono="graduation-cap">
+      <app-boton variante="secundario" (accion)="recargar()">Intentar de nuevo</app-boton>
+    </app-estado-vacio>
+  }
+
+  @if (mostrarPrimerosPasos()) {
+    <section appTarjetaFoco class="bloque primeros-pasos" aria-labelledby="primeros-pasos-titulo">
+      <div class="bloque__cabeza">
+        <h2 id="primeros-pasos-titulo">Primeros pasos</h2>
+        <app-boton variante="texto" etiqueta="Ocultar primeros pasos" (accion)="ocultarPrimerosPasos()">Ocultar</app-boton>
+      </div>
+      <div class="primeros-pasos__avance">
+        <app-medidor
+          [valor]="pasosHechos()"
+          [maximo]="primerosPasos().length"
+          [plano]="true"
+          etiqueta="Avance de primeros pasos"
+        />
+        <span class="cifra">{{ pasosHechos() }} de {{ primerosPasos().length }}</span>
+      </div>
+      <ol class="primeros-pasos__lista" role="list" aria-labelledby="primeros-pasos-titulo">
+        @for (paso of primerosPasos(); track paso.ruta) {
+          <li [attr.aria-current]="paso === primerPasoPendiente() ? 'step' : null">
+            <span class="primeros-pasos__icono"><app-icon [nombre]="paso.icono" [tamano]="20" /></span>
+            <p class="primeros-pasos__nombre">{{ paso.titulo }}</p>
+            @if (paso.hecho) {
+              <span class="primeros-pasos__hecho"><app-icon nombre="check-circle" [tamano]="16" /> Hecho</span>
+            }
+            <a class="enlace" [routerLink]="paso.ruta">{{ paso.accion }}</a>
+          </li>
+        }
+      </ol>
+    </section>
   }
 
   <!-- Flujo de 6 meses + cómo voy este mes -->
@@ -97,7 +131,7 @@
     [attr.aria-busy]="cargandoMovimientos ? 'true' : null"
   >
     <div class="bloque__cabeza">
-      <h2 id="flujo-titulo">Resumen del mes</h2>
+      <h2 id="flujo-titulo" tabindex="-1">Resumen del mes</h2>
       <a class="enlace" routerLink="/libro-mayor"
         >Libro Mayor <app-icon nombre="chevron-right" [tamano]="16"
       /></a>
@@ -162,8 +196,10 @@
             </div>
           }
         </dl>
-      } @else {
-        <p class="vacio">Aún no tienes movimientos en los últimos seis meses.</p>
+      } @else if (!errorMovimientos()) {
+        <app-estado-vacio [compacto]="true" titulo="Aún no tienes movimientos en los últimos seis meses." icono="bar-chart">
+          <a class="enlace" routerLink="/libro-mayor">Registrar un movimiento</a>
+        </app-estado-vacio>
       }
     </div>
   </section>
@@ -186,8 +222,10 @@
         gastaste en {{ mesActual }}.
       </p>
       <app-barra-partes [datos]="gastosDelMes" [titulo]="'Gastos por categoría en ' + mesActual" />
-    } @else {
-      <p class="vacio">Aún no tienes gastos este mes.</p>
+    } @else if (!errorMovimientos()) {
+      <app-estado-vacio [compacto]="true" titulo="Aún no tienes gastos este mes." icono="bar-chart">
+        <a class="enlace" routerLink="/libro-mayor">Registrar un gasto</a>
+      </app-estado-vacio>
     }
   </section>
 
@@ -231,8 +269,10 @@
           </li>
         }
       </ul>
-    } @else {
-      <p class="vacio">No tienes metas en curso. <a routerLink="/metas">Ver tus metas</a>.</p>
+    } @else if (!errorMetas()) {
+      <app-estado-vacio [compacto]="true" [titulo]="metasCumplidas ? 'No tienes metas en curso.' : 'Aún no tienes metas de ahorro.'" icono="target">
+        <a class="enlace" routerLink="/metas">Crear una meta</a>
+      </app-estado-vacio>
     }
     @if (metasCumplidas > 0) {
       <p class="metas__cumplidas">
@@ -261,9 +301,7 @@
     </div>
     @if (cargandoInversiones) {
       <app-esqueleto forma="bloque" alto="180px" />
-    } @else if (!hayInversiones) {
-      <p class="vacio">Aún no tienes inversiones.</p>
-    } @else {
+    } @else if (hayInversiones) {
       <dl class="portafolio-valor">
         <dt>Valor actual</dt>
         <dd class="cifra">{{ valorPortafolio | moneda }}</dd>
@@ -286,8 +324,14 @@
           [alto]="180"
         />
       } @else {
-        <p class="vacio">Aún no hay historial para graficar.</p>
+        <app-estado-vacio [compacto]="true" titulo="Aún no hay historial para graficar." icono="trending-up">
+          <a class="enlace" routerLink="/inversiones">Ver tus inversiones</a>
+        </app-estado-vacio>
       }
+    } @else if (!errorInversiones()) {
+      <app-estado-vacio [compacto]="true" titulo="Aún no tienes inversiones." icono="trending-up">
+        <a class="enlace" routerLink="/inversiones">Registrar una inversión</a>
+      </app-estado-vacio>
     }
   </section>
 
@@ -331,10 +375,10 @@
           </li>
         }
       </ul>
-    } @else {
-      <p class="vacio">
-        Aún no tienes movimientos. <a routerLink="/libro-mayor">Registra el primero</a>.
-      </p>
+    } @else if (!errorMovimientos()) {
+      <app-estado-vacio [compacto]="true" titulo="Aún no tienes movimientos." icono="list">
+        <a class="enlace" routerLink="/libro-mayor">Registra el primero</a>
+      </app-estado-vacio>
     }
   </section>
 

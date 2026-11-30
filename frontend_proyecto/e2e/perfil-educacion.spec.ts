@@ -183,11 +183,24 @@ test('catálogo y detalle cargan sus tarjetas antes de mostrar el temario', asyn
   });
   await page.goto('/#/educacion');
   await expect(page.locator('.escuela[aria-busy="true"] .curso__cover').first()).toBeVisible();
-  const curso = page.getByRole('link', { name: CURSO.titulo, exact: true });
+  const curso = page.locator('.pista').getByRole('link', { name: CURSO.titulo, exact: true });
   await curso.click();
   await expect(page.locator('[aria-busy="true"] .ficha app-esqueleto').first()).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: CURSO.titulo })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Temario' })).toBeVisible();
+});
+
+test('Mis cursos vacío invita a explorar los cursos del catálogo', async ({ page }) => {
+  await simularCurso(page, false);
+  await page.route(`**/v1/progreso-educativo/${USUARIO_PRUEBA.id}`, (ruta) =>
+    ruta.fulfill({ json: { modulos: [] } }),
+  );
+  await page.goto('/#/educacion');
+  const misCursos = page.getByRole('region', { name: 'Mis cursos' });
+  await expect(misCursos.locator('app-estado-vacio')).toContainText('Aún no tienes cursos empezados.');
+  await misCursos.getByRole('button', { name: 'Explorar cursos' }).click();
+  await expect(page.getByRole('region', { name: 'Filtrar cursos' })).toBeFocused();
+  await expect(page.getByRole('link', { name: CURSO.titulo, exact: true })).toBeVisible();
 });
 
 test('certificado muestra la banda y deja solo el diploma al imprimir', async ({ page }) => {

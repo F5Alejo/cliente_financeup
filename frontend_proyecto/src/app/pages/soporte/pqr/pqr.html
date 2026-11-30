@@ -5,16 +5,18 @@
   acento="con su avance a la vista."
   [texto]="subtituloPagina"
   idTitulo="pqr-titulo">
-  <label class="banda-buscador">
+  <label class="banda-buscador-etiqueta" for="buscar-pqr">Buscar PQR</label>
+  <div class="banda-buscador">
     <app-icon nombre="search" [tamano]="20" />
-    <span class="visualmente-oculto">Buscar PQR</span>
     <input
+      #buscarPqr
+      id="buscar-pqr"
       type="search"
       [placeholder]="placeholderBuscador"
       [value]="busqueda()"
       (input)="busqueda.set($any($event.target).value)"
     />
-  </label>
+  </div>
 
   <dl class="banda-cifras">
     <div><dt>Radicadas</dt><dd class="cifra">@if (cargaInicial) { <app-esqueleto ancho="2ch" alto="1lh" /> } @else { {{ totalPqrs() }} }</dd></div>
@@ -57,12 +59,13 @@
 
   <!-- Filtros por estado -->
   <div class="pqr-toolbar">
-    <div class="estado-tabs">
+    <div class="estado-tabs" role="group" aria-label="Filtrar PQR por estado">
       @for (estado of estados; track estado) {
         <button
           type="button"
           class="estado-tab"
           [class.active]="filtroEstado() === estado"
+          [attr.aria-pressed]="filtroEstado() === estado"
           (click)="filtroEstado.set(estado)"
         >
           {{ estado }}
@@ -148,19 +151,31 @@
             </button>
           </div>
         </div>
+      } @empty {
+        @if (estaAutenticado && !error()) {
+          @if (!totalPqrs()) {
+            <app-estado-vacio titulo="Aún no has radicado ninguna PQR." icono="file-text">
+              <app-boton (accion)="crearNuevaPqr()">Radicar la primera</app-boton>
+            </app-estado-vacio>
+          } @else {
+            <app-estado-vacio titulo="No hay PQR que coincidan con los filtros." icono="search">
+              <app-boton variante="secundario" (accion)="limpiarFiltros(); buscarPqr.focus()">Quitar filtros</app-boton>
+            </app-estado-vacio>
+          }
+        }
       }
-
     }
 
-    <!-- Tarjeta para crear una nueva PQR (siempre visible) -->
-    <div class="new-pqr-card">
-      <span class="plus-button" aria-hidden="true">+</span>
-      <h2>{{ tituloCrearNuevo }}</h2>
-      <p>{{ textoCrearNuevo }}</p>
-      <button type="button" class="create-button" (click)="crearNuevaPqr()">
-        {{ botonCrearNuevo }}
-      </button>
-    </div>
+    @if (!estaAutenticado || cargaInicial || error() || totalPqrs()) {
+      <div class="new-pqr-card">
+        <span class="plus-button" aria-hidden="true">+</span>
+        <h2>{{ tituloCrearNuevo }}</h2>
+        <p>{{ textoCrearNuevo }}</p>
+        <button type="button" class="create-button" (click)="crearNuevaPqr()">
+          {{ botonCrearNuevo }}
+        </button>
+      </div>
+    }
 
   </div>
 

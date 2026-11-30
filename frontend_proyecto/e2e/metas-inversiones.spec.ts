@@ -113,6 +113,25 @@ test.beforeEach(async ({ page }) => {
   await prepararFinanzas(page);
 });
 
+for (const pantalla of [
+  {
+    ruta: '/#/metas', peticion: RUTA_METAS, datos: { metas: [] },
+    texto: 'Aún no tienes metas de ahorro.', boton: 'Crear una meta', campo: '¿Para qué ahorras?',
+  },
+  {
+    ruta: '/#/inversiones', peticion: RUTA_INVERSIONES, datos: { inversiones: [], grafica: [] },
+    texto: 'Aún no tienes inversiones.', boton: 'Registrar una inversión', campo: 'Nombre',
+  },
+]) {
+  test(`${pantalla.boton} desde el estado vacío`, async ({ page }) => {
+    await page.route(`**${pantalla.peticion}`, (ruta) => ruta.fulfill({ json: pantalla.datos }));
+    await page.goto(pantalla.ruta);
+    const estado = page.locator('app-estado-vacio').filter({ hasText: pantalla.texto });
+    await estado.getByRole('button', { name: pantalla.boton }).click();
+    await expect(page.getByRole('textbox', { name: pantalla.campo, exact: true })).toBeFocused();
+  });
+}
+
 test.describe('Movimiento reducido', () => {
   test.use({ reducedMotion: 'reduce' });
 

@@ -69,7 +69,32 @@ describe('EducacionComponent', () => {
     expect(tarjeta?.textContent).toContain('Gastos fijos');
     expect(tarjeta?.querySelector('a')?.getAttribute('href')).toBe('/educacion/curso/7/clase/12');
     expect(tarjeta?.querySelector('[role="meter"]')?.getAttribute('aria-valuenow')).toBe('50');
+    expect(raiz.querySelector('.mis-cursos a')?.getAttribute('href')).toBe('/educacion/curso/7');
     expect(raiz.querySelector('[role="group"][aria-label="Escuela"] button')?.getAttribute('aria-pressed')).toBe('false');
+    http.verify();
+  });
+
+  it('espera el avance antes de mostrar el estado vacío de Mis cursos', async () => {
+    sessionStorage.setItem('financeup_user', JSON.stringify({ id: 1, rol: 'user' }));
+    TestBed.configureTestingModule({
+      imports: [EducacionComponent],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(EducacionComponent);
+    const http = TestBed.inject(HttpTestingController);
+    const raiz: HTMLElement = fixture.nativeElement;
+    await fixture.whenStable();
+    http.expectOne(`${API_URL}/cursos`).flush([]);
+    await fixture.whenStable();
+    expect(raiz.querySelector('.mis-cursos[aria-busy="true"] app-esqueleto')).not.toBeNull();
+    expect(raiz.querySelector('.mis-cursos app-estado-vacio')).toBeNull();
+
+    http.expectOne(`${API_URL}/progreso-educativo/1`).flush({ modulos: [] });
+    await fixture.whenStable();
+    const estado = raiz.querySelector('.mis-cursos app-estado-vacio');
+    expect(estado?.textContent).toContain('Aún no tienes cursos empezados.');
+    estado?.querySelector('button')?.click();
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Filtrar cursos');
     http.verify();
   });
 });
