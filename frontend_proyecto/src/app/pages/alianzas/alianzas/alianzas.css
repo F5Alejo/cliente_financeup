@@ -532,6 +532,11 @@ app-banda-seccion {
   white-space: nowrap;
 }
 
+.mejor__texto {
+  background-color: transparent;
+  color: inherit;
+}
+
 .producto--cargando {
   pointer-events: none;
 }
@@ -539,4 +544,40 @@ app-banda-seccion {
 .producto--cargando .marca {
   display: block;
   background: var(--surface);
+}
+
+/* ---------- Cinta de aliados (app-cinta, bajo la banda) ---------- */
+.cinta {
+  background: var(--banda);
+  border-top: 1px solid color-mix(in srgb, var(--verde-200) 30%, transparent);
+}
+
+.cinta-lista {
+  flex: 1;
+  display: flex;
+  justify-content: space-around;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cinta-lista li {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: var(--esp-3) clamp(var(--esp-4), 3vw, var(--esp-8));
+  color: var(--banda-texto);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cinta-lista app-icon,
+.cinta-tipo {
+  color: var(--banda-texto-suave);
+}
+
+.cinta-tipo {
+  font-weight: 500;
 }
