@@ -193,7 +193,7 @@ test('con movimiento reducido todos los títulos se ven y la cinta no corre', as
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
   await expect(page.locator('.por-entrar')).toHaveCount(0);
-  const titulos = page.getByRole('heading', { level: 2 });
+  const titulos = page.getByRole('main').getByRole('heading', { level: 2 });
   await expect(titulos).toHaveCount(6);
   for (const titulo of await titulos.all()) {
     await titulo.scrollIntoViewIfNeeded();
