@@ -13,7 +13,7 @@
         [routerLinkActiveOptions]="{ exact: item.exact }"
         class="nav-link"
       >
-        {{ item.label }}
+        <app-letras-cambio [texto]="item.label" />
       </a>
     </nav>
 

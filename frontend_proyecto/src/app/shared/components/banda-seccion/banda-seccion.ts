@@ -1,14 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { EsqueletoComponent } from '../ui/esqueleto/esqueleto';
 import { AlEntrarDirective } from '../../movimiento/al-entrar.directive';
+import { CorteVerticalComponent } from '../../fancy/corte-vertical';
 
 /**
  * Banda verde de marca que abre cada sección (educación, alianzas, soporte...).
  * Toma el lenguaje de la portada: verde 900 a todo el ancho, título grande con la
  * parte final en lima y el horizonte de barras del logo al fondo. Al llegar, el
  * horizonte sube de izquierda a derecha; entre páginas, horizonte y título se
- * transforman con View Transitions (`fu-horizonte`, `fu-banda-titulo`). El texto
- * nunca espera a la animación: se lee desde el primer cuadro.
+ * transforman con View Transitions (`fu-horizonte`, `fu-banda-titulo`). Las palabras
+ * del título suben con corte vertical (kit Fancy) y el acento sigue el escalón. El
+ * texto nunca espera a la animación para el lector: sigue siendo texto real.
  *
  * Uso:
  *   <app-banda-seccion titulo="Compara antes de pedir," acento="solicita en un solo lugar.">
@@ -35,7 +37,7 @@ function remuestrear(serie: readonly number[], n: number): number[] {
 @Component({
   selector: 'app-banda-seccion',
   standalone: true,
-  imports: [EsqueletoComponent],
+  imports: [EsqueletoComponent, CorteVerticalComponent],
   hostDirectives: [AlEntrarDirective],
   templateUrl: './banda-seccion.html',
   styleUrl: './banda-seccion.css',
@@ -67,6 +69,9 @@ export class BandaSeccionComponent {
     const max = Math.max(...muestra);
     return muestra.map((v) => Math.round(14 + ((v - min) / (max - min || 1)) * 76));
   });
+
+  /** Palabras del título: el acento empieza su escalón después de ellas. */
+  readonly palabrasTitulo = computed(() => this.titulo().trim().split(/\s+/).filter(Boolean).length);
 
   readonly conDatos = computed(() => (this.serie()?.length ?? 0) >= 2);
 }

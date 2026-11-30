@@ -16,10 +16,10 @@
           <span class="visualmente-oculto">{{ titulo() }}</span>
           <app-esqueleto alto="1lh" ancho="75%" />
         } @else {
-          {{ titulo() }}
+          <app-corte-vertical [texto]="titulo()" />
         }
         @if (acento()) {
-          <span class="banda__acento">{{ acento() }}</span>
+          <span class="banda__acento"><app-corte-vertical [texto]="acento()" [desde]="palabrasTitulo()" /></span>
         }
       </h1>
       @if (texto()) {
