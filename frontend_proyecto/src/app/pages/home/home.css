@@ -238,6 +238,15 @@
   cursor: pointer;
 }
 
+.pausa--oculta {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.fin-inicio {
+  height: 1px;
+}
+
 .pausa:hover,
 .pausa[aria-pressed='true'] {
   background: var(--banda);
