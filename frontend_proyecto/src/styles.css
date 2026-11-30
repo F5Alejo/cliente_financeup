@@ -171,6 +171,11 @@
   --dur-base: 0.45s;
   --dur-slow: 0.9s;
 
+  /* Lenguaje «todo sube»: gráficas, logo y entradas. */
+  --ease-sube: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-grafica: 700ms;
+  --escalon: 40ms;
+
   /* =================================================================
      TOKENS DE LAS PÁGINAS PÚBLICAS (definidos sobre las escalas)
      ================================================================= */
@@ -311,7 +316,7 @@ html {
   scroll-behavior: smooth;
 }
 
-html.inicio-movimiento-pausado {
+html.sin-movimiento {
   scroll-behavior: auto;
 }
 
@@ -733,6 +738,46 @@ app-banda-seccion app-esqueleto {
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
+  }
+}
+
+/* Pausa global (MovimientoService): igual que el movimiento reducido. */
+html.sin-movimiento *,
+html.sin-movimiento *::before,
+html.sin-movimiento *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html.sin-movimiento::view-transition-group(*),
+html.sin-movimiento::view-transition-old(*),
+html.sin-movimiento::view-transition-new(*) {
+  animation: none !important;
+}
+
+/* Presión y elevación del lado del usuario (el Admin conserva su respuesta).
+   Usan `scale` y `translate`, que se suman a cualquier `transform` del elemento. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.sin-movimiento) :is(.boton-lima, .boton-fantasma, .presionable):not(.admin-ui *) {
+    transition-property: scale, translate, box-shadow, background-color, border-color, color;
+    transition-duration: 110ms, var(--dur-media), var(--dur-media), var(--dur-fast),
+      var(--dur-fast), var(--dur-fast);
+    transition-timing-function: var(--ease-sube);
+  }
+
+  html:not(.sin-movimiento) :is(.boton-lima, .boton-fantasma, .presionable):not(:disabled, .admin-ui *):active {
+    scale: 0.97;
+  }
+
+  html:not(.sin-movimiento) .elevable:not(.admin-ui *) {
+    transition: translate var(--dur-media) var(--ease-sube), box-shadow var(--dur-media) var(--ease-sube);
+  }
+
+  html:not(.sin-movimiento) .elevable:not(.admin-ui *):hover {
+    translate: 0 -2px;
+    box-shadow: var(--shadow-md);
   }
 }
 

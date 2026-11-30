@@ -17,5 +17,14 @@
 
   <div class="footer-bottom">
     <p>&copy; {{ currentYear }} FinanceUp. Todos los derechos reservados.</p>
+    <button
+      type="button"
+      class="footer-pausa"
+      [attr.aria-pressed]="movimiento.pausado()"
+      (click)="movimiento.alternar()"
+    >
+      <app-icon [nombre]="movimiento.pausado() ? 'play' : 'pause'" [tamano]="16" />
+      Pausar animaciones
+    </button>
   </div>
 </footer>

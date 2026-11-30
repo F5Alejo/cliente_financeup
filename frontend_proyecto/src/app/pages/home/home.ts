@@ -3,10 +3,10 @@ import {
   Component,
   computed,
   DestroyRef,
-  DOCUMENT,
+  effect,
   ElementRef,
   inject,
-  signal,
+  untracked,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { gsap } from 'gsap';
@@ -18,9 +18,7 @@ import { IconComponent } from '../../shared/components/icon/icon';
 import { LogoComponent } from '../../shared/components/logo/logo';
 import { MonedaPipe } from '../../pipes/moneda.pipe';
 import { MedidorComponent } from '../../shared/graficas/medidor';
-
-const CLAVE_PAUSA = 'financeup_inicio_movimiento_pausado';
-const CLASE_PAUSA = 'inicio-movimiento-pausado';
+import { MovimientoService } from '../../shared/movimiento/movimiento.service';
 
 interface Movimiento {
   concepto: string;
@@ -55,21 +53,28 @@ interface PasoInicio {
 })
 export class HomeComponent {
   private readonly raiz = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly documento = inject(DOCUMENT);
+  private readonly movimiento = inject(MovimientoService);
   private animaciones?: gsap.MatchMedia;
+  private dibujada = false;
 
-  readonly movimientoPausado = signal(this.leerPausa());
+  /** La pausa es global (MovimientoService); este botón y el del pie la comparten. */
+  readonly movimientoPausado = this.movimiento.pausado;
   readonly manifiesto = 'Entender tu dinero empieza por mirar lo que haces con él.'.split(' ');
 
   constructor(
     private router: Router,
     private authService: AuthService,
   ) {
-    afterNextRender(() => this.aplicarPausa(true));
-    inject(DestroyRef).onDestroy(() => {
-      this.animaciones?.revert();
-      this.documento.documentElement.classList.remove(CLASE_PAUSA);
+    afterNextRender(() => {
+      this.dibujada = true;
+      this.aplicarPausa(true);
     });
+    // La pausa puede cambiar desde aquí o desde el pie.
+    effect(() => {
+      this.movimiento.pausado();
+      if (this.dibujada) untracked(() => this.aplicarPausa());
+    });
+    inject(DestroyRef).onDestroy(() => this.animaciones?.revert());
     if (this.educacion.escuelas().length === 0) this.educacion.cargarCatalogo();
     if (this.alianzas.ofertas().length === 0) this.alianzas.cargarOfertas();
   }
@@ -162,33 +167,13 @@ export class HomeComponent {
   }
 
   alternarMovimiento(): void {
-    this.movimientoPausado.update((pausado) => !pausado);
-    this.aplicarPausa();
-
-    try {
-      this.documento.defaultView?.localStorage.setItem(
-        CLAVE_PAUSA,
-        String(this.movimientoPausado()),
-      );
-    } catch {
-      // La pausa también funciona si el navegador bloquea el almacenamiento.
-    }
-  }
-
-  private leerPausa(): boolean {
-    try {
-      return this.documento.defaultView?.localStorage.getItem(CLAVE_PAUSA) === 'true';
-    } catch {
-      return false;
-    }
+    this.movimiento.alternar();
   }
 
   private aplicarPausa(revelarTitular = false): void {
     this.animaciones?.revert();
     this.animaciones = undefined;
-    const pausado = this.movimientoPausado();
-    this.documento.documentElement.classList.toggle(CLASE_PAUSA, pausado);
-    if (!pausado) this.animar(revelarTitular);
+    if (!this.movimiento.pausado()) this.animar(revelarTitular);
   }
 
   private animar(revelarTitular: boolean): void {

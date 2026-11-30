@@ -6,7 +6,7 @@ import { API_URL } from '../../services/api';
 import { HomeComponent } from './home';
 
 const CLAVE_PAUSA = 'financeup_inicio_movimiento_pausado';
-const CLASE_PAUSA = 'inicio-movimiento-pausado';
+const CLASE_PAUSA = 'sin-movimiento';
 
 describe('HomeComponent', () => {
   beforeEach(() => {
@@ -17,7 +17,11 @@ describe('HomeComponent', () => {
     });
   });
 
-  afterEach(() => window.localStorage.removeItem(CLAVE_PAUSA));
+  afterEach(() => {
+    window.localStorage.removeItem(CLAVE_PAUSA);
+    window.localStorage.removeItem('financeup_movimiento_pausado');
+    document.documentElement.classList.remove(CLASE_PAUSA);
+  });
 
   it('presenta los módulos cuando el MID devuelve un catálogo vacío', async () => {
     const fixture = TestBed.createComponent(HomeComponent);
@@ -55,7 +59,7 @@ describe('HomeComponent', () => {
     http.verify();
   });
 
-  it('restaura la pausa guardada y quita su clase al salir', async () => {
+  it('restaura la pausa guardada (clave vieja) y la mantiene al salir porque es global', async () => {
     const fixture = TestBed.createComponent(HomeComponent);
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(`${API_URL}/cursos`).flush([]);
@@ -69,7 +73,7 @@ describe('HomeComponent', () => {
     expect(titular?.querySelectorAll('.hero-palabra:not([style])')).toHaveLength(4);
     expect(document.documentElement.classList.contains(CLASE_PAUSA)).toBe(true);
     fixture.destroy();
-    expect(document.documentElement.classList.contains(CLASE_PAUSA)).toBe(false);
+    expect(document.documentElement.classList.contains(CLASE_PAUSA)).toBe(true);
     expect(window.localStorage.getItem(CLAVE_PAUSA)).toBe('true');
     http.verify();
   });
