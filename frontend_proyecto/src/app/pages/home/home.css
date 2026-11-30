@@ -5,6 +5,8 @@
   --banda: var(--verde-900);
   --banda-texto: var(--neutro-0);
   --banda-texto-suave: var(--verde-200);
+  /* Altura del header sticky: las tarjetas apiladas se quedan justo debajo. */
+  --alto-header: 57px;
 }
 
 .hero {
@@ -145,6 +147,38 @@
   transform-origin: bottom;
 }
 
+.hero-chip {
+  position: absolute;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--verde-200) 35%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--verde-900) 72%, transparent);
+  backdrop-filter: blur(8px);
+  color: var(--banda-texto);
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.5);
+}
+
+.hero-chip app-icon {
+  color: var(--lime);
+}
+
+.hero-chip--meta {
+  top: 4%;
+  left: -6%;
+}
+
+.hero-chip--ingreso {
+  top: 38%;
+  right: -4%;
+}
+
 .barra:last-child {
   background: linear-gradient(var(--lime), var(--verde-500));
 }
@@ -168,39 +202,30 @@
 }
 
 .cinta {
-  padding-inline: var(--page-gutter);
   background: var(--banda);
   border-top: 1px solid color-mix(in srgb, var(--verde-200) 30%, transparent);
 }
 
 .cinta-lista {
+  flex: 1;
   display: flex;
   align-items: stretch;
-  justify-content: center;
-  max-width: var(--page-max);
-  margin: 0 auto;
+  justify-content: space-around;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .cinta-lista li {
-  flex: 1 1 0;
-  min-width: 0;
+  flex: none;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
   gap: var(--esp-2);
-  padding: var(--esp-4) var(--esp-2);
+  padding: var(--esp-4) clamp(var(--esp-4), 3vw, var(--esp-8));
   color: var(--banda-texto);
   font-size: var(--text-sm);
   font-weight: 600;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
-.cinta-lista li + li {
-  border-inline-start: 1px solid color-mix(in srgb, var(--verde-200) 30%, transparent);
+  white-space: nowrap;
 }
 
 .cinta-lista app-icon {
@@ -271,6 +296,15 @@
   text-wrap: balance;
 }
 
+.manifiesto-marca {
+  background-color: transparent;
+  color: inherit;
+}
+
+.separador {
+  --linea-color: var(--line);
+}
+
 .manifiesto-palabra {
   display: inline-block;
   --opacidad-manifiesto: 100%;
@@ -303,6 +337,23 @@
 
 .modulo-gris {
   background: var(--paper);
+}
+
+/* Apiladas (pantalla ancha y con movimiento): cada módulo ocupa la ventana bajo el
+   header y el siguiente le pasa por encima con una sombra suave en el borde. */
+@media (min-width: 900px) and (min-height: 640px) {
+  .modulos.ta--activo .modulo {
+    display: grid;
+    align-content: center;
+    min-height: calc(100svh - var(--alto-header));
+    padding-block: clamp(2rem, 5vh, 4rem);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -24px 48px -32px rgba(0, 0, 0, 0.35);
+  }
+
+  .modulos.ta--activo .modulo:first-child {
+    box-shadow: none;
+  }
 }
 
 .modulo-inner {
@@ -790,6 +841,13 @@
   margin: 0 0 2.25rem;
   font-size: var(--text-lg);
   color: var(--banda-texto-suave);
+}
+
+.cierre-ruta {
+  --ruta-tamano: 44px;
+  max-width: 36rem;
+  margin: -0.5rem auto 1.5rem;
+  color: var(--lime);
 }
 
 .cierre-acciones {

@@ -20,6 +20,19 @@ import { LogoComponent } from '../../shared/components/logo/logo';
 import { MonedaPipe } from '../../pipes/moneda.pipe';
 import { MedidorComponent } from '../../shared/graficas/medidor';
 import { MovimientoService } from '../../shared/movimiento/movimiento.service';
+import { CambioScrollComponent } from '../../shared/fancy/cambio-scroll';
+import { CintaComponent } from '../../shared/fancy/cinta';
+import { CorteVerticalComponent } from '../../shared/fancy/corte-vertical';
+import { FlotarDirective } from '../../shared/fancy/flotar.directive';
+import { LetrasCambioComponent } from '../../shared/fancy/letras-cambio';
+import { LineaElasticaComponent } from '../../shared/fancy/linea-elastica';
+import { MedioEntreTextoComponent } from '../../shared/fancy/medio-entre-texto';
+import { ParallaxPunteroDirective } from '../../shared/fancy/parallax-puntero.directive';
+import { PesoLetraComponent } from '../../shared/fancy/peso-letra';
+import { ResaltadorDirective } from '../../shared/fancy/resaltador.directive';
+import { TarjetasApiladasComponent } from '../../shared/fancy/tarjetas-apiladas';
+import { TextoEnRutaComponent } from '../../shared/fancy/texto-en-ruta';
+import { TextoProximidadComponent } from '../../shared/fancy/texto-proximidad';
 
 interface Movimiento {
   concepto: string;
@@ -48,7 +61,26 @@ interface PasoInicio {
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, IconComponent, LogoComponent, MonedaPipe, MedidorComponent],
+  imports: [
+    RouterLink,
+    IconComponent,
+    LogoComponent,
+    MonedaPipe,
+    MedidorComponent,
+    CambioScrollComponent,
+    CintaComponent,
+    CorteVerticalComponent,
+    FlotarDirective,
+    LetrasCambioComponent,
+    LineaElasticaComponent,
+    MedioEntreTextoComponent,
+    ParallaxPunteroDirective,
+    PesoLetraComponent,
+    ResaltadorDirective,
+    TarjetasApiladasComponent,
+    TextoEnRutaComponent,
+    TextoProximidadComponent,
+  ],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
@@ -63,7 +95,25 @@ export class HomeComponent {
   readonly movimientoPausado = this.movimiento.pausado;
   /** Con el pie a la vista, el botón flotante se esconde para no tapar el del pie. */
   readonly enPie = signal(false);
-  readonly manifiesto = 'Entender tu dinero empieza por mirar lo que haces con él.'.split(' ');
+  /** Frase del manifiesto en partes; las marcadas llevan el trazo del resaltador. */
+  readonly manifiesto: { texto: string; marca?: boolean }[] = [
+    { texto: 'Entender' },
+    { texto: 'tu dinero', marca: true },
+    { texto: 'empieza' },
+    { texto: 'por' },
+    { texto: 'mirar' },
+    { texto: 'lo que haces', marca: true },
+    { texto: 'con' },
+    { texto: 'él.' },
+  ];
+  /** Lo que corre en la cinta mientras el MID no trae aliados. */
+  readonly modulosCinta = [
+    { nombre: 'Finanzas', icono: 'wallet' },
+    { nombre: 'Educación', icono: 'graduation-cap' },
+    { nombre: 'Alianzas', icono: 'landmark' },
+    { nombre: 'Certificados', icono: 'check-circle' },
+    { nombre: 'Centro de ayuda', icono: 'life-buoy' },
+  ] as const;
 
   constructor(
     private router: Router,
@@ -109,6 +159,10 @@ export class HomeComponent {
   private readonly educacion = inject(EducacionService);
   private readonly alianzas = inject(AlianzasService);
   readonly cursos = computed(() => this.educacion.todosLosCursos().slice(0, 3));
+  /** Portada que se abre entre las palabras del módulo de Educación. */
+  readonly portadaCurso = computed(
+    () => this.cursos().find((c) => c.imagen)?.imagen || 'assets/img/educacion/presupuesto.webp',
+  );
   readonly productos = computed(() =>
     [...this.alianzas.ofertas()]
       .sort((a, b) => Number(b.destacada) - Number(a.destacada))
@@ -119,7 +173,7 @@ export class HomeComponent {
       .ofertas()
       .map((oferta) => oferta.aliado?.trim())
       .filter(Boolean);
-    return [...new Set(nombres)].slice(0, 3);
+    return [...new Set(nombres)].slice(0, 10);
   });
 
   pasosPqr: PasoPqr[] = [
@@ -203,7 +257,7 @@ export class HomeComponent {
       () => {
         // El contenido queda visible cuando se revierte el contexto.
         if (revelarTitular) {
-          gsap.from(buscar('.hero-palabra'), {
+          gsap.from(buscar('.hero-titulo .tp__palabra'), {
             opacity: 0,
             y: 10,
             duration: 0.35,
@@ -241,6 +295,19 @@ export class HomeComponent {
             },
           },
         );
+
+        // Cada vista previa se abre desde un recorte al entrar.
+        for (const vista of buscar('.modulo .vista')) {
+          gsap.fromTo(
+            vista,
+            { clipPath: 'inset(12% 12% 12% 12% round 24px)' },
+            {
+              clipPath: 'inset(-8% -8% -8% -8% round 24px)',
+              ease: 'none',
+              scrollTrigger: { trigger: vista, start: 'top 92%', end: 'top 50%', scrub: true },
+            },
+          );
+        }
 
         gsap.from(buscar('.inicio-barra'), {
           scaleY: 0,
