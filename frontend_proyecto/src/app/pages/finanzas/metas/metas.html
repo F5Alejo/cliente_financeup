@@ -6,7 +6,7 @@
   <app-finanzas-menu banda-antes />
 
   <dl class="banda-cifras">
-    <div><dt>Llevas ahorrado</dt><dd class="cifra">@if (cargaInicial()) { <app-esqueleto ancho="4ch" alto="1lh" /> } @else { {{ totalAhorrado | moneda }} }</dd></div>
+    <div><dt>Llevas ahorrado</dt><dd class="cifra">@if (cargaInicial()) { <app-esqueleto ancho="4ch" alto="1lh" /> } @else { <app-cifra-animada [valor]="totalAhorrado" /> }</dd></div>
     <div><dt>Metas cumplidas</dt><dd class="cifra">@if (cargaInicial()) { <app-esqueleto ancho="4ch" alto="1lh" /> } @else { {{ metasAlcanzadas }} de {{ totalMetas }} }</dd></div>
     @if (aporteMensualTotal > 0) {
       <div><dt>Para llegar a tiempo, aparta al mes</dt><dd class="cifra">{{ aporteMensualTotal | moneda }}</dd></div>
@@ -85,7 +85,7 @@
           class="filtro"
           [class.filtro--activo]="filtro() === f.id"
           [attr.aria-pressed]="filtro() === f.id"
-          (click)="filtro.set(f.id)">
+          (click)="cambiarFiltro(f.id)">
           {{ f.etiqueta }} @if (!cargaInicial()) { <span class="filtro__conteo cifra">{{ conteo(f.id) }}</span> }
         </button>
       }
@@ -126,11 +126,11 @@
         <li class="meta" [class.meta--cumplida]="meta.cumplida">
           <div class="meta__cabeza">
             <span class="meta__icono"><app-icon [nombre]="meta.icono" [tamano]="20" /></span>
-            <h3 class="meta__nombre">{{ meta.nombre }}</h3>
+            <h3 class="meta__nombre" [id]="'meta-titulo-' + meta.id" tabindex="-1">{{ meta.nombre }}</h3>
             <span class="meta__pct cifra">{{ meta.porcentaje }} %</span>
           </div>
 
-          <app-medidor [valor]="meta.actual" [maximo]="meta.objetivo" [etiqueta]="'Avance de ' + meta.nombre" />
+          <app-medidor [valor]="meta.actual" [maximo]="meta.objetivo" [etiqueta]="'Avance de ' + meta.nombre" [animar]="true" />
 
           <p class="meta__montos">
             <strong class="cifra">{{ meta.actual | moneda }}</strong>
@@ -138,8 +138,9 @@
           </p>
 
           @if (meta.cumplida) {
-            <p class="meta__estado meta__estado--logro">
-              <app-icon nombre="check-circle" [tamano]="16" /> Meta cumplida
+            <p class="meta__estado"
+              [class.meta__estado--nuevo]="metaRecienCumplida() === meta.id">
+              <app-icon nombre="check-circle" [tamano]="16" /> Cumplida
             </p>
           } @else {
             <dl class="meta__datos">
@@ -157,7 +158,9 @@
                   @for (monto of abonosRapidos; track monto) {
                     <app-boton class="cifra" variante="suave" tamano="sm"
                       [cargando]="abonoPendiente()?.rapido === monto" [deshabilitado]="!!abonoPendiente()"
-                      (accion)="abonar(meta, monto, true)" [etiqueta]="'Abonar ' + (monto | moneda)">+{{ corto(monto) }}</app-boton>
+                      (accion)="abonar(meta, monto, true)" [etiqueta]="'Abonar ' + (monto | moneda)">
+                      <app-icon nombre="plus" [tamano]="16" /> {{ monto | moneda }}
+                    </app-boton>
                   }
                 </div>
                 <div class="abono__libre">

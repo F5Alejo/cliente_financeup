@@ -13,7 +13,10 @@ test('Inicio conserva los accesos, cabe en el ancho de pantalla y pasa axe', asy
   await page.goto('/#/home');
 
   const portada = page.getByRole('region', { name: 'Tus finanzas, hacia arriba.' });
-  await expect(portada.getByRole('heading', { level: 1 })).toBeVisible();
+  const titular = portada.getByRole('heading', { level: 1, name: 'Tus finanzas, hacia arriba.' });
+  await expect(titular).toBeVisible();
+  await expect(titular.locator('.hero-palabra')).toHaveCount(4);
+  await expect(titular.locator('.hero-palabra').last()).toHaveCSS('opacity', '1');
   await expect(portada.getByRole('button', { name: 'Crear mi cuenta' })).toBeVisible();
   await expect(portada.getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '#/login');
   await expect(portada.getByRole('link', { name: 'Ver los cursos' })).toHaveAttribute(
@@ -34,6 +37,33 @@ test('Inicio conserva los accesos, cabe en el ancho de pantalla y pasa axe', asy
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(desborde).toBeLessThanOrEqual(0);
+});
+
+test('el encabezado subraya la página actual y los enlaces con foco o con cursor', async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto('/#/home');
+  const nav = page.getByRole('navigation', { name: 'Navegacion principal' });
+  const inicio = nav.getByRole('link', { name: 'Inicio' });
+  const educacion = nav.getByRole('link', { name: 'Educación' });
+  const leerSubrayado = (enlace: Element) => getComputedStyle(enlace, '::after').transform;
+
+  await expect(inicio).toHaveAttribute('aria-current', 'page');
+  await expect.poll(() => inicio.evaluate(leerSubrayado)).toBe('matrix(1, 0, 0, 1, 0, 0)');
+  await expect.poll(() => educacion.evaluate(leerSubrayado)).toBe('matrix(0, 0, 0, 1, 0, 0)');
+  if (!isMobile) {
+    await educacion.hover();
+    await expect.poll(() => educacion.evaluate(leerSubrayado)).toBe('matrix(1, 0, 0, 1, 0, 0)');
+    await page.mouse.move(0, 0);
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await inicio.focus();
+  await page.keyboard.press('Tab');
+  await expect(educacion).toBeFocused();
+  expect(await educacion.evaluate(leerSubrayado)).toBe('matrix(1, 0, 0, 1, 0, 0)');
+  expect(await educacion.evaluate((enlace) => getComputedStyle(enlace, '::after').transitionProperty))
+    .toBe('none');
 });
 
 test('muestra el nombre que llega del MID y enlaza sus requisitos', async ({ page }) => {
@@ -79,8 +109,10 @@ test('el manifiesto se ilumina al desplazarse y la pausa se conserva al recargar
   await page.reload();
   await expect(pausa).toHaveAttribute('aria-pressed', 'true');
   await expect(primeraPalabra).toHaveCSS('--opacidad-manifiesto', '100%');
+  await expect(page.locator('.hero-palabra[style]')).toHaveCount(0);
   await pausa.click();
   await expect(pausa).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.hero-palabra[style]')).toHaveCount(0);
 
   await pausa.click();
   await page.getByRole('link', { name: 'Entrar', exact: true }).click();
@@ -89,10 +121,13 @@ test('el manifiesto se ilumina al desplazarse y la pausa se conserva al recargar
   await expect(page.locator('html')).not.toHaveClass(/inicio-movimiento-pausado/);
 });
 
-test('el manifiesto se ve completo con la preferencia de movimiento reducido', async ({ page }) => {
+test('el titular y el manifiesto se ven completos con movimiento reducido', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/#/home');
 
+  const titular = page.getByRole('heading', { level: 1, name: 'Tus finanzas, hacia arriba.' });
+  await expect(titular).toBeVisible();
+  await expect(titular.locator('.hero-palabra[style]')).toHaveCount(0);
   const manifiesto = page.getByRole('region', { name: 'Manifiesto de FinanceUp' });
   await expect(manifiesto).toBeVisible();
   const palabras = await manifiesto

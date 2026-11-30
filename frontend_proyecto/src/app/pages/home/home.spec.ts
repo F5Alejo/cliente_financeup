@@ -64,6 +64,9 @@ describe('HomeComponent', () => {
 
     const raiz: HTMLElement = fixture.nativeElement;
     expect(raiz.querySelector('.pausa')?.getAttribute('aria-pressed')).toBe('true');
+    const titular = raiz.querySelector('h1');
+    expect(titular?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Tus finanzas, hacia arriba.');
+    expect(titular?.querySelectorAll('.hero-palabra:not([style])')).toHaveLength(4);
     expect(document.documentElement.classList.contains(CLASE_PAUSA)).toBe(true);
     fixture.destroy();
     expect(document.documentElement.classList.contains(CLASE_PAUSA)).toBe(false);

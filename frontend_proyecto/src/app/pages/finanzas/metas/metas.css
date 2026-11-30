@@ -59,7 +59,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 16px;
   border: 0;
   border-radius: var(--r-pill);
@@ -201,15 +201,29 @@
 }
 
 .meta__estado {
-  display: flex;
+  display: inline-flex;
+  align-self: flex-start;
   align-items: center;
-  gap: 6px;
+  gap: var(--esp-2);
   margin: auto 0 0;
+  padding: var(--esp-1) var(--esp-3);
+  border-radius: var(--r-pill);
+  background: var(--brand-wash-strong);
+  color: var(--verde-800);
   font-weight: 600;
 }
 
-.meta__estado--logro {
-  color: var(--brand-strong);
+@media (prefers-reduced-motion: no-preference) {
+  .meta__estado--nuevo {
+    transform: translateY(0);
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+
+  @starting-style {
+    .meta__estado--nuevo {
+      transform: translateY(var(--esp-1));
+    }
+  }
 }
 
 .meta__abonar {

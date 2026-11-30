@@ -1,8 +1,9 @@
-import { MetasService } from '../../../services/metas';
+import { Meta, MetasService } from '../../../services/metas';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
+import { API_URL } from '../../../services/api';
 
 import { MetasComponent } from './metas';
 
@@ -37,5 +38,31 @@ describe('Metas', () => {
     servicio.cargando.set(false);
     await fixture.whenStable();
     expect(raiz.querySelector('.metas[aria-busy="true"]')).toBeNull();
+  });
+
+  it('al cumplir la meta conserva su tarjeta y actualiza el total ahorrado', async () => {
+    const meta: Meta = {
+      id: 4, nombre: 'Estudios', icono: 'target', actual: 200_000, objetivo: 250_000,
+      porcentaje: 80, cumplida: false,
+    };
+    TestBed.inject(MetasService).metas.set([meta]);
+    await fixture.whenStable();
+    const raiz: HTMLElement = fixture.nativeElement;
+    const medidor = raiz.querySelector('.meta [role="meter"]');
+    expect(medidor?.getAttribute('aria-valuenow')).toBe('200000');
+
+    component.abonar(meta, 50_000);
+    TestBed.inject(HttpTestingController).expectOne({
+      method: 'PUT',
+      url: `${API_URL}/metas/4/abono`,
+    }).flush({ actual: 250_000, objetivo: 250_000 });
+    await fixture.whenStable();
+
+    expect(component.filtro()).toBe('todas');
+    expect(raiz.querySelector('.meta [role="meter"]')).toBe(medidor);
+    expect(medidor?.getAttribute('aria-valuenow')).toBe('250000');
+    expect(raiz.querySelector('.meta__estado')?.textContent?.trim()).toBe('Cumplida');
+    expect(raiz.querySelectorAll('app-cifra-animada')).toHaveLength(1);
+    expect(raiz.querySelector('app-cifra-animada .visualmente-oculto')?.textContent).toBe('$\u00a0250.000');
   });
 });

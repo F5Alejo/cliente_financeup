@@ -9,6 +9,7 @@
         *ngFor="let item of navItemsVisibles"
         [routerLink]="item.path"
         routerLinkActive="active"
+        ariaCurrentWhenActive="page"
         [routerLinkActiveOptions]="{ exact: item.exact }"
         class="nav-link"
       >

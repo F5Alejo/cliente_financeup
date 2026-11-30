@@ -16,7 +16,7 @@
 
   <div banda-lado class="tarjeta-banda">
     <p class="tarjeta-banda__etiqueta">Tu portafolio vale hoy</p>
-    <p class="tarjeta-banda__cifra cifra">@if (cargaInicial) { <app-esqueleto ancho="5ch" alto="1lh" /> } @else { {{ valorActual | moneda }} }</p>
+    <p class="tarjeta-banda__cifra cifra">@if (cargaInicial) { <app-esqueleto ancho="5ch" alto="1lh" /> } @else { <app-cifra-animada [valor]="valorActual" /> }</p>
     @if (cargaInicial) {
       <app-esqueleto class="valor__cambio" alto="1lh" ancho="85%" />
     } @else {

@@ -37,4 +37,18 @@ describe('LibroMayor', () => {
     await fixture.whenStable();
     expect(raiz.querySelector('tbody[aria-busy="true"]')).toBeNull();
   });
+
+  it('conserva la lectura «Faltó» e informa el monto final en la cifra animada', async () => {
+    TestBed.inject(FinanzasService).movimientos.set([
+      { id: 1, concepto: 'Compra', tipo: 'gasto', valor: 65_000, categoria: 'Alimentación',
+        fecha: new Date().toLocaleDateString('sv-SE'), metodoPago: 'Efectivo' },
+    ]);
+    await fixture.whenStable();
+
+    const raiz: HTMLElement = fixture.nativeElement;
+    const saldo = raiz.querySelector('app-cifra-animada');
+    expect(raiz.querySelectorAll('app-cifra-animada')).toHaveLength(1);
+    expect(saldo?.closest('div')?.querySelector('dt')?.textContent).toBe('Faltó');
+    expect(saldo?.querySelector('.visualmente-oculto')?.textContent).toBe('$\u00a065.000');
+  });
 });
