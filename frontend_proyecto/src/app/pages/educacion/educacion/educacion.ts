@@ -1,3 +1,4 @@
+import { TextoRotaComponent } from '../../../shared/fancy/texto-rota';
 import { Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -18,7 +19,7 @@ const MIS_CURSOS_INICIALES = 6;
 @Component({
   selector: 'app-educacion',
   standalone: true,
-  imports: [EsqueletoComponent, FormsModule, RouterLink, BandaSeccionComponent, IconComponent, MedidorComponent, TarjetaFocoDirective, EstadoVacioComponent, BotonComponent],
+  imports: [TextoRotaComponent, EsqueletoComponent, FormsModule, RouterLink, BandaSeccionComponent, IconComponent, MedidorComponent, TarjetaFocoDirective, EstadoVacioComponent, BotonComponent],
   templateUrl: './educacion.html',
   styleUrls: ['./educacion.css'],
 })

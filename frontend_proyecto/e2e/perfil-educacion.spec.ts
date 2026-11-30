@@ -249,12 +249,19 @@ test('certificado muestra la banda y deja solo el diploma al imprimir', async ({
   await expect(page.getByRole('button', { name: 'Imprimir certificado' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Volver al curso' })).toBeVisible();
   await expect(page.locator('app-header')).toBeVisible();
+  // El código se lee completo aunque sus signos se revuelvan al entrar; el sello es decorativo.
+  await expect(diploma.locator('app-revuelto .visualmente-oculto')).toHaveText('CERT-PRUEBA');
+  await expect(diploma.locator('.diploma__sello')).toHaveAttribute('aria-hidden', 'true');
 
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('app-banda-seccion')).toBeHidden();
   await expect(page.locator('app-header')).toBeHidden();
   await expect(page.locator('app-footer')).toBeHidden();
   await expect(diploma).toBeVisible();
+  // Al imprimir no hay revelado ni sello animado: el diploma sale entero.
+  await expect(diploma).toHaveCSS('animation-name', 'none');
+  await expect(diploma).toHaveCSS('clip-path', 'none');
+  await expect(diploma.locator('.diploma__sello')).toHaveCSS('animation-name', 'none');
 });
 
 test('clase muestra el avance en la banda y conserva el reproductor y el temario', async ({ page }) => {

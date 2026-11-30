@@ -17,6 +17,7 @@ import { CorteVerticalComponent } from '../../fancy/corte-vertical';
  *     <a banda-antes>Volver</a>      ← enlace de regreso, arriba del título
  *     <p>Texto de apoyo</p>          ← contenido libre debajo del título
  *     <div banda-lado>...</div>      ← columna derecha opcional
+ *     <app-texto-rota banda-acento …/> ← acento con contenido, en lugar de `acento`
  *   </app-banda-seccion>
  */
 const BARRAS = 40;

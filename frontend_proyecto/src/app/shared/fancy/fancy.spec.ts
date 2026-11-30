@@ -98,6 +98,12 @@ describe('Kit Fancy', () => {
       expect(ficha.componentInstance.indice()).toBe(2);
     });
 
+    it('con leer, el lector oye la frase completa y no solo la palabra final', () => {
+      entorno({ observador: true });
+      const { raiz } = crear(TextoRotaComponent, { palabras: ['ahorrar', 'invertir'], leer: 'ahorrar e invertir' });
+      expect(oculto(raiz)).toBe('ahorrar e invertir');
+    });
+
     it('sin movimiento muestra la palabra final', () => {
       entorno({ reducido: true });
       const { ficha } = crear(TextoRotaComponent, { palabras: ['a', 'b'] });

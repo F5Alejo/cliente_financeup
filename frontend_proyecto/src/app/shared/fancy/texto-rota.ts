@@ -16,7 +16,7 @@ import { grafemas } from './texto-partido';
 /**
  * Texto que rota (text-rotate de Fancy): al entrar en vista recorre las palabras
  * una vez, letra por letra desde abajo, y se queda en la última. No es un bucle.
- * El lector oye solo la palabra final.
+ * El lector oye la palabra final, o `leer` si se le da la frase completa.
  *
  *   Aprende a <app-texto-rota [palabras]="['ahorrar', 'invertir', 'presupuestar']" />
  */
@@ -25,7 +25,7 @@ import { grafemas } from './texto-partido';
   changeDetection: ChangeDetectionStrategy.OnPush,
   hostDirectives: [AlEntrarDirective],
   template: `
-    <span class="visualmente-oculto">{{ final() }}</span>
+    <span class="visualmente-oculto">{{ leer() || final() }}</span>
     <span class="rota" aria-hidden="true">
       @for (palabra of actual(); track indice()) {
         <span class="rota__palabra">
@@ -61,6 +61,8 @@ export class TextoRotaComponent {
   palabras = input.required<readonly string[]>();
   /** Tiempo en ms que se queda cada palabra antes de pasar a la siguiente. */
   intervalo = input(1500);
+  /** Lo que oye el lector en lugar de la palabra final (por ejemplo, la frase completa). */
+  leer = input('');
 
   readonly indice = signal(0);
   readonly final = computed(() => this.palabras().at(-1) ?? '');

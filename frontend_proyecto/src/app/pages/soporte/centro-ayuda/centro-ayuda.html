@@ -15,6 +15,9 @@
       (keyup.enter)="buscarPreguntasFrecuentes()"
     />
   </div>
+  <p class="banda-buscador-ejemplo">
+    Por ejemplo: <app-maquina-escribir [textos]="ejemplosBusqueda" />
+  </p>
 
   <dl class="banda-cifras">
     @if (!cargandoFaq() && !errorFaq()) {

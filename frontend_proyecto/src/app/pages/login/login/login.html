@@ -49,13 +49,14 @@
           <a class="acceso-enlace" routerLink="/recuperar-contrasena">¿Olvidaste tu contraseña?</a>
         </div>
 
-        <app-boton class="acceso-boton" tipo="submit" [ancho]="true" [cargando]="cargando()">Continuar</app-boton>
+        <app-boton class="acceso-boton" tipo="submit" [ancho]="true" [cargando]="cargando()"><app-letras-cambio texto="Continuar" modo="3d" /></app-boton>
       </form>
 
       <p class="acceso-pie">¿Aún no tienes cuenta? <a class="acceso-enlace" routerLink="/register">Crea una</a></p>
     }
 
     @if (stage() === 'verificacion') {
+      <app-logo class="acceso-isotipo" variante="isotipo" decorativo armar />
       <h2>Escribe el código</h2>
       <p class="acceso-tarjeta__texto">
         Lo enviamos a <strong>{{ email }}</strong>. Si no aparece, revisa la carpeta de spam.
