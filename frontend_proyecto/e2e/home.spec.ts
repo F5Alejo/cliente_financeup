@@ -15,16 +15,17 @@ test('Inicio conserva los accesos, cabe en el ancho de pantalla y pasa axe', asy
   const portada = page.getByRole('region', { name: 'Tus finanzas, hacia arriba.' });
   const titular = portada.getByRole('heading', { level: 1, name: 'Tus finanzas, hacia arriba.' });
   await expect(titular).toBeVisible();
-  await expect(titular.locator('.hero-palabra')).toHaveCount(4);
-  await expect(titular.locator('.hero-palabra').last()).toHaveCSS('opacity', '1');
+  await expect(titular.locator('.tp__palabra')).toHaveCount(4);
+  await expect(titular.locator('.tp__palabra').last()).toHaveCSS('opacity', '1');
   await expect(portada.getByRole('button', { name: 'Crear mi cuenta' })).toBeVisible();
   await expect(portada.getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '#/login');
   await expect(portada.getByRole('link', { name: 'Ver los cursos' })).toHaveAttribute(
     'href',
     '#/educacion',
   );
-  const franja = portada.getByRole('list', { name: 'Módulos de FinanceUp' });
-  await expect(franja.getByRole('listitem')).toHaveCount(3);
+  const franja = portada.getByRole('region', { name: 'Módulos de FinanceUp' });
+  // La copia que hace correr la cinta no se lee: solo cuentan los cinco originales.
+  await expect(franja.getByRole('listitem')).toHaveCount(5);
   if (!isMobile) await expect(franja).toBeInViewport({ ratio: 1 });
 
   const resultados = await new AxeBuilder({ page }).analyze();
@@ -75,7 +76,7 @@ test('muestra el nombre que llega del MID y enlaza sus requisitos', async ({ pag
   await page.goto('/#/home');
 
   await expect(
-    page.getByRole('list', { name: 'Entidades aliadas' }).getByRole('listitem'),
+    page.getByRole('region', { name: 'Entidades aliadas' }).getByRole('listitem'),
   ).toHaveText('Entidad de prueba');
   await expect(page.getByRole('link', { name: 'Ver requisitos' })).toHaveAttribute(
     'href',
@@ -108,10 +109,10 @@ test('el manifiesto se ilumina al desplazarse y la pausa se conserva al recargar
   await page.reload();
   await expect(pausa).toHaveAttribute('aria-pressed', 'true');
   await expect(primeraPalabra).toHaveCSS('--opacidad-manifiesto', '100%');
-  await expect(page.locator('.hero-palabra[style]')).toHaveCount(0);
+  await expect(page.locator('.tp__palabra[style]')).toHaveCount(0);
   await pausa.click();
   await expect(pausa).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('.hero-palabra[style]')).toHaveCount(0);
+  await expect(page.locator('.tp__palabra[style]')).toHaveCount(0);
 
   await pausa.click();
   await page.getByRole('link', { name: 'Entrar', exact: true }).click();
@@ -155,7 +156,7 @@ test('el titular y el manifiesto se ven completos con movimiento reducido', asyn
 
   const titular = page.getByRole('heading', { level: 1, name: 'Tus finanzas, hacia arriba.' });
   await expect(titular).toBeVisible();
-  await expect(titular.locator('.hero-palabra[style]')).toHaveCount(0);
+  await expect(titular.locator('.tp__palabra[style]')).toHaveCount(0);
   const manifiesto = page.getByRole('region', { name: 'Manifiesto de FinanceUp' });
   await expect(manifiesto).toBeVisible();
   const palabras = await manifiesto
@@ -165,6 +166,50 @@ test('el titular y el manifiesto se ven completos con movimiento reducido', asyn
         getComputedStyle(elemento).getPropertyValue('--opacidad-manifiesto'),
       ),
     );
-  expect(palabras).toHaveLength(11);
+  expect(palabras).toHaveLength(8);
   expect(palabras.every((opacidad) => opacidad === '100%')).toBe(true);
+});
+
+test('la cinta corre con una copia que no se lee y se detiene con la pausa global', async ({
+  page,
+}) => {
+  await page.goto('/#/home');
+  const cinta = page.getByRole('region', { name: 'Módulos de FinanceUp' });
+  const copia = cinta.locator('.cinta__copia');
+  await expect(copia).toHaveAttribute('aria-hidden', 'true');
+  await expect(copia).toHaveAttribute('inert', '');
+  await expect(copia.locator('li')).toHaveCount(5);
+  const pista = cinta.locator('.cinta__pista');
+  await expect(pista).toHaveCSS('animation-name', /cinta-corre$/);
+  await expect(pista).toHaveCSS('animation-play-state', 'running');
+
+  await page.getByRole('button', { name: 'Pausar movimiento' }).click();
+  await expect(pista).toHaveCSS('animation-play-state', 'paused');
+});
+
+test('con movimiento reducido todos los títulos se ven y la cinta no corre', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/#/home');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+  await expect(page.locator('.por-entrar')).toHaveCount(0);
+  const titulos = page.getByRole('heading', { level: 2 });
+  await expect(titulos).toHaveCount(6);
+  for (const titulo of await titulos.all()) {
+    await titulo.scrollIntoViewIfNeeded();
+    await expect(titulo).toHaveCSS('opacity', '1');
+  }
+  // Ninguna palabra del corte vertical queda desplazada bajo su línea.
+  const desplazadas = await page.locator('.cv__pieza').evaluateAll((piezas) =>
+    piezas.filter((p) => {
+      const estilo = getComputedStyle(p);
+      return estilo.transform !== 'none' || !['none', '0px'].includes(estilo.translate);
+    }).length,
+  );
+  expect(desplazadas).toBe(0);
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Aprende en clases cortas y llévate tu certificado.' }),
+  ).toBeVisible();
+  await expect(page.locator('.cinta__pista')).toHaveCSS('animation-name', 'none');
+  await expect(page.locator('.cinta__copia')).toBeHidden();
 });
