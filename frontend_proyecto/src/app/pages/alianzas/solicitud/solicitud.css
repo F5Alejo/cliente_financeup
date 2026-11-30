@@ -345,11 +345,6 @@ app-banda-seccion {
   background: var(--brand-deep);
 }
 
-.btn--solido:disabled {
-  background: var(--linea-fuerte);
-  cursor: progress;
-}
-
 .btn--linea {
   background: none;
   border-color: var(--linea-fuerte);
@@ -654,4 +649,14 @@ app-banda-seccion {
   .formulario__acciones .btn {
     width: 100%;
   }
+}
+
+.formulario__acciones app-boton {
+  --boton-alto: var(--esp-12);
+  --boton-radio: var(--r-pill);
+}
+
+.tramite--cargando .formulario {
+  display: grid;
+  gap: var(--esp-4);
 }

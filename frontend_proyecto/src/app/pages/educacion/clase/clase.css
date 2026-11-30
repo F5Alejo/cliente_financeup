@@ -294,3 +294,11 @@ app-banda-seccion {
     position: static;
   }
 }
+
+.player--esqueleto {
+  background: none;
+}
+
+.sala__grid .indice > app-esqueleto + app-esqueleto {
+  margin-top: var(--esp-2);
+}

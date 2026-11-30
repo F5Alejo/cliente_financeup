@@ -1,11 +1,16 @@
 <app-banda-seccion
-  [titulo]="certificado()?.curso || curso()?.titulo || 'Certificado'"
-  [texto]="certificado() ? 'Completaste el curso. Tu certificado queda asociado a tu cuenta.' : ''">
+  [cargando]="cargando() && !certificado()"
+  [titulo]="certificado()?.curso || (cargando() ? 'Certificado' : curso()?.titulo) || 'Certificado'"
+  [texto]="certificado() ? 'Completaste el curso. Tu certificado queda asociado a tu cuenta.' : cargando() ? 'Certificado' : ''">
   @if (certificado()) {
     <div banda-lado class="tarjeta-banda entrega__acciones">
       <button type="button" class="boton-lima" (click)="descargar()">Imprimir certificado</button>
       <button type="button" class="boton-fantasma" (click)="volverAlCurso()">Volver al curso</button>
       <button type="button" class="boton-fantasma" (click)="seguirAprendiendo()">Elegir otro curso</button>
+    </div>
+  } @else if (cargando()) {
+    <div banda-lado class="tarjeta-banda entrega__acciones" aria-hidden="true">
+      @for (accion of [1, 2, 3]; track accion) { <app-esqueleto forma="bloque" alto="44px" /> }
     </div>
   }
 </app-banda-seccion>
@@ -53,9 +58,26 @@
     <section class="entrega__estado" role="alert" aria-labelledby="entrega-error">
       <h2 id="entrega-error">Todavía no hay certificado</h2>
       <p>{{ error() }}</p>
-      <app-boton (accion)="volverAlCurso()">Volver al curso</app-boton>
+      <app-boton (accion)="cargarCertificado()">Intentar de nuevo</app-boton>
+      <app-boton variante="secundario" (accion)="volverAlCurso()">Volver al curso</app-boton>
     </section>
-  } @else {
-    <p class="entrega__estado" role="status">Preparando tu certificado…</p>
+  } @else if (cargando()) {
+    <span class="visualmente-oculto" role="status">Cargando…</span>
+    <section class="diploma" aria-label="Certificado" aria-busy="true">
+      <div class="diploma__marca">
+        <app-esqueleto forma="bloque" alto="clamp(var(--esp-8), 6vw, var(--esp-12))" ancho="10rem" />
+      </div>
+      <div class="diploma__texto">
+        <app-esqueleto ancho="12rem" alto="1lh" />
+        <h2 aria-hidden="true"><app-esqueleto alto="1lh" ancho="75%" /></h2>
+        <app-esqueleto ancho="13rem" alto="1lh" />
+        <div class="diploma__curso"><app-esqueleto alto="1lh" ancho="60%" /></div>
+      </div>
+      <div class="diploma__pie">
+        <div class="diploma__datos" aria-hidden="true">
+          @for (dato of [1, 2, 3]; track dato) { <app-esqueleto [lineas]="2" ancho="6rem" /> }
+        </div>
+      </div>
+    </section>
   }
 </div>

@@ -14,9 +14,10 @@ import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/
 import { IconComponent } from '../../../shared/components/icon/icon';
 import { MedidorComponent } from '../../../shared/graficas/medidor';
 import { BarraPartesComponent, Parte } from '../../../shared/graficas/barra-partes';
+import { EsqueletoComponent } from '../../../shared/components/ui/esqueleto/esqueleto';
 @Component({
   selector: 'app-pqr',
-  imports: [CommonModule, FormsModule, BandaSeccionComponent, IconComponent, MedidorComponent, BarraPartesComponent],
+  imports: [EsqueletoComponent, CommonModule, FormsModule, BandaSeccionComponent, IconComponent, MedidorComponent, BarraPartesComponent],
   templateUrl: './pqr.html',
   styleUrl: './pqr.css',
 })

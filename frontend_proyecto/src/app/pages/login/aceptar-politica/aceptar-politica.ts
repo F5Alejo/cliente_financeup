@@ -5,6 +5,7 @@ import { AuthService } from '../../../services/auth';
 import { mensajeDeError } from '../../../services/api';
 import { ToastService } from '../../../shared/services/toast';
 import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
+import { BotonComponent } from '../../../shared/components/ui/boton/boton';
 import { IconComponent } from '../../../shared/components/icon/icon';
 import { VERSION_POLITICA, VIGENCIA_POLITICA } from '../../../shared/utils/politica';
 
@@ -15,7 +16,7 @@ import { VERSION_POLITICA, VIGENCIA_POLITICA } from '../../../shared/utils/polit
 @Component({
   selector: 'app-aceptar-politica',
   standalone: true,
-  imports: [FormsModule, RouterLink, BandaSeccionComponent, IconComponent],
+  imports: [FormsModule, RouterLink, BandaSeccionComponent, IconComponent, BotonComponent],
   templateUrl: './aceptar-politica.html',
   styleUrl: '../acceso.css',
 })
@@ -34,6 +35,7 @@ export class AceptarPoliticaComponent {
   cargando = signal(false);
 
   aceptar(): void {
+    if (this.cargando()) return;
     this.errorMessage.set('');
     if (!this.acepta) {
       this.intentoSinMarcar.set(true);

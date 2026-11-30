@@ -551,3 +551,12 @@ app-banda-seccion {
   font-weight: 700;
   white-space: nowrap;
 }
+
+.producto--cargando {
+  pointer-events: none;
+}
+
+.producto--cargando .marca {
+  display: block;
+  background: var(--surface);
+}

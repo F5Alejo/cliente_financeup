@@ -18,15 +18,15 @@
   <dl class="banda-cifras" banda-lado>
     <div>
       <dt>Aliados vigentes</dt>
-      <dd>{{ totalAliados() }}</dd>
+      <dd>@if (cargaInicial()) { <app-esqueleto ancho="5ch" alto="1lh" /> } @else { {{ totalAliados() }} }</dd>
     </div>
     <div>
       <dt>Tasa más baja</dt>
-      <dd>{{ formatTasa(tasaMinima()) }}</dd>
+      <dd>@if (cargaInicial()) { <app-esqueleto ancho="5ch" alto="1lh" /> } @else { {{ formatTasa(tasaMinima()) }} }</dd>
     </div>
     <div>
       <dt>Aprobación más rápida</dt>
-      <dd>{{ aprobacionRapida() }}</dd>
+      <dd>@if (cargaInicial()) { <app-esqueleto ancho="5ch" alto="1lh" /> } @else { {{ aprobacionRapida() }} }</dd>
     </div>
   </dl>
 </app-banda-seccion>
@@ -43,7 +43,7 @@
         (click)="seleccionarFamilia(familia)"
       >
         {{ familia }}
-        <span class="familia__n">{{ conteoFamilia(familia) }}</span>
+        @if (!cargaInicial()) { <span class="familia__n">{{ conteoFamilia(familia) }}</span> }
       </button>
     }
   </nav>
@@ -85,13 +85,16 @@
   </section>
 
   <!-- Solicitudes que ya radicó el usuario -->
-  @if (conSesion && (misSolicitudes().length > 0 || errorSolicitudes())) {
+  @let solicitudesEnCarga = cargandoSolicitudes() && !misSolicitudes().length;
+  @if (conSesion && (misSolicitudes().length > 0 || errorSolicitudes() || solicitudesEnCarga)) {
     <section class="mis-solicitudes" aria-labelledby="mis-solicitudes-titulo">
       <h2 id="mis-solicitudes-titulo" class="comparativo__titulo">Mis solicitudes</h2>
 
       @if (errorSolicitudes()) {
         <p class="conteo" role="alert">No pudimos cargar tus solicitudes: {{ errorSolicitudes() }}</p>
+        <button type="button" class="btn btn--solido" (click)="recargarSolicitudes()">Intentar de nuevo</button>
       } @else {
+        @if (solicitudesEnCarga) { <span class="visualmente-oculto" role="status">Cargando…</span> }
         <div class="comparativo__scroll">
           <table class="tabla">
             <thead>
@@ -104,16 +107,26 @@
                 <th scope="col">Estado</th>
               </tr>
             </thead>
-            <tbody>
-              @for (solicitud of misSolicitudes(); track solicitud.idSolicitud) {
-                <tr>
-                  <td class="mis-solicitudes__radicado">{{ solicitud.radicado }}</td>
-                  <td>{{ solicitud.producto }}</td>
-                  <td>{{ formatPesos(solicitud.monto) }}</td>
-                  <td>{{ solicitud.plazoMeses }} meses</td>
-                  <td>{{ solicitud.fecha }}</td>
-                  <td><span class="mis-solicitudes__estado">{{ solicitud.estado }}</span></td>
-                </tr>
+            <tbody [attr.aria-busy]="solicitudesEnCarga ? 'true' : null">
+              @if (solicitudesEnCarga) {
+                @for (fila of [1, 2]; track fila) {
+                  <tr aria-hidden="true">
+                    @for (columna of [1, 2, 3, 4, 5, 6]; track columna) {
+                      <td><app-esqueleto ancho="75%" alto="1lh" /></td>
+                    }
+                  </tr>
+                }
+              } @else {
+                @for (solicitud of misSolicitudes(); track solicitud.idSolicitud) {
+                  <tr>
+                    <td class="mis-solicitudes__radicado">{{ solicitud.radicado }}</td>
+                    <td>{{ solicitud.producto }}</td>
+                    <td>{{ formatPesos(solicitud.monto) }}</td>
+                    <td>{{ solicitud.plazoMeses }} meses</td>
+                    <td>{{ solicitud.fecha }}</td>
+                    <td><span class="mis-solicitudes__estado">{{ solicitud.estado }}</span></td>
+                  </tr>
+                }
               }
             </tbody>
           </table>
@@ -129,8 +142,36 @@
       <p>{{ error() }}</p>
       <button type="button" class="btn btn--solido" (click)="cargar()">Intentar de nuevo</button>
     </div>
-  } @else if (cargando()) {
-    <p class="conteo" aria-live="polite">Cargando productos…</p>
+  } @else if (cargaInicial()) {
+    <span class="visualmente-oculto" role="status">Cargando…</span>
+    <section aria-label="Productos disponibles" aria-busy="true">
+      <app-esqueleto class="conteo" ancho="12rem" alto="1lh" />
+      <div class="lista" aria-hidden="true">
+        @for (tarjeta of [1, 2]; track tarjeta) {
+          <article class="producto producto--cargando">
+            <div class="producto__id">
+              <app-esqueleto class="producto__foto" alto="100%" />
+              <app-esqueleto class="marca" alto="46px" ancho="46px" />
+              <app-esqueleto class="producto__aliado" ancho="75%" alto="1lh" />
+              <app-esqueleto class="producto__familia" ancho="50%" alto="1lh" />
+            </div>
+            <div class="producto__cuerpo">
+              <app-esqueleto class="producto__promesa" alto="1lh" />
+              <app-esqueleto class="producto__desc" [lineas]="3" />
+              <app-esqueleto [lineas]="2" ancho="75%" />
+            </div>
+            <div class="producto__ficha">
+              <div class="ficha">
+                @for (dato of [1, 2, 3]; track dato) {
+                  <div><app-esqueleto ancho="5ch" /><app-esqueleto ancho="8ch" /></div>
+                }
+              </div>
+              <app-esqueleto forma="bloque" alto="44px" />
+            </div>
+          </article>
+        }
+      </div>
+    </section>
   } @else {
   <p class="conteo">{{ productos().length }} productos disponibles</p>
 

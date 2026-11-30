@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import type { Perfil } from '../src/app/services/auth';
-import { USUARIO_PRUEBA } from './finanzas-fixtures';
+import { demorarMid, USUARIO_PRUEBA } from './finanzas-fixtures';
 
 const PERFIL: Perfil = {
   id_usuario: USUARIO_PRUEBA.id,
@@ -59,9 +59,12 @@ async function verificarBanda(page: Page, titulo: string) {
 
 async function simularCurso(page: Page, completado: boolean) {
   let progreso = completado ? 100 : 50;
-  await page.route('**/v1/cursos', (ruta) => ruta.fulfill({
-    json: [{ id: 1, slug: 'finanzas-personales', nombre: 'Escuela de Finanzas Personales', descripcion: '', cursos: [CURSO] }],
-  }));
+  await page.route('**/v1/cursos', async (ruta) => {
+    await demorarMid();
+    await ruta.fulfill({
+      json: [{ id: 1, slug: 'finanzas-personales', nombre: 'Escuela de Finanzas Personales', descripcion: '', cursos: [CURSO] }],
+    });
+  });
   await page.route(`**/v1/progreso-educativo/${USUARIO_PRUEBA.id}`, (ruta) => ruta.fulfill({
     json: { modulos: [{ id_modulo: CURSO.id, porcentaje: progreso }] },
   }));
@@ -74,16 +77,19 @@ async function simularCurso(page: Page, completado: boolean) {
   }));
 
   for (const [indice, leccion] of LECCIONES.entries()) {
-    await page.route(`**/v1/clase/${leccion.id}`, (ruta) => ruta.fulfill({
-      json: {
-        ...leccion,
-        id_curso: CURSO.id,
-        numero: indice + 1,
-        contenido: leccion.resumen,
-        url_video: '',
-        id_siguiente_clase: LECCIONES[indice + 1]?.id ?? 0,
-      },
-    }));
+    await page.route(`**/v1/clase/${leccion.id}`, async (ruta) => {
+      await demorarMid();
+      return ruta.fulfill({
+        json: {
+          ...leccion,
+          id_curso: CURSO.id,
+          numero: indice + 1,
+          contenido: leccion.resumen,
+          url_video: '',
+          id_siguiente_clase: LECCIONES[indice + 1]?.id ?? 0,
+        },
+      });
+    });
   }
 
   await page.route(`**/v1/clase/${LECCIONES[0].id}/completar`, (ruta) => {
@@ -95,7 +101,8 @@ async function simularCurso(page: Page, completado: boolean) {
     });
   });
 
-  await page.route('**/v1/certificado', (ruta) => {
+  await page.route('**/v1/certificado', async (ruta) => {
+    await demorarMid();
     expect(ruta.request().method()).toBe('POST');
     expect(ruta.request().postDataJSON()).toEqual({ id_usuario: USUARIO_PRUEBA.id, id_modulo: CURSO.id });
     return ruta.fulfill({
@@ -111,7 +118,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('perfil muestra la banda y guarda los datos que edita la persona', async ({ page }) => {
-  await page.route(RUTA_PERFIL, (ruta) => {
+  await page.route(RUTA_PERFIL, async (ruta) => {
+    await demorarMid();
     if (ruta.request().method() === 'PUT') {
       const datos = ruta.request().postDataJSON();
       expect(datos).toMatchObject({ nombre: PERFIL.nombre, ciudad: 'Medellín' });
@@ -121,11 +129,15 @@ test('perfil muestra la banda y guarda los datos que edita la persona', async ({
   });
 
   await page.goto('/#/perfil');
+  await expect(page.locator('.perfil__formularios[aria-busy="true"] app-esqueleto').first()).toBeVisible();
   await verificarBanda(page, NOMBRE);
   await expect(page.locator('.banda-cifras dd')).toHaveText(PERFIL.ciudad);
   const datos = page.getByRole('form', { name: 'Datos personales' });
   await datos.getByLabel('Ciudad').fill('Medellín');
-  await datos.getByRole('button', { name: 'Guardar cambios' }).click();
+  const guardar = datos.getByRole('button', { name: 'Guardar cambios' });
+  await guardar.click();
+  await expect(guardar).toHaveAttribute('aria-busy', 'true');
+  await expect(guardar).toBeDisabled();
   await expect(page.locator('.banda-cifras dd')).toHaveText('Medellín');
 });
 
@@ -163,9 +175,25 @@ test('perfil permite reintentar la carga y confirmar el cambio de contraseña po
   await expect(actual).toHaveValue('');
 });
 
+test('catálogo y detalle cargan sus tarjetas antes de mostrar el temario', async ({ page }) => {
+  await simularCurso(page, false);
+  await page.route(`**/v1/cursos/${CURSO.id}?usuario=${USUARIO_PRUEBA.id}`, async (ruta) => {
+    await demorarMid();
+    await ruta.fallback();
+  });
+  await page.goto('/#/educacion');
+  await expect(page.locator('.escuela[aria-busy="true"] .curso__cover').first()).toBeVisible();
+  const curso = page.getByRole('link', { name: CURSO.titulo, exact: true });
+  await curso.click();
+  await expect(page.locator('[aria-busy="true"] .ficha app-esqueleto').first()).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: CURSO.titulo })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Temario' })).toBeVisible();
+});
+
 test('certificado muestra la banda y deja solo el diploma al imprimir', async ({ page }) => {
   await simularCurso(page, true);
   await page.goto(`${RUTA_CURSO}/certificado`);
+  await expect(page.locator('.diploma[aria-busy="true"] app-esqueleto').first()).toBeVisible();
   await verificarBanda(page, CURSO.titulo);
   const diploma = page.getByRole('article', { name: NOMBRE });
   await expect(diploma).toContainText('25 de noviembre de 2026');
@@ -184,6 +212,7 @@ test('certificado muestra la banda y deja solo el diploma al imprimir', async ({
 test('clase muestra el avance en la banda y conserva el reproductor y el temario', async ({ page }) => {
   await simularCurso(page, false);
   await page.goto(`${RUTA_CURSO}/clase/${LECCIONES[0].id}`);
+  await expect(page.locator('[aria-busy="true"] .sala .player')).toBeVisible();
   await verificarBanda(page, LECCIONES[0].titulo);
   await expect(page.locator('app-banda-seccion').getByRole('link', { name: CURSO.titulo })).toHaveAttribute('href', /\/educacion\/curso\/7$/);
   const avance = page.getByRole('meter', { name: 'Avance del curso' });

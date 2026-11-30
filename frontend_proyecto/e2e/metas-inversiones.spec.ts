@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Inversion, NuevaInversion } from '../src/app/services/inversiones';
 import type { Meta, NuevaMeta } from '../src/app/services/metas';
-import { prepararFinanzas, USUARIO_PRUEBA } from './finanzas-fixtures';
+import { demorarMid, prepararFinanzas, USUARIO_PRUEBA } from './finanzas-fixtures';
 
 const META: Meta = {
   id: 1,
@@ -34,13 +34,14 @@ function calcularAvance(meta: NuevaMeta & { id: number }): Meta {
   };
 }
 
-async function simularMetas(page: Page) {
+async function simularMetas(page: Page, demorarLista = false) {
   const metas = [{ ...META }];
-  await page.route(/\/v1\/metas(?:\/.*)?$/, (ruta) => {
+  await page.route(/\/v1\/metas(?:\/.*)?$/, async (ruta) => {
     const peticion = ruta.request();
     const camino = new URL(peticion.url()).pathname;
 
     if (peticion.method() === 'GET' && camino === RUTA_METAS) {
+      if (demorarLista) await demorarMid();
       return ruta.fulfill({
         json: {
           metas,
@@ -51,12 +52,14 @@ async function simularMetas(page: Page) {
       });
     }
     if (peticion.method() === 'POST' && camino === '/v1/metas') {
+      await demorarMid();
       const datos: NuevaMeta = peticion.postDataJSON();
       const nueva = calcularAvance({ ...datos, id: metas.length + 1 });
       metas.push(nueva);
       return ruta.fulfill({ status: 201, json: nueva });
     }
     if (peticion.method() === 'PUT' && camino === RUTA_ABONO) {
+      await demorarMid();
       const { valor } = peticion.postDataJSON() as { valor: number };
       const [meta] = metas;
       const actual = meta.actual + valor;
@@ -68,13 +71,14 @@ async function simularMetas(page: Page) {
   });
 }
 
-async function abrirInversiones(page: Page) {
+async function abrirInversiones(page: Page, verificarCarga = false) {
   const inversiones = [{ ...INVERSION }];
-  await page.route(/\/v1\/inversiones(?:\/.*)?$/, (ruta) => {
+  await page.route(/\/v1\/inversiones(?:\/.*)?$/, async (ruta) => {
     const peticion = ruta.request();
     const camino = new URL(peticion.url()).pathname;
 
     if (peticion.method() === 'GET' && camino === RUTA_INVERSIONES) {
+      if (verificarCarga) await demorarMid();
       const monto = inversiones.reduce((total, inversion) => total + inversion.monto, 0);
       const rendimiento = inversiones.reduce((total, inversion) => total + inversion.rendimiento, 0);
       return ruta.fulfill({
@@ -88,6 +92,7 @@ async function abrirInversiones(page: Page) {
       });
     }
     if (peticion.method() === 'POST' && camino === '/v1/inversiones') {
+      await demorarMid();
       const datos: NuevaInversion = peticion.postDataJSON();
       const nueva = { ...datos, id: inversiones.length + 1 };
       inversiones.push(nueva);
@@ -97,11 +102,48 @@ async function abrirInversiones(page: Page) {
   });
 
   await page.goto('/#/inversiones');
+  if (verificarCarga) {
+    await expect(page.locator('tbody[aria-busy="true"] app-esqueleto').first()).toBeVisible();
+  }
   await expect(page.getByRole('rowheader', { name: INVERSION.nombre })).toBeVisible();
 }
 
 test.beforeEach(async ({ page }) => {
   await prepararFinanzas(page);
+});
+
+test('las tarjetas de metas reservan el espacio hasta que responde el MID', async ({ page }) => {
+  await simularMetas(page, true);
+  await page.goto('/#/metas');
+
+  const tarjetas = page.locator('ul.metas');
+  await expect(tarjetas).toHaveAttribute('aria-busy', 'true');
+  const esqueleto = tarjetas.locator('app-esqueleto').first();
+  await expect(esqueleto).toBeVisible();
+  await expect(page.locator('[role="status"]').filter({ hasText: 'Cargando…' })).toHaveCount(1);
+  await expect(page.getByRole('heading', { name: META.nombre })).toBeVisible();
+  await expect(tarjetas).not.toHaveAttribute('aria-busy', 'true');
+});
+
+test('el panel de Finanzas muestra la carga y después los datos de los módulos', async ({ page }) => {
+  await simularMetas(page, true);
+  await page.route(`**/v1/movimientos/usuario/${USUARIO_PRUEBA.id}`, async (ruta) => {
+    await demorarMid();
+    await ruta.fulfill({ json: [{ id: 1, tipo: 'ingreso', valor: 50_000, categoria: 'Salario',
+      concepto: 'Pago de prueba', fecha: '2026-11-20' }] });
+  });
+  await page.route(`**${RUTA_INVERSIONES}`, async (ruta) => {
+    await demorarMid();
+    await ruta.fulfill({ json: { inversiones: [INVERSION], grafica: [], balance: 1_050_000,
+      rendimiento_total: 50_000, rendimiento_porcentaje: 5 } });
+  });
+
+  await page.goto('/#/finanzas');
+  await expect(page.locator('.bloque--flujo[aria-busy="true"] app-esqueleto').first()).toBeVisible();
+  await expect(page.getByText('Pago de prueba')).toBeVisible();
+  await expect(page.getByText(META.nombre)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tu portafolio' })).toBeVisible();
+  await expect(page.locator('.panel [aria-busy="true"]')).toHaveCount(0);
 });
 
 test.describe('Metas', () => {
@@ -133,6 +175,9 @@ test.describe('Metas', () => {
       formulario.getByRole('button', { name: 'Guardar meta' }).click(),
     ]);
 
+    const guardar = formulario.getByRole('button', { name: 'Guardar meta' });
+    await expect(guardar).toHaveAttribute('aria-busy', 'true');
+    await expect(guardar).toBeDisabled();
     expect(creacion.postDataJSON()).toMatchObject({ nombre, objetivo });
     await expect(page.getByRole('heading', { name: nombre })).toBeVisible();
   });
@@ -151,6 +196,8 @@ test.describe('Metas', () => {
       abono.getByRole('button', { name: 'Abonar', exact: true }).click(),
     ]);
 
+    await expect(abono.getByRole('button', { name: 'Abonar', exact: true })).toHaveAttribute('aria-busy', 'true');
+    await expect(abono.getByRole('button', { name: 'Abonar $ 50.000' })).toBeDisabled();
     expect(peticion.postDataJSON()).toEqual({ valor });
     await expect(page.getByText(`Abonaste $ 50.000 a «${META.nombre}».`, { exact: true })).toBeVisible();
     await expect(meta).toContainText('$ 250.000');
@@ -159,7 +206,7 @@ test.describe('Metas', () => {
 
 test.describe('Inversiones', () => {
   test('con la gráfica vacía muestra el aviso de que no hay historial', async ({ page }) => {
-    await abrirInversiones(page);
+    await abrirInversiones(page, true);
     await expect(page.getByText('Aún no hay historial guardado de tus inversiones para graficar.')).toBeVisible();
   });
 
@@ -184,6 +231,7 @@ test.describe('Inversiones', () => {
       formulario.getByRole('button', { name: 'Guardar inversión' }).click(),
     ]);
 
+    await expect(formulario.getByRole('button', { name: 'Guardar inversión' })).toHaveAttribute('aria-busy', 'true');
     expect(creacion.postDataJSON()).toEqual(nueva);
     await expect(page.getByRole('table').getByRole('rowheader', { name: nueva.nombre })).toBeVisible();
   });

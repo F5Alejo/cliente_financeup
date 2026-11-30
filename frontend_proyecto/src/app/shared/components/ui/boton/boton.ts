@@ -1,5 +1,4 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { CommonModule } from '@angular/common';
 
 export type VarianteBoton = 'primario' | 'secundario' | 'suave' | 'texto' | 'peligro';
 export type TamanoBoton = 'sm' | 'md' | 'lg';
@@ -12,7 +11,6 @@ export type TamanoBoton = 'sm' | 'md' | 'lg';
 @Component({
   selector: 'app-boton',
   standalone: true,
-  imports: [CommonModule],
   templateUrl: './boton.html',
   styleUrl: './boton.css',
 })
@@ -20,9 +18,11 @@ export class BotonComponent {
   @Input() variante: VarianteBoton = 'primario';
   @Input() tamano: TamanoBoton = 'md';
   @Input() tipo: 'button' | 'submit' = 'button';
+  /** Id del formulario si el botón se proyecta en el pie del modal. */
+  @Input() formulario = '';
   @Input() deshabilitado = false;
   /** Muestra el indicador y bloquea el botón mientras dura una operación. */
-  @Input() cargando = false;
+  @Input() cargando?: boolean;
   /** Ocupa todo el ancho disponible. */
   @Input() ancho = false;
   /** Obligatorio cuando el botón solo muestra un icono. */

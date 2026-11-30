@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
 import { IconComponent } from '../../../shared/components/icon/icon';
 import { AuthService } from '../../../services/auth';
+import { EsqueletoComponent } from '../../../shared/components/ui/esqueleto/esqueleto';
 import {
   AlianzasService,
   Beneficio,
@@ -17,7 +18,7 @@ type FiltroFamilia = 'Todos' | FamiliaProducto;
 @Component({
   selector: 'app-alianzas',
   standalone: true,
-  imports: [CommonModule, BandaSeccionComponent, IconComponent],
+  imports: [EsqueletoComponent, CommonModule, BandaSeccionComponent, IconComponent],
   templateUrl: './alianzas.html',
   styleUrl: './alianzas.css',
 })
@@ -29,10 +30,12 @@ export class AlianzasComponent {
   // El catálogo viene del MID (GET /ofertas)
   readonly ofertas = this.alianzasService.ofertas;
   readonly cargando = this.alianzasService.cargando;
+  readonly cargaInicial = computed(() => this.cargando() && !this.ofertas().length);
   readonly error = this.alianzasService.error;
 
   // Solicitudes que ya radicó el usuario (GET /solicitud-credito/usuario/:id)
   readonly misSolicitudes = this.alianzasService.misSolicitudes;
+  readonly cargandoSolicitudes = this.alianzasService.cargandoSolicitudes;
   readonly errorSolicitudes = this.alianzasService.errorSolicitudes;
   readonly conSesion = this.authService.estaAutenticado();
 
@@ -42,6 +45,10 @@ export class AlianzasComponent {
 
   cargar(): void {
     this.alianzasService.cargarOfertas();
+    this.alianzasService.cargarMisSolicitudes();
+  }
+
+  recargarSolicitudes(): void {
     this.alianzasService.cargarMisSolicitudes();
   }
 

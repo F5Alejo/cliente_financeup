@@ -2,7 +2,8 @@
   <div class="sala sala--vacia" role="alert">
     <h1>No pudimos abrir esta clase</h1>
     <p>{{ errorCarga() }}</p>
-    <app-boton (accion)="volverAlCurso()">
+    <app-boton (accion)="cargar()">Intentar de nuevo</app-boton>
+    <app-boton variante="secundario" (accion)="volverAlCurso()">
       Ver el temario
     </app-boton>
   </div>
@@ -88,10 +89,8 @@
             </span>
           }
 
-          <app-boton class="acciones__continuar" (accion)="completarYSeguir()" [deshabilitado]="guardando()">
-            @if (guardando()) {
-              Guardando…
-            } @else if (siguiente()) {
+          <app-boton class="acciones__continuar" (accion)="completarYSeguir()" [cargando]="guardando()">
+            @if (siguiente()) {
               {{ leccion.completada ? 'Siguiente clase' : 'Marcar vista y continuar' }}
             } @else {
               {{ curso.certificado ? 'Terminar y ver certificado' : 'Terminar el curso' }}
@@ -140,8 +139,32 @@
       </aside>
     </div>
   </div>
-} @else {
-  <div class="sala sala--vacia" aria-live="polite">
-    <p>Cargando la clase…</p>
+} @else if (cargando()) {
+  <span class="visualmente-oculto" role="status">Cargando…</span>
+  <div aria-busy="true">
+    <app-banda-seccion titulo="Clase" [cargando]="true">
+      <div class="banda-volver" banda-antes aria-hidden="true">
+        <app-esqueleto alto="1lh" ancho="10rem" />
+      </div>
+      <div banda-lado class="tarjeta-banda progreso" aria-hidden="true">
+        <app-esqueleto [lineas]="2" />
+        <app-esqueleto alto="var(--esp-2)" />
+        <app-esqueleto ancho="40%" />
+      </div>
+    </app-banda-seccion>
+    <div class="sala" aria-hidden="true">
+      <div class="sala__grid">
+        <div>
+          <app-esqueleto class="player player--esqueleto" forma="bloque" alto="100%" />
+          <div class="detalle"><app-esqueleto forma="titulo" /><app-esqueleto [lineas]="3" /></div>
+        </div>
+        <div class="indice">
+          <app-esqueleto forma="titulo" />
+          @for (fila of [1, 2, 3]; track fila) {
+            <app-esqueleto forma="bloque" alto="48px" />
+          }
+        </div>
+      </div>
+    </div>
   </div>
 }

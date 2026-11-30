@@ -25,9 +25,13 @@ describe('RecuperarContrasena', () => {
 
   afterEach(() => http.verify());
 
-  it('pide el código al MID y pasa al paso del código', () => {
+  it('pide el código una sola vez, anuncia la carga y pasa al paso del código', async () => {
     component.email = 'ana@correo.com';
     component.enviarCodigo();
+    component.enviarCodigo();
+    await fixture.whenStable();
+    const raiz: HTMLElement = fixture.nativeElement;
+    expect(raiz.querySelector('button[type="submit"]')?.getAttribute('aria-busy')).toBe('true');
 
     http.expectOne(`${API_URL}/recuperar-contrasena`).flush({ mensaje: 'ok' });
     expect(component.paso()).toBe('codigo');

@@ -420,6 +420,11 @@ app-root {
   border: 0;
 }
 
+app-banda-seccion app-esqueleto {
+  --esqueleto-base: var(--verde-800);
+  --esqueleto-brillo: var(--verde-700);
+}
+
 /* =========================================================================
    DENTRO DE LA BANDA DE SECCIÓN (<app-banda-seccion>)
    Piezas que las páginas proyectan sobre el verde 900.

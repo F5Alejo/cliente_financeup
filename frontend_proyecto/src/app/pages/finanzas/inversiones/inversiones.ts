@@ -1,3 +1,4 @@
+import { finalize } from 'rxjs';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import * as XLSX from 'xlsx';
@@ -13,6 +14,7 @@ import { IconComponent } from '../../../shared/components/icon/icon';
 import { BotonComponent } from '../../../shared/components/ui/boton/boton';
 import { GraficaLineaComponent, PuntoLinea } from '../../../shared/graficas/grafica-linea';
 import { BarraPartesComponent, Parte } from '../../../shared/graficas/barra-partes';
+import { EsqueletoComponent } from '../../../shared/components/ui/esqueleto/esqueleto';
 
 type Riesgo = Inversion['riesgo'];
 type Reparto = 'inversion' | 'riesgo';
@@ -24,6 +26,7 @@ const NIVEL_RIESGO: Record<Riesgo, number> = { Bajo: 1, Medio: 2, Alto: 3 };
 @Component({
   selector: 'app-inversiones',
   imports: [
+    EsqueletoComponent,
     FinanzasMenuComponent,
     FormsModule,
     MonedaPipe,
@@ -43,6 +46,10 @@ export class InversionesComponent {
   private toastService = inject(ToastService);
 
   readonly error = this.inversionesService.error;
+  readonly cargando = this.inversionesService.cargando;
+  get cargaInicial(): boolean {
+    return this.cargando() && !this.inversionesService.inversiones().length;
+  }
 
   constructor() {
     this.inversionesService.cargar();
@@ -200,6 +207,7 @@ export class InversionesComponent {
   // Nueva inversión
   // ---------------------------------------------------------------
 
+  readonly guardandoInversion = signal(false);
   mostrarFormularioInversion = signal(false);
 
   nombreNuevaInversion = '';
@@ -210,10 +218,12 @@ export class InversionesComponent {
   readonly riesgos: Riesgo[] = ['Bajo', 'Medio', 'Alto'];
 
   toggleFormularioInversion(): void {
+    if (this.guardandoInversion()) return;
     this.mostrarFormularioInversion.update((v) => !v);
   }
 
   guardarNuevaInversion(): void {
+    if (this.guardandoInversion()) return;
     const nombre = this.nombreNuevaInversion.trim();
     const monto = this.montoNuevaInversion;
     if (!nombre || monto === null || monto <= 0) {
@@ -221,13 +231,14 @@ export class InversionesComponent {
       return;
     }
 
+    this.guardandoInversion.set(true);
     this.inversionesService.agregarInversion({
       nombre,
       monto,
       rendimiento: 0, // aún no ha generado retorno
       riesgo: this.riesgoNuevaInversion,
       duracion: this.duracionNuevaInversion.trim() || 'Sin definir',
-    }).subscribe({
+    }).pipe(finalize(() => this.guardandoInversion.set(false))).subscribe({
       next: () => {
         this.toastService.success(`Agregaste «${nombre}» a tu portafolio.`);
         this.nombreNuevaInversion = '';

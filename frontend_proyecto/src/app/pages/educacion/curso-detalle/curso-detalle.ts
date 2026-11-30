@@ -1,3 +1,6 @@
+import { finalize } from 'rxjs';
+import { BotonComponent } from '../../../shared/components/ui/boton/boton';
+import { EsqueletoComponent } from '../../../shared/components/ui/esqueleto/esqueleto';
 import { Component, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -11,7 +14,7 @@ import { IconComponent } from '../../../shared/components/icon/icon';
 @Component({
   selector: 'app-curso-detalle',
   standalone: true,
-  imports: [CommonModule, BandaSeccionComponent, IconComponent],
+  imports: [BotonComponent, EsqueletoComponent, CommonModule, BandaSeccionComponent, IconComponent],
   templateUrl: './curso-detalle.html',
   styleUrl: './curso-detalle.css',
 })
@@ -25,6 +28,7 @@ export class CursoDetalleComponent {
 
   // Signals: la pantalla cambia cuando responde el MID
   readonly curso = signal<Curso | null>(null);
+  readonly cargando = signal(false);
   readonly errorCarga = signal('');
   readonly reiniciando = signal(false);
 
@@ -39,8 +43,11 @@ export class CursoDetalleComponent {
   }
 
   cargarCurso(): void {
+    this.cargando.set(true);
     this.errorCarga.set('');
-    this.educacionService.cargarCurso(this.cursoId).subscribe({
+    this.educacionService.cargarCurso(this.cursoId).pipe(
+      finalize(() => this.cargando.set(false)),
+    ).subscribe({
       next: (curso) => this.curso.set(curso),
       error: (error) => this.errorCarga.set(mensajeDeError(error)),
     });
@@ -100,6 +107,7 @@ export class CursoDetalleComponent {
 
   /** El MID deja las clases sin ver; luego se vuelve a pedir el curso. */
   reiniciar(): void {
+    if (this.reiniciando()) return;
     this.reiniciando.set(true);
     this.educacionService.reiniciarCurso(this.cursoId).subscribe({
       next: () => {

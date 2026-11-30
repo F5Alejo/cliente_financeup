@@ -412,3 +412,11 @@ app-banda-seccion {
     padding: 10px 12px;
   }
 }
+
+.pqr-card--cargando {
+  pointer-events: none;
+  opacity: 1;
+  transform: none;
+  animation: none;
+  transition: none;
+}

@@ -35,9 +35,7 @@
           }
         </div>
 
-        <button class="acceso-boton" type="submit" [disabled]="cargando()">
-          {{ cargando() ? 'Enviando…' : 'Enviar código' }}
-        </button>
+        <app-boton class="acceso-boton" tipo="submit" [ancho]="true" [cargando]="cargando()">Enviar código</app-boton>
       </form>
     }
 
@@ -81,9 +79,7 @@
             [type]="mostrarClave ? 'text' : 'password'" [(ngModel)]="confirmarPassword">
         </div>
 
-        <button class="acceso-boton" type="submit" [disabled]="cargando()">
-          {{ cargando() ? 'Guardando…' : 'Guardar contraseña' }}
-        </button>
+        <app-boton class="acceso-boton" tipo="submit" [ancho]="true" [cargando]="cargando()">Guardar contraseña</app-boton>
       </form>
 
       <button type="button" class="acceso-enlace" (click)="volverAlCorreo()">Cambiar de correo</button>

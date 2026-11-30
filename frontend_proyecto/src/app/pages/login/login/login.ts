@@ -1,3 +1,4 @@
+import { BotonComponent } from '../../../shared/components/ui/boton/boton';
 import { Component, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -12,7 +13,7 @@ type LoginStage = 'credenciales' | 'verificacion';
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormsModule, RouterLink, BandaSeccionComponent, IconComponent],
+  imports: [BotonComponent, FormsModule, RouterLink, BandaSeccionComponent, IconComponent],
   templateUrl: './login.html',
   styleUrl: '../acceso.css',
 })
@@ -60,6 +61,7 @@ export class LoginComponent {
 
   /** Paso 1: el MID revisa correo y contraseña. Al usuario le manda el código; el admin entra directo. */
   login(): void {
+    if (this.cargando()) return;
     this.errorMessage.set('');
     this.cargando.set(true);
 
@@ -84,6 +86,7 @@ export class LoginComponent {
 
   /** Paso 2: con el código correcto el MID entrega el token y entramos. */
   verificarCodigo(): void {
+    if (this.cargando()) return;
     this.errorMessage.set('');
     this.cargando.set(true);
 

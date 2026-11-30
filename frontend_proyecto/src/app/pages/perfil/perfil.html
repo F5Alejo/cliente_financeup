@@ -57,8 +57,7 @@
           </div>
         </div>
 
-        <app-boton tipo="submit" [deshabilitado]="guardando()">
-          {{ guardando() ? 'Guardando…' : 'Guardar cambios' }}
+        <app-boton tipo="submit" [cargando]="guardando()">Guardar cambios
         </app-boton>
       </form>
 
@@ -113,8 +112,7 @@
           </div>
         }
 
-        <app-boton tipo="submit" [deshabilitado]="cambiandoPassword()">
-          {{ cambiandoPassword() ? 'Actualizando…' : pideCodigo() ? 'Confirmar con el código' : 'Actualizar contraseña' }}
+        <app-boton tipo="submit" [cargando]="cambiandoPassword()">{{ pideCodigo() ? 'Confirmar con el código' : 'Actualizar contraseña' }}
         </app-boton>
       </form>
     </div>
@@ -136,7 +134,38 @@
         <a routerLink="/nuevo-pqr" [queryParams]="{ categoria: 'Datos personales' }">Pedir una copia, corrección o borrado</a>
       </div>
     </section>
-  } @else {
-    <p role="status">Cargando tu perfil…</p>
+  } @else if (cargando()) {
+    <span class="visualmente-oculto" role="status">Cargando…</span>
+    <section class="perfil__formularios" aria-label="Datos de perfil" aria-busy="true">
+      <div class="tarjeta" aria-hidden="true">
+        <app-esqueleto forma="titulo" />
+        <app-esqueleto ancho="70%" alto="1lh" />
+        <div class="campos">
+          @for (campo of [1, 2, 3, 4, 5, 6]; track campo) {
+            <div class="campo">
+              <app-esqueleto ancho="55%" alto="1lh" />
+              <app-esqueleto forma="bloque" alto="48px" />
+            </div>
+          }
+        </div>
+        <app-esqueleto forma="bloque" ancho="11rem" alto="44px" />
+      </div>
+      <div class="tarjeta" aria-hidden="true">
+        <app-esqueleto forma="titulo" />
+        @for (campo of [1, 2, 3]; track campo) {
+          <div class="campo">
+            <app-esqueleto ancho="45%" alto="1lh" />
+            <app-esqueleto forma="bloque" alto="48px" />
+          </div>
+        }
+        <app-esqueleto [lineas]="3" />
+        <app-esqueleto forma="bloque" ancho="12rem" alto="44px" />
+      </div>
+    </section>
+    <div class="tarjeta autorizacion" aria-hidden="true">
+      <app-esqueleto forma="titulo" />
+      <app-esqueleto [lineas]="2" />
+      <app-esqueleto forma="bloque" ancho="14rem" alto="44px" />
+    </div>
   }
 </div>

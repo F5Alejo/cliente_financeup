@@ -13,3 +13,7 @@ export async function prepararFinanzas(page: Page) {
     ruta.fulfill({ json: { modulos: [] } }),
   );
 }
+
+export function demorarMid(): Promise<void> {
+  return new Promise((resolver) => setTimeout(resolver, 800));
+}

@@ -1,3 +1,4 @@
+import { FinanzasService } from '../../../services/finanzas';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -23,5 +24,18 @@ describe('Finanzas', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('muestra el esqueleto mientras se consulta la lista inicial', async () => {
+    const servicio = TestBed.inject(FinanzasService);
+    const raiz: HTMLElement = fixture.nativeElement;
+    servicio.cargando.set(true);
+    await fixture.whenStable();
+    expect(raiz.querySelector('.bloque--flujo[aria-busy="true"] app-esqueleto')).not.toBeNull();
+    expect(raiz.querySelector('.visualmente-oculto[role="status"]')?.textContent).toBe('Cargando…');
+
+    servicio.cargando.set(false);
+    await fixture.whenStable();
+    expect(raiz.querySelector('.bloque--flujo[aria-busy="true"]')).toBeNull();
   });
 });

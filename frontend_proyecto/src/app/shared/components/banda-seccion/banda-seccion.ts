@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { EsqueletoComponent } from '../ui/esqueleto/esqueleto';
 
 /**
  * Banda verde de marca que abre cada sección (educación, alianzas, soporte...).
@@ -31,6 +32,7 @@ function remuestrear(serie: readonly number[], n: number): number[] {
 @Component({
   selector: 'app-banda-seccion',
   standalone: true,
+  imports: [EsqueletoComponent],
   templateUrl: './banda-seccion.html',
   styleUrl: './banda-seccion.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,6 +46,7 @@ export class BandaSeccionComponent {
   texto = input('');
   /** id del h1, para enlazarlo con aria-labelledby si hace falta. */
   idTitulo = input('banda-titulo');
+  cargando = input(false);
 
   /**
    * Datos reales para el horizonte (por ejemplo, el saldo acumulado del usuario).

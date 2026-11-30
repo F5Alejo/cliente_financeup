@@ -1,3 +1,5 @@
+@let cargaInicial = cargando() && !pqrs().length;
+
 <app-banda-seccion
   titulo="Tus PQR,"
   acento="con su avance a la vista."
@@ -15,13 +17,17 @@
   </label>
 
   <dl class="banda-cifras">
-    <div><dt>Radicadas</dt><dd class="cifra">{{ totalPqrs() }}</dd></div>
-    <div><dt>En curso</dt><dd class="cifra">{{ enCurso() }}</dd></div>
-    <div><dt>Resueltas</dt><dd class="cifra">{{ resueltas() }}</dd></div>
+    <div><dt>Radicadas</dt><dd class="cifra">@if (cargaInicial) { <app-esqueleto ancho="2ch" alto="1lh" /> } @else { {{ totalPqrs() }} }</dd></div>
+    <div><dt>En curso</dt><dd class="cifra">@if (cargaInicial) { <app-esqueleto ancho="2ch" alto="1lh" /> } @else { {{ enCurso() }} }</dd></div>
+    <div><dt>Resueltas</dt><dd class="cifra">@if (cargaInicial) { <app-esqueleto ancho="2ch" alto="1lh" /> } @else { {{ resueltas() }} }</dd></div>
   </dl>
 
   <div banda-lado class="tarjeta-banda resumen">
-    @if (totalPqrs()) {
+    @if (cargaInicial) {
+      <app-esqueleto [lineas]="2" alto="1lh" />
+      <app-esqueleto alto="var(--esp-2)" />
+      <app-esqueleto ancho="80%" />
+    } @else if (totalPqrs()) {
       <p class="tarjeta-banda__etiqueta">Casos resueltos</p>
       <p class="tarjeta-banda__cifra cifra">{{ pctResueltas() }} %</p>
       <app-medidor [valor]="resueltas()" [maximo]="totalPqrs()" sobre="oscuro" etiqueta="Casos resueltos del total" />
@@ -70,59 +76,80 @@
       No pudimos cargar tus PQR: {{ error() }}
       <button type="button" class="search-button" (click)="cargar()">Intentar de nuevo</button>
     </div>
-  } @else if (cargando()) {
-    <p class="pqr-sin-sesion" aria-live="polite">Cargando tus PQR…</p>
   }
 
+  @if (cargaInicial) { <span class="visualmente-oculto" role="status">Cargando…</span> }
+
   <!-- Listado -->
-  <div class="pqr-grid">
-
-    @for (pqr of filtradas(); track pqr.id; let i = $index) {
-      <div class="pqr-card" [style.animation-delay]="i * 70 + 'ms'">
-        <div class="pqr-card__head">
-          <span class="pqr-badge" [ngClass]="claseEstado(pqr.estado)">{{ pqr.estado }}</span>
-          <span class="pqr-prioridad" [ngClass]="clasePrioridad(pqr.prioridad)">
-            Prioridad {{ pqr.prioridad }}
-          </span>
+  <div class="pqr-grid" [attr.aria-busy]="cargaInicial ? 'true' : null">
+    @if (cargaInicial) {
+      @for (tarjeta of [1, 2]; track tarjeta) {
+        <div class="pqr-card pqr-card--cargando" aria-hidden="true">
+          <div class="pqr-card__head">
+            <app-esqueleto forma="bloque" alto="26px" ancho="6rem" />
+            <app-esqueleto forma="bloque" alto="26px" ancho="7rem" />
+          </div>
+          <app-esqueleto class="pqr-card__categoria" ancho="50%" alto="1lh" />
+          <app-esqueleto class="pqr-card__title" ancho="80%" alto="1lh" />
+          <app-esqueleto class="pqr-card__desc" [lineas]="2" />
+          <div class="pqr-card__data">
+            @for (dato of [1, 2, 3, 4]; track dato) {
+              <div><app-esqueleto [lineas]="2" /></div>
+            }
+          </div>
+          <div class="pqr-progress"><app-esqueleto [lineas]="2" /></div>
+          <div class="pqr-card__footer"><app-esqueleto forma="bloque" alto="44px" ancho="9rem" /></div>
         </div>
+      }
+    } @else {
+      @for (pqr of filtradas(); track pqr.id; let i = $index) {
+        <div class="pqr-card" [style.animation-delay]="i * 70 + 'ms'">
+          <div class="pqr-card__head">
+            <span class="pqr-badge" [ngClass]="claseEstado(pqr.estado)">{{ pqr.estado }}</span>
+            <span class="pqr-prioridad" [ngClass]="clasePrioridad(pqr.prioridad)">
+              Prioridad {{ pqr.prioridad }}
+            </span>
+          </div>
 
-        <p class="pqr-card__categoria">{{ pqr.tipo }}@if (pqr.categoria) { · {{ pqr.categoria }}}</p>
-        <h2 class="pqr-card__title">{{ pqr.titulo }}</h2>
-        <p class="pqr-card__desc">{{ pqr.descripcion }}</p>
+          <p class="pqr-card__categoria">{{ pqr.tipo }}@if (pqr.categoria) { · {{ pqr.categoria }}}</p>
+          <h2 class="pqr-card__title">{{ pqr.titulo }}</h2>
+          <p class="pqr-card__desc">{{ pqr.descripcion }}</p>
 
-        <dl class="pqr-card__data">
-          <div>
-            <dt>Radicado</dt>
-            <dd>{{ pqr.radicado }}</dd>
-          </div>
-          <div>
-            <dt>Creada</dt>
-            <dd>{{ pqr.fechaCreacion }}</dd>
-          </div>
-          <div>
-            <dt>Responsable</dt>
-            <dd>{{ pqr.asesor }}</dd>
-          </div>
-          <div>
-            <dt>Actualización</dt>
-            <dd>{{ pqr.ultimaActualizacion }}</dd>
-          </div>
-        </dl>
+          <dl class="pqr-card__data">
+            <div>
+              <dt>Radicado</dt>
+              <dd>{{ pqr.radicado }}</dd>
+            </div>
+            <div>
+              <dt>Creada</dt>
+              <dd>{{ pqr.fechaCreacion }}</dd>
+            </div>
+            <div>
+              <dt>Responsable</dt>
+              <dd>{{ pqr.asesor }}</dd>
+            </div>
+            <div>
+              <dt>Actualización</dt>
+              <dd>{{ pqr.ultimaActualizacion }}</dd>
+            </div>
+          </dl>
 
-        <div class="pqr-progress">
-          <div class="pqr-progress__head">
-            <span>Avance del caso</span>
-            <span class="pqr-progress__value">{{ pqr.progreso }}%</span>
+          <div class="pqr-progress">
+            <div class="pqr-progress__head">
+              <span>Avance del caso</span>
+              <span class="pqr-progress__value">{{ pqr.progreso }}%</span>
+            </div>
+            <app-medidor [valor]="pqr.progreso" [maximo]="100" [plano]="true" [etiqueta]="'Avance del caso ' + pqr.radicado" />
           </div>
-          <app-medidor [valor]="pqr.progreso" [maximo]="100" [plano]="true" [etiqueta]="'Avance del caso ' + pqr.radicado" />
+
+          <div class="pqr-card__footer">
+            <button type="button" class="view-button" (click)="verPqr(pqr)">
+              {{ botonVerMas }}
+            </button>
+          </div>
         </div>
+      }
 
-        <div class="pqr-card__footer">
-          <button type="button" class="view-button" (click)="verPqr(pqr)">
-            {{ botonVerMas }}
-          </button>
-        </div>
-      </div>
     }
 
     <!-- Tarjeta para crear una nueva PQR (siempre visible) -->

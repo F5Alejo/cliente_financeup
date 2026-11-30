@@ -16,10 +16,9 @@
   font-weight: var(--peso-semi);
   line-height: 1;
   text-align: center;
-  white-space: nowrap;
 
   border: 1px solid transparent;
-  border-radius: var(--radio-md);
+  border-radius: var(--boton-radio, var(--radio-md));
   cursor: pointer;
 
   transition:
@@ -38,17 +37,22 @@
   opacity: 0.55;
 }
 
+.boton:focus-visible {
+  outline: 2px solid var(--brand-strong);
+  outline-offset: 2px;
+}
+
 /* ---------- Tamaños ----------
    La altura mínima de 44px es el objetivo táctil recomendado.
    Antes los controles medían 31px y fallaban en móvil. */
 .boton-sm {
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 var(--esp-3);
   font-size: var(--texto-sm);
 }
 
 .boton-md {
-  min-height: 44px;
+  min-height: var(--boton-alto, 44px);
   padding: 0 var(--esp-5);
   font-size: var(--texto-base);
 }
@@ -115,17 +119,23 @@
 
 /* ---------- Estado de carga ---------- */
 .boton-indicador {
+  visibility: hidden;
   width: 15px;
   height: 15px;
   border: 2px solid currentColor;
   border-top-color: transparent;
   border-radius: var(--radio-full);
-  animation: boton-girar 700ms linear infinite;
   flex-shrink: 0;
 }
 
-.boton-cargando .boton-contenido {
-  opacity: 0.75;
+.boton-indicador--activo {
+  visibility: visible;
+  animation: boton-girar 700ms linear infinite;
+}
+
+.boton.boton-cargando {
+  cursor: progress;
+  opacity: 1;
 }
 
 @keyframes boton-girar {
@@ -135,7 +145,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .boton-indicador {
-    animation-duration: 1600ms;
+  .boton,
+  .boton-indicador--activo {
+    animation: none;
+    transition: none;
+  }
+
+  .boton:active:not(:disabled) {
+    transform: none;
   }
 }
