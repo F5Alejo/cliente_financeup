@@ -104,6 +104,11 @@
   color: var(--lime);
 }
 
+/* Acento proyectado (por ejemplo, un app-texto-rota): sin contenido no ocupa nada. */
+.banda__acento--libre:empty {
+  display: none;
+}
+
 .banda__texto {
   margin: 1.25rem 0 0;
   max-width: 38rem;

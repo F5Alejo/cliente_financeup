@@ -430,3 +430,12 @@ app-banda-seccion {
     padding: 24px 16px 60px;
   }
 }
+
+/* Ejemplo que se escribe solo bajo el buscador: una línea fija, así no mueve la banda. */
+.banda-buscador-ejemplo {
+  margin: var(--esp-2) 0 0;
+  min-height: 1lh;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  opacity: 0.85;
+}

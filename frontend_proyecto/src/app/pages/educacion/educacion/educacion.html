@@ -1,11 +1,16 @@
 @let cargaInicial = cargando() && !escuelas().length;
 
 <app-banda-seccion
-  titulo="Aprende a manejar tu"
-  acento="dinero."
+  titulo="Aprende a"
   texto="Cursos cortos agrupados por escuela, que avanzas a tu ritmo y terminas con certificado."
   [serie]="horizonteAvance()"
 >
+  <app-texto-rota
+    banda-acento
+    [palabras]="['ahorrar.', 'invertir.', 'presupuestar.']"
+    leer="ahorrar, invertir y presupuestar."
+    [intervalo]="2200"
+  />
   <label class="banda-buscador-etiqueta" for="buscar-cursos">Buscar cursos</label>
   <div class="banda-buscador">
     <app-icon nombre="search" [tamano]="20" />

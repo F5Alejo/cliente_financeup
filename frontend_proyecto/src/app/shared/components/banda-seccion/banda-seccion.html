@@ -20,6 +20,8 @@
         }
         @if (acento()) {
           <span class="banda__acento"><app-corte-vertical [texto]="acento()" [desde]="palabrasTitulo()" /></span>
+        } @else {
+          <span class="banda__acento banda__acento--libre"><ng-content select="[banda-acento]" /></span>
         }
       </h1>
       @if (texto()) {
