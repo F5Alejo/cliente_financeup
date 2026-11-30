@@ -14,6 +14,8 @@ import { BarraPartesComponent } from '../../../shared/graficas/barra-partes';
 import { MedidorComponent } from '../../../shared/graficas/medidor';
 import { GraficaLineaComponent, PuntoLinea } from '../../../shared/graficas/grafica-linea';
 import { HorizonteComponent } from '../../../shared/graficas/horizonte';
+import { EstadoVacioComponent } from '../../../shared/components/estado-vacio/estado-vacio';
+import { BotonComponent } from '../../../shared/components/ui/boton/boton';
 
 /**
  * Panel de Finanzas: un RESUMEN que redirige a cada módulo real (Libro Mayor,
@@ -56,6 +58,8 @@ interface Comparacion {
     MedidorComponent,
     GraficaLineaComponent,
     HorizonteComponent,
+    EstadoVacioComponent,
+    BotonComponent,
   ],
   templateUrl: './finanzas.html',
   styleUrls: ['./finanzas.css'],
@@ -72,6 +76,20 @@ export class FinanzasComponent implements OnInit {
 
   ngOnInit(): void {
     this.usuario = this.authService.obtenerNombre();
+    this.finanzasService.cargar();
+    this.metasService.cargar();
+    this.inversionesService.cargar();
+  }
+
+  /** Mensaje si alguna de las tres partes no se pudo cargar. */
+  get error(): string {
+    return this.finanzasService.error() || this.metasService.error() || this.inversionesService.error();
+  }
+
+  recargar(): void {
+    this.finanzasService.cargar();
+    this.metasService.cargar();
+    this.inversionesService.cargar();
   }
 
   /** Primer nombre, para el saludo. */
@@ -179,18 +197,18 @@ export class FinanzasComponent implements OnInit {
 
   /** Las metas en curso más cercanas a cumplirse. */
   get metas() {
-    return [...this.metasService.metas]
+    return [...this.metasService.metas()]
       .filter((m) => !m.cumplida)
       .sort((a, b) => b.porcentaje - a.porcentaje)
       .slice(0, 4);
   }
 
   get metasCumplidas(): number {
-    return this.metasService.metas.filter((m) => m.cumplida).length;
+    return this.metasService.metas().filter((m) => m.cumplida).length;
   }
 
   get movimientos(): Movimiento[] {
-    return [...this.finanzasService.movimientos].sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 5);
+    return [...this.finanzasService.movimientos()].sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 5);
   }
 
   iconoDe(mov: Movimiento): NombreIcono {
@@ -204,21 +222,26 @@ export class FinanzasComponent implements OnInit {
   }
 
   get totalInvertido(): number {
-    return this.inversionesService.inversiones.reduce((s, i) => s + i.monto, 0);
+    return this.inversionesService.inversiones().reduce((s, i) => s + i.monto, 0);
+  }
+
+  /** Lo invertido más lo que ha rendido. */
+  get valorPortafolio(): number {
+    return this.inversionesService.valorActual();
   }
 
   get rendimientoTotal(): number {
-    return this.inversionesService.inversiones.reduce((s, i) => s + i.rendimiento, 0);
+    return this.inversionesService.inversiones().reduce((s, i) => s + i.rendimiento, 0);
   }
 
-  /** Valor del portafolio en los últimos seis meses (datos de ejemplo del módulo de inversiones). */
+  /** Valor del portafolio en los últimos seis meses, según el historial guardado. */
   get crecimiento(): PuntoLinea[] {
     return this.inversionesService.historial(6);
   }
 
   get crecimientoPct(): number {
     const p = this.crecimiento;
-    return p.length > 1 ? Math.round(((p[p.length - 1].valor - p[0].valor) / p[0].valor) * 1000) / 10 : 0;
+    return p.length > 1 && p[0].valor > 0 ? Math.round(((p[p.length - 1].valor - p[0].valor) / p[0].valor) * 1000) / 10 : 0;
   }
 
   // ---------------------------------------------------------------
@@ -239,10 +262,10 @@ export class FinanzasComponent implements OnInit {
     if (!termino) return [];
 
     const secciones = this.secciones.filter((s) => s.nombre.toLowerCase().includes(termino));
-    const metas: ResultadoBusqueda[] = this.metasService.metas
+    const metas: ResultadoBusqueda[] = this.metasService.metas()
       .filter((m) => m.nombre.toLowerCase().includes(termino))
       .map((m) => ({ icono: 'target', nombre: m.nombre, ruta: '/metas', tipo: 'Meta' }));
-    const inversiones: ResultadoBusqueda[] = this.inversionesService.inversiones
+    const inversiones: ResultadoBusqueda[] = this.inversionesService.inversiones()
       .filter((i) => i.nombre.toLowerCase().includes(termino))
       .map((i) => ({ icono: 'trending-up', nombre: i.nombre, ruta: '/inversiones', tipo: 'Inversión' }));
     const movimientos: ResultadoBusqueda[] = this.movimientosQueCoinciden(termino)
@@ -254,7 +277,7 @@ export class FinanzasComponent implements OnInit {
   /** Conceptos únicos que coinciden (el mismo concepto se repite cada mes). */
   private movimientosQueCoinciden(termino: string): Movimiento[] {
     const vistos = new Set<string>();
-    return this.finanzasService.movimientos.filter((m) => {
+    return this.finanzasService.movimientos().filter((m) => {
       const coincide = m.concepto.toLowerCase().includes(termino) || m.categoria.toLowerCase().includes(termino);
       if (!coincide || vistos.has(m.concepto)) return false;
       vistos.add(m.concepto);
@@ -271,8 +294,8 @@ export class FinanzasComponent implements OnInit {
    * movimientos y metas juntos, la escuela de Inversión; si no, Finanzas Personales.
    */
   get escuelaRecomendada(): string {
-    const actividadInversion = this.inversionesService.inversiones.length;
-    const actividadPersonal = this.finanzasService.movimientos.length + this.metasService.metas.length;
+    const actividadInversion = this.inversionesService.inversiones().length;
+    const actividadPersonal = this.finanzasService.movimientos().length + this.metasService.metas().length;
     return actividadInversion > actividadPersonal ? 'inversion' : 'finanzas-personales';
   }
 }

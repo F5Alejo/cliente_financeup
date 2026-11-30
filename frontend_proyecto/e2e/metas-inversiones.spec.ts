@@ -1,0 +1,201 @@
+import { expect, test, type Page } from '@playwright/test';
+import type { Inversion, NuevaInversion } from '../src/app/services/inversiones';
+import type { Meta, NuevaMeta } from '../src/app/services/metas';
+import { prepararFinanzas, USUARIO_PRUEBA } from './finanzas-fixtures';
+
+const META: Meta = {
+  id: 1,
+  nombre: 'Fondo de emergencia',
+  icono: 'target',
+  actual: 200_000,
+  objetivo: 1_000_000,
+  porcentaje: 20,
+  cumplida: false,
+  fechaLimite: '',
+};
+const INVERSION: Inversion = {
+  id: 1,
+  nombre: 'CDT de prueba',
+  monto: 1_000_000,
+  rendimiento: 50_000,
+  riesgo: 'Bajo',
+  duracion: '6 meses',
+};
+
+const RUTA_METAS = `/v1/metas/usuario/${USUARIO_PRUEBA.id}`;
+const RUTA_ABONO = `/v1/metas/${META.id}/abono`;
+const RUTA_INVERSIONES = `/v1/inversiones/usuario/${USUARIO_PRUEBA.id}`;
+
+function calcularAvance(meta: NuevaMeta & { id: number }): Meta {
+  return {
+    ...meta,
+    porcentaje: Math.min(100, Math.round((meta.actual / meta.objetivo) * 100)),
+    cumplida: meta.actual >= meta.objetivo,
+  };
+}
+
+async function simularMetas(page: Page) {
+  const metas = [{ ...META }];
+  await page.route(/\/v1\/metas(?:\/.*)?$/, (ruta) => {
+    const peticion = ruta.request();
+    const camino = new URL(peticion.url()).pathname;
+
+    if (peticion.method() === 'GET' && camino === RUTA_METAS) {
+      return ruta.fulfill({
+        json: {
+          metas,
+          total_ahorrado: metas.reduce((total, meta) => total + meta.actual, 0),
+          total_objetivo: metas.reduce((total, meta) => total + meta.objetivo, 0),
+          cumplidas: metas.filter((meta) => meta.cumplida).length,
+        },
+      });
+    }
+    if (peticion.method() === 'POST' && camino === '/v1/metas') {
+      const datos: NuevaMeta = peticion.postDataJSON();
+      const nueva = calcularAvance({ ...datos, id: metas.length + 1 });
+      metas.push(nueva);
+      return ruta.fulfill({ status: 201, json: nueva });
+    }
+    if (peticion.method() === 'PUT' && camino === RUTA_ABONO) {
+      const { valor } = peticion.postDataJSON() as { valor: number };
+      const [meta] = metas;
+      const actual = meta.actual + valor;
+      metas[0] = calcularAvance({ ...meta, actual });
+      const { id, objetivo } = meta;
+      return ruta.fulfill({ json: { id, actual, objetivo } });
+    }
+    return ruta.fulfill({ status: 404, json: { error: 'Ruta no encontrada' } });
+  });
+}
+
+async function abrirInversiones(page: Page) {
+  const inversiones = [{ ...INVERSION }];
+  await page.route(/\/v1\/inversiones(?:\/.*)?$/, (ruta) => {
+    const peticion = ruta.request();
+    const camino = new URL(peticion.url()).pathname;
+
+    if (peticion.method() === 'GET' && camino === RUTA_INVERSIONES) {
+      const monto = inversiones.reduce((total, inversion) => total + inversion.monto, 0);
+      const rendimiento = inversiones.reduce((total, inversion) => total + inversion.rendimiento, 0);
+      return ruta.fulfill({
+        json: {
+          inversiones,
+          grafica: [],
+          balance: monto + rendimiento,
+          rendimiento_total: rendimiento,
+          rendimiento_porcentaje: (rendimiento / monto) * 100,
+        },
+      });
+    }
+    if (peticion.method() === 'POST' && camino === '/v1/inversiones') {
+      const datos: NuevaInversion = peticion.postDataJSON();
+      const nueva = { ...datos, id: inversiones.length + 1 };
+      inversiones.push(nueva);
+      return ruta.fulfill({ status: 201, json: nueva });
+    }
+    return ruta.fulfill({ status: 404, json: { error: 'Ruta no encontrada' } });
+  });
+
+  await page.goto('/#/inversiones');
+  await expect(page.getByRole('rowheader', { name: INVERSION.nombre })).toBeVisible();
+}
+
+test.beforeEach(async ({ page }) => {
+  await prepararFinanzas(page);
+});
+
+test.describe('Metas', () => {
+  test.beforeEach(async ({ page }) => {
+    await simularMetas(page);
+    await page.goto('/#/metas');
+    await expect(page.getByRole('heading', { name: META.nombre })).toBeVisible();
+  });
+
+  test('muestra la meta y el avance guardados en el MID', async ({ page }) => {
+    const meta = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: META.nombre }) });
+    await expect(meta).toContainText('20 %');
+    await expect(meta).toContainText('$ 200.000');
+    await expect(meta).toContainText('$ 1.000.000');
+  });
+
+  test('crear una meta envía el nombre y el objetivo y la agrega a la lista', async ({ page }) => {
+    const nombre = 'Fondo para estudios';
+    const objetivo = 2_500_000;
+    await page.getByRole('button', { name: 'Nueva meta' }).click();
+    const formulario = page.getByRole('form', { name: 'Nueva meta' });
+    await formulario.getByLabel('¿Para qué ahorras?').fill(nombre);
+    await formulario.getByLabel('¿Cuánto necesitas?').fill(String(objetivo));
+
+    const [creacion] = await Promise.all([
+      page.waitForRequest((peticion) =>
+        peticion.method() === 'POST' && new URL(peticion.url()).pathname === '/v1/metas',
+      ),
+      formulario.getByRole('button', { name: 'Guardar meta' }).click(),
+    ]);
+
+    expect(creacion.postDataJSON()).toMatchObject({ nombre, objetivo });
+    await expect(page.getByRole('heading', { name: nombre })).toBeVisible();
+  });
+
+  test('abonar a una meta envía el valor y muestra el toast', async ({ page }) => {
+    const valor = 50_000;
+    const meta = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: META.nombre }) });
+    await meta.getByRole('button', { name: 'Abonar', exact: true }).click();
+    const abono = meta.getByRole('group', { name: `Abonar a ${META.nombre}` });
+    await abono.getByLabel('Otro monto').fill(String(valor));
+
+    const [peticion] = await Promise.all([
+      page.waitForRequest((peticion) =>
+        peticion.method() === 'PUT' && new URL(peticion.url()).pathname === RUTA_ABONO,
+      ),
+      abono.getByRole('button', { name: 'Abonar', exact: true }).click(),
+    ]);
+
+    expect(peticion.postDataJSON()).toEqual({ valor });
+    await expect(page.getByText(`Abonaste $ 50.000 a «${META.nombre}».`, { exact: true })).toBeVisible();
+    await expect(meta).toContainText('$ 250.000');
+  });
+});
+
+test.describe('Inversiones', () => {
+  test('con la gráfica vacía muestra el aviso de que no hay historial', async ({ page }) => {
+    await abrirInversiones(page);
+    await expect(page.getByText('Aún no hay historial guardado de tus inversiones para graficar.')).toBeVisible();
+  });
+
+  test('crear una inversión envía el POST y la agrega a la tabla', async ({ page }) => {
+    await abrirInversiones(page);
+    const nueva: NuevaInversion = {
+      nombre: 'Fondo indexado', monto: 350_000, rendimiento: 0, riesgo: 'Medio', duracion: '1 año',
+    };
+    await page.getByRole('button', { name: 'Nueva inversión' }).click();
+    const formulario = page.getByRole('form', { name: 'Nueva inversión' });
+    await formulario.getByLabel('Nombre').fill(nueva.nombre);
+    await formulario.getByLabel('Monto').fill(String(nueva.monto));
+    const riesgo = formulario.getByRole('group', { name: 'Riesgo' });
+    await riesgo.getByText(nueva.riesgo, { exact: true }).click();
+    await expect(riesgo.getByRole('radio', { name: nueva.riesgo })).toBeChecked();
+    await formulario.getByLabel('Duración').fill(nueva.duracion);
+
+    const [creacion] = await Promise.all([
+      page.waitForRequest((peticion) =>
+        peticion.method() === 'POST' && new URL(peticion.url()).pathname === '/v1/inversiones',
+      ),
+      formulario.getByRole('button', { name: 'Guardar inversión' }).click(),
+    ]);
+
+    expect(creacion.postDataJSON()).toEqual(nueva);
+    await expect(page.getByRole('table').getByRole('rowheader', { name: nueva.nombre })).toBeVisible();
+  });
+
+  test('un GET con 502 muestra el aviso de error', async ({ page }) => {
+    const mensaje = 'El servicio no respondio';
+    await page.route(`**${RUTA_INVERSIONES}`, (ruta) =>
+      ruta.fulfill({ status: 502, json: { error: mensaje } }),
+    );
+
+    await page.goto('/#/inversiones');
+    await expect(page.getByText('No pudimos cargar tus inversiones.', { exact: true })).toBeVisible();
+    await expect(page.getByText(mensaje, { exact: true })).toBeVisible();
+  });
+});

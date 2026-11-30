@@ -6,6 +6,8 @@ import { CursoBannerComponent } from '../../../shared/components/curso-banner/cu
 import { FinanzasService, Movimiento } from '../../../services/finanzas';
 import { DatosMovimiento, FormularioMovimientoComponent } from './formulario-movimiento/formulario-movimiento';
 import { ToastService } from '../../../shared/services/toast';
+import { mensajeDeError } from '../../../services/api';
+import { EstadoVacioComponent } from '../../../shared/components/estado-vacio/estado-vacio';
 import { MonedaPipe } from '../../../pipes/moneda.pipe';
 import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
 import { IconComponent, NombreIcono } from '../../../shared/components/icon/icon';
@@ -59,6 +61,7 @@ type ColumnaOrden = 'fecha' | 'concepto' | 'categoria' | 'tipo' | 'valor';
     BarraPartesComponent,
     MedidorComponent,
     ModalComponent,
+    EstadoVacioComponent,
   ],
   templateUrl: './libro-mayor.html',
   styleUrls: ['../finanzas-pagina.css', './libro-mayor.css'],
@@ -84,10 +87,20 @@ export class LibroMayorComponent {
     'Ahorro', 'Otros',
   ];
 
-  /** Los movimientos reales viven en el service compartido con Finanzas;
+  readonly error = this.finanzasService.error;
+
+  constructor() {
+    this.finanzasService.cargar();
+  }
+
+  recargar(): void {
+    this.finanzasService.cargar();
+  }
+
+  /** Los movimientos viven en el service compartido con Finanzas (los trae del MID);
    *  este getter es solo una "ventana" de lectura hacia ellos. */
   get movimientos(): Movimiento[] {
-    return this.finanzasService.movimientos;
+    return this.finanzasService.movimientos();
   }
 
   /** ----- Filtros y búsqueda -----
@@ -327,17 +340,23 @@ export class LibroMayorComponent {
     this.mostrarFormulario.set(false);
   }
 
-  /** Recibe los datos ya validados y los guarda en el service compartido. */
+  /** Recibe los datos ya validados y los guarda en el backend (por el service compartido). */
   guardarMovimiento(datos: DatosMovimiento): void {
     const enEdicion = this.movimientoEnEdicion();
-    if (enEdicion) {
-      this.finanzasService.editarMovimiento(enEdicion.id, datos);
-      this.emitirMensaje('exito', 'Movimiento actualizado.');
-    } else {
-      this.finanzasService.agregarMovimiento(datos);
-      this.emitirMensaje('exito', datos.tipo === 'gasto' ? 'Gasto registrado.' : 'Ingreso registrado.');
-    }
-    this.mostrarFormulario.set(false);
+    const peticion = enEdicion
+      ? this.finanzasService.editarMovimiento(enEdicion.id, datos)
+      : this.finanzasService.agregarMovimiento(datos);
+    const mensaje = enEdicion
+      ? 'Movimiento actualizado.'
+      : datos.tipo === 'gasto' ? 'Gasto registrado.' : 'Ingreso registrado.';
+
+    peticion.subscribe({
+      next: () => {
+        this.emitirMensaje('exito', mensaje);
+        this.mostrarFormulario.set(false);
+      },
+      error: (error) => this.emitirMensaje('error', mensajeDeError(error)),
+    });
   }
 
   /** ----- Eliminar con confirmación -----
@@ -363,10 +382,17 @@ export class LibroMayorComponent {
   confirmarEliminar(): void {
     const id = this.idAEliminar();
     if (id === null) return;
-    this.finanzasService.eliminarMovimiento(id);
-    this.idAEliminar.set(null);
-    this.emitirMensaje('exito', 'Movimiento eliminado.');
-    this.enfocarDespues('#mov-titulo');
+    this.finanzasService.eliminarMovimiento(id).subscribe({
+      next: () => {
+        this.idAEliminar.set(null);
+        this.emitirMensaje('exito', 'Movimiento eliminado.');
+        this.enfocarDespues('#mov-titulo');
+      },
+      error: (error) => {
+        this.idAEliminar.set(null);
+        this.emitirMensaje('error', mensajeDeError(error));
+      },
+    });
   }
 
   /** ----- Mensajes de éxito / error (toast) -----
@@ -625,12 +651,21 @@ export class LibroMayorComponent {
     lector.readAsArrayBuffer(archivo);
   }
 
-  /** Agrega al service compartido solo los registros que pasaron la validación. */
+  /** Manda al MID solo los registros que pasaron la validación (el MID los revisa otra vez). */
   confirmarImportacion(): void {
     const resultado = this.resultadoImportacion();
     if (!resultado || resultado.validos.length === 0) return;
-    this.finanzasService.agregarMovimientos(resultado.validos);
-    this.emitirMensaje('exito', `${resultado.validos.length} movimiento(s) importado(s) correctamente.`);
-    this.cerrarImportador();
+    this.finanzasService.agregarMovimientos(resultado.validos).subscribe({
+      next: (respuesta) => {
+        const rechazados = respuesta.errores?.length ?? 0;
+        this.emitirMensaje(
+          'exito',
+          `${respuesta.guardados} movimiento(s) importado(s) correctamente.` +
+            (rechazados ? ` ${rechazados} fila(s) no pasaron la revisión del servidor.` : ''),
+        );
+        this.cerrarImportador();
+      },
+      error: (error) => this.emitirMensaje('error', mensajeDeError(error)),
+    });
   }
 }

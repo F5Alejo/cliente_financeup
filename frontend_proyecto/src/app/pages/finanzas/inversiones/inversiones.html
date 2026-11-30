@@ -11,7 +11,7 @@
       <dt>{{ rendimientoTotal >= 0 ? 'Has ganado' : 'Has perdido' }}</dt>
       <dd class="cifra">{{ rendimientoTotal >= 0 ? '+' : '−' }}{{ abs(rendimientoTotal) | moneda }}</dd>
     </div>
-    <div><dt>Esta semana</dt><dd class="cifra">+{{ balanceSemana | moneda }}</dd></div>
+    <div><dt>Inversiones</dt><dd class="cifra">{{ cantidad }}</dd></div>
   </dl>
 
   <div banda-lado class="tarjeta-banda">
@@ -21,13 +21,6 @@
       <app-icon [nombre]="rendimientoPct >= 0 ? 'arrow-up-right' : 'arrow-down-right'" [tamano]="16" />
       {{ rendimientoPct >= 0 ? rendimientoPct : -rendimientoPct }} % {{ rendimientoPct >= 0 ? 'por encima' : 'por debajo' }} de lo que pusiste
     </p>
-    <div class="valor__retiro">
-      <div class="valor__retiro-fila">
-        <span>Próximo retiro: <strong>{{ proximoRetiro }}</strong></span>
-        <span class="cifra">{{ progresoRetiro }} %</span>
-      </div>
-      <app-medidor [valor]="progresoRetiro" [maximo]="100" sobre="oscuro" etiqueta="Tiempo cumplido hasta el próximo retiro" />
-    </div>
     <div class="tarjeta-banda__acciones">
       <button type="button" class="boton-lima" (click)="toggleFormularioInversion()" [attr.aria-expanded]="mostrarFormularioInversion()">
         <app-icon [nombre]="mostrarFormularioInversion() ? 'x' : 'plus'" [tamano]="18" />
@@ -41,6 +34,12 @@
 </app-banda-seccion>
 
 <main class="panel">
+  @if (error()) {
+    <app-estado-vacio titulo="No pudimos cargar tus inversiones." [texto]="error()" icono="trending-up">
+      <app-boton variante="secundario" (accion)="recargar()">Intentar de nuevo</app-boton>
+    </app-estado-vacio>
+  }
+
   @if (mostrarFormularioInversion()) {
     <form class="bloque nueva" (ngSubmit)="guardarNuevaInversion()" aria-labelledby="nueva-inv-titulo">
       <h2 id="nueva-inv-titulo">Nueva inversión</h2>
@@ -103,11 +102,15 @@
         }
       </div>
     </div>
+    @if (crecimiento.length === 0) {
+      <p class="bloque__lectura">Aún no hay historial guardado de tus inversiones para graficar.</p>
+    } @else {
     <p class="bloque__lectura">
       En {{ periodo() === 12 ? 'el último año' : 'los últimos ' + etiquetaPeriodo }} tu portafolio
       {{ crecimientoPct >= 0 ? 'subió' : 'bajó' }} <strong class="cifra">{{ crecimientoPct >= 0 ? crecimientoPct : -crecimientoPct }} %</strong>.
     </p>
     <app-grafica-linea [puntos]="crecimiento" [titulo]="'Valor del portafolio en ' + etiquetaPeriodo" [alto]="240" />
+    }
   </section>
 
   <!-- Reparto -->

@@ -4,6 +4,8 @@ import * as XLSX from 'xlsx';
 import { FinanzasMenuComponent } from '../finanzas-menu/finanzas-menu';
 import { InversionesService, Inversion } from '../../../services/inversiones';
 import { ToastService } from '../../../shared/services/toast';
+import { mensajeDeError } from '../../../services/api';
+import { EstadoVacioComponent } from '../../../shared/components/estado-vacio/estado-vacio';
 import { MonedaPipe } from '../../../pipes/moneda.pipe';
 import { CursoBannerComponent } from '../../../shared/components/curso-banner/curso-banner';
 import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
@@ -11,7 +13,6 @@ import { IconComponent } from '../../../shared/components/icon/icon';
 import { BotonComponent } from '../../../shared/components/ui/boton/boton';
 import { GraficaLineaComponent, PuntoLinea } from '../../../shared/graficas/grafica-linea';
 import { BarraPartesComponent, Parte } from '../../../shared/graficas/barra-partes';
-import { MedidorComponent } from '../../../shared/graficas/medidor';
 
 type Riesgo = Inversion['riesgo'];
 type Reparto = 'inversion' | 'riesgo';
@@ -32,7 +33,7 @@ const NIVEL_RIESGO: Record<Riesgo, number> = { Bajo: 1, Medio: 2, Alto: 3 };
     BotonComponent,
     GraficaLineaComponent,
     BarraPartesComponent,
-    MedidorComponent,
+    EstadoVacioComponent,
   ],
   templateUrl: './inversiones.html',
   styleUrls: ['../finanzas-pagina.css', './inversiones.css'],
@@ -41,43 +42,45 @@ export class InversionesComponent {
   private inversionesService = inject(InversionesService);
   private toastService = inject(ToastService);
 
+  readonly error = this.inversionesService.error;
+
+  constructor() {
+    this.inversionesService.cargar();
+  }
+
+  recargar(): void {
+    this.inversionesService.cargar();
+  }
+
   // ---------------------------------------------------------------
   // Resumen
   // ---------------------------------------------------------------
 
   get totalInvertido(): number {
-    return this.inversionesService.inversiones.reduce((s, i) => s + i.monto, 0);
+    return this.inversionesService.inversiones().reduce((s, i) => s + i.monto, 0);
   }
 
   get rendimientoTotal(): number {
-    return this.inversionesService.inversiones.reduce((s, i) => s + i.rendimiento, 0);
+    return this.inversionesService.inversiones().reduce((s, i) => s + i.rendimiento, 0);
   }
 
   get valorActual(): number {
-    return this.inversionesService.valorActual;
+    return this.inversionesService.valorActual();
   }
 
   get rendimientoPct(): number {
     return this.totalInvertido > 0 ? Math.round((this.rendimientoTotal / this.totalInvertido) * 1000) / 10 : 0;
   }
 
-  get balanceSemana(): number {
-    return this.inversionesService.balanceSemana;
-  }
-
-  get proximoRetiro(): string {
-    return this.inversionesService.proximoRetiro;
-  }
-
-  get progresoRetiro(): number {
-    return this.inversionesService.progresoRetiro;
+  get cantidad(): number {
+    return this.inversionesService.inversiones().length;
   }
 
   /** Aviso si la mitad o más de lo invertido está en riesgo alto. */
   get pctRiesgoAlto(): number {
     const total = this.totalInvertido;
     if (total === 0) return 0;
-    const alto = this.inversionesService.inversiones.filter((i) => i.riesgo === 'Alto').reduce((s, i) => s + i.monto, 0);
+    const alto = this.inversionesService.inversiones().filter((i) => i.riesgo === 'Alto').reduce((s, i) => s + i.monto, 0);
     return Math.round((alto / total) * 100);
   }
 
@@ -117,7 +120,7 @@ export class InversionesComponent {
   reparto = signal<Reparto>('inversion');
 
   get partes(): Parte[] {
-    const lista = this.inversionesService.inversiones;
+    const lista = this.inversionesService.inversiones();
     if (this.reparto() === 'inversion') {
       return lista.map((i) => ({ etiqueta: i.nombre, valor: i.monto }));
     }
@@ -149,7 +152,7 @@ export class InversionesComponent {
   porRendimiento = signal(false);
 
   get inversiones(): Inversion[] {
-    let lista = [...this.inversionesService.inversiones];
+    let lista = [...this.inversionesService.inversiones()];
     if (this.filtro() === 'corto') lista = lista.filter((i) => i.duracion.includes('mes') || i.duracion === 'Flexible');
     if (this.filtro() === 'largo') lista = lista.filter((i) => i.duracion.includes('año'));
     if (this.porRendimiento()) lista.sort((a, b) => this.pctDe(b) - this.pctDe(a));
@@ -178,7 +181,7 @@ export class InversionesComponent {
 
   /** Descarga un Excel con todas las inversiones. */
   exportar(): void {
-    const datos = this.inversionesService.inversiones.map((inv) => ({
+    const datos = this.inversionesService.inversiones().map((inv) => ({
       Nombre: inv.nombre,
       Monto: inv.monto,
       Rendimiento: inv.rendimiento,
@@ -198,7 +201,6 @@ export class InversionesComponent {
   // ---------------------------------------------------------------
 
   mostrarFormularioInversion = signal(false);
-  private siguienteIdInversion = 100;
 
   nombreNuevaInversion = '';
   montoNuevaInversion: number | null = null;
@@ -220,19 +222,21 @@ export class InversionesComponent {
     }
 
     this.inversionesService.agregarInversion({
-      id: this.siguienteIdInversion++,
       nombre,
       monto,
       rendimiento: 0, // aún no ha generado retorno
       riesgo: this.riesgoNuevaInversion,
       duracion: this.duracionNuevaInversion.trim() || 'Sin definir',
+    }).subscribe({
+      next: () => {
+        this.toastService.success(`Agregaste «${nombre}» a tu portafolio.`);
+        this.nombreNuevaInversion = '';
+        this.montoNuevaInversion = null;
+        this.riesgoNuevaInversion = 'Bajo';
+        this.duracionNuevaInversion = '';
+        this.mostrarFormularioInversion.set(false);
+      },
+      error: (error) => this.toastService.error(mensajeDeError(error)),
     });
-    this.toastService.success(`Agregaste «${nombre}» a tu portafolio.`);
-
-    this.nombreNuevaInversion = '';
-    this.montoNuevaInversion = null;
-    this.riesgoNuevaInversion = 'Bajo';
-    this.duracionNuevaInversion = '';
-    this.mostrarFormularioInversion.set(false);
   }
 }

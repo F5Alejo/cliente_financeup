@@ -52,6 +52,12 @@
 </app-banda-seccion>
 
 <main class="panel">
+  @if (error()) {
+    <app-estado-vacio titulo="No pudimos cargar tus movimientos." [texto]="error()" icono="list">
+      <app-boton variante="secundario" (accion)="recargar()">Intentar de nuevo</app-boton>
+    </app-estado-vacio>
+  }
+
   <!-- 2) GRÁFICAS -->
   <section class="bloque bloque--saldo" aria-labelledby="saldo-titulo">
     <div class="bloque__cabeza"><h2 id="saldo-titulo">Cómo va tu saldo</h2></div>

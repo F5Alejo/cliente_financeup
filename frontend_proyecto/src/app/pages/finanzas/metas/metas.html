@@ -32,6 +32,12 @@
 </app-banda-seccion>
 
 <main class="panel">
+  @if (error()) {
+    <app-estado-vacio titulo="No pudimos cargar tus metas." [texto]="error()" icono="target">
+      <app-boton variante="secundario" (accion)="recargar()">Intentar de nuevo</app-boton>
+    </app-estado-vacio>
+  }
+
   @if (mostrarFormularioMeta()) {
     <form class="bloque nueva" (ngSubmit)="guardarNuevaMeta()" aria-labelledby="nueva-titulo">
       <h2 id="nueva-titulo">Nueva meta</h2>

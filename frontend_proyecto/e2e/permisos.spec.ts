@@ -48,6 +48,9 @@ async function conSesion(page: Page, usuario: typeof GERENTE) {
   await page.addInitScript((u) => sessionStorage.setItem('financeup_user', JSON.stringify(u)), usuario);
   // Lo que no se simula abajo responde vacío, así ninguna pantalla espera al backend
   await page.route('**/v1/**', (ruta) => ruta.fulfill({ json: [] }));
+  await page.route(`**/v1/progreso-educativo/${usuario.id}`, (ruta) =>
+    ruta.fulfill({ json: { modulos: [] } }),
+  );
 }
 
 function menu(page: Page) {
@@ -107,13 +110,17 @@ test('gerente: aprueba una solicitud en estudio y la decidida no trae acciones',
   await page.getByRole('tab', { name: /Solicitudes/ }).click();
 
   await expect(page.getByRole('button', { name: 'Decidir la solicitud SOL-104233' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Decidir la solicitud SOL-559382' }).click();
+  // El menú se cierra al desplazar la página, así que primero lleva la fila a la vista.
+  const decidir = page.getByRole('button', { name: 'Decidir la solicitud SOL-559382' });
+  await decidir.scrollIntoViewIfNeeded();
+  await expect(decidir).toBeInViewport({ ratio: 1 });
+  await decidir.click();
   await page.getByRole('menuitem', { name: 'Aprobar' }).click();
 
-  expect(cuerpo).toEqual({ estado: 'aprobado' });
   const fila = page.getByRole('row').filter({ hasText: 'SOL-559382' });
   await expect(fila.getByText('Aprobado')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Decidir la solicitud SOL-559382' })).toHaveCount(0);
+  expect(cuerpo).toEqual({ estado: 'aprobado' });
+  await expect(decidir).toHaveCount(0);
 });
 
 test('asesor: ve las solicitudes pero no puede aprobarlas', async ({ page }) => {
