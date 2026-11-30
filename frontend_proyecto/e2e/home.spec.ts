@@ -125,8 +125,9 @@ test('la pausa del pie se conserva al ir de Inicio a Educación y al recargar', 
   await page.goto('/#/home');
   const pausaPie = page.getByRole('contentinfo').getByRole('button', { name: 'Pausar animaciones' });
   await expect(pausaPie).toHaveAttribute('aria-pressed', 'false');
-  // Al llegar al pie el botón flotante se esconde y no tapa el del pie.
-  await pausaPie.scrollIntoViewIfNeeded();
+  // Al llegar al pie el botón flotante se esconde y no tapa el del pie. El pie va
+  // revelado detrás del contenido: se llega con el foco, que lo descubre.
+  await pausaPie.focus();
   await expect(page.getByRole('button', { name: 'Pausar movimiento' })).toBeHidden();
   await pausaPie.click();
   await expect(pausaPie).toHaveAttribute('aria-pressed', 'true');

@@ -1,0 +1,45 @@
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { AlEntrarDirective } from '../movimiento/al-entrar.directive';
+
+/**
+ * Imagen entre dos textos (media-between-text de Fancy): al entrar en vista, la
+ * imagen abre su ancho y separa las dos partes de la frase. Sin movimiento ya está
+ * abierta. La imagen es decorativa salvo que se le dé `alt`.
+ *
+ *   <h2><app-medio-entre-texto antes="Aprende" despues="a tu ritmo." src="…" /></h2>
+ */
+@Component({
+  selector: 'app-medio-entre-texto',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  hostDirectives: [AlEntrarDirective],
+  template: `{{ antes() }} <span class="met__medio"><img [src]="src()" [attr.alt]="alt()" loading="lazy" decoding="async" /></span> {{ despues() }}`,
+  styles: `
+    :host { display: inline; }
+    .met__medio {
+      display: inline-block;
+      width: var(--met-ancho, 2.6em);
+      height: 0.86em;
+      margin-inline: 0.04em;
+      overflow: hidden;
+      vertical-align: -0.06em;
+      border-radius: 999px;
+      background: var(--brand-wash, #e8f5ec);
+    }
+    img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    @media (prefers-reduced-motion: no-preference) {
+      :host(.por-entrar) .met__medio { width: 0; margin-inline: 0; }
+      :host(.con-entrada) .met__medio {
+        animation: met-abre 900ms var(--ease-sube) 200ms backwards;
+      }
+      :host(.con-entrada) img { animation: met-acerca 1200ms var(--ease-sube) 200ms backwards; }
+    }
+    @keyframes met-abre { from { width: 0; margin-inline: 0; } }
+    @keyframes met-acerca { from { scale: 1.35; } }
+  `,
+})
+export class MedioEntreTextoComponent {
+  antes = input.required<string>();
+  despues = input.required<string>();
+  src = input.required<string>();
+  alt = input('');
+}
