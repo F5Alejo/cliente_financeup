@@ -1,11 +1,12 @@
-<nav class="finanzas-menu" aria-label="Navegación del módulo de finanzas">
-    @for (item of items; track item.ruta) {
-        <a
-            [routerLink]="item.ruta"
-            routerLinkActive="activo"
-            ariaCurrentWhenActive="page">
-            {{ item.nombre }}
-        </a>
-    }
+<nav #menu class="finanzas-menu" aria-label="Navegación del módulo de finanzas">
+  @for (item of items; track item.ruta) {
+    <a
+      #enlace
+      [routerLink]="item.ruta"
+      routerLinkActive="activo"
+      ariaCurrentWhenActive="page"
+      (isActiveChange)="mostrarActivo($event, enlace, menu)">
+      {{ item.nombre }}
+    </a>
+  }
 </nav>
-

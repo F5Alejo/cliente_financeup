@@ -330,6 +330,32 @@ app-root {
   min-height: 100vh;
 }
 
+/* El certificado ocupa la hoja sin el marco de navegación de la aplicación. */
+@page certificado {
+  size: landscape;
+  margin: 12mm;
+}
+
+@media print {
+  html:has(app-certificado) {
+    page: certificado;
+  }
+
+  html:has(app-certificado),
+  body:has(app-certificado),
+  app-root:has(app-certificado),
+  app-layout:has(> .page-content > app-certificado) {
+    display: block;
+    height: auto;
+    min-height: 0;
+    background: var(--neutro-0);
+  }
+
+  app-layout:has(> .page-content > app-certificado) > :is(app-header, app-footer, app-toast-container) {
+    display: none;
+  }
+}
+
 /* Títulos: los componentes que no fijan su propia fuente heredan la de display */
 :where(h1, h2, h3, h4, h5) {
   font-family: var(--fuente-titulo);

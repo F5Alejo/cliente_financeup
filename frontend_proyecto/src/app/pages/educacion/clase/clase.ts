@@ -1,11 +1,14 @@
 import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, catchError, finalize, map, of, switchMap, tap } from 'rxjs';
 import { Clase, Curso, Leccion } from '../educacion/educacion.model';
 import { EducacionService } from '../../../services/educacion';
 import { mensajeDeError } from '../../../services/api';
 import { ToastService } from '../../../shared/services/toast';
+import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
+import { BotonComponent } from '../../../shared/components/ui/boton/boton';
+import { IconComponent } from '../../../shared/components/icon/icon';
+import { MedidorComponent } from '../../../shared/graficas/medidor';
 
 // La clase simulada avanza en 14 segundos, sin importar su duración real.
 const SEGUNDOS_SIMULADOS = 14;
@@ -13,7 +16,7 @@ const SEGUNDOS_SIMULADOS = 14;
 @Component({
   selector: 'app-clase',
   standalone: true,
-  imports: [CommonModule],
+  imports: [RouterLink, BandaSeccionComponent, BotonComponent, IconComponent, MedidorComponent],
   templateUrl: './clase.html',
   styleUrl: './clase.css',
 })

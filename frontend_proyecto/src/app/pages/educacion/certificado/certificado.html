@@ -1,73 +1,61 @@
-@if (certificado(); as certificado) {
-  <div class="entrega">
+<app-banda-seccion
+  [titulo]="certificado()?.curso || curso()?.titulo || 'Certificado'"
+  [texto]="certificado() ? 'Completaste el curso. Tu certificado queda asociado a tu cuenta.' : ''">
+  @if (certificado()) {
+    <div banda-lado class="tarjeta-banda entrega__acciones">
+      <button type="button" class="boton-lima" (click)="descargar()">Imprimir certificado</button>
+      <button type="button" class="boton-fantasma" (click)="volverAlCurso()">Volver al curso</button>
+      <button type="button" class="boton-fantasma" (click)="seguirAprendiendo()">Elegir otro curso</button>
+    </div>
+  }
+</app-banda-seccion>
 
-    <header class="entrega__head">
-      <p class="eyebrow">Curso completado</p>
-      <h1>Terminaste {{ certificado.curso }}</h1>
-      <p class="entrega__sub">
-        @if (curso(); as curso) {
-          Viste las {{ curso.lecciones.length }} clases y {{ minutos() }} minutos de contenido.
+<div class="entrega">
+  @if (certificado(); as diploma) {
+    <article class="diploma" aria-labelledby="diploma-nombre">
+      <header class="diploma__marca">
+        <app-logo variante="horizontal" tamano="grande" />
+        @if (escuela()?.nombre; as escuela) {
+          <p>{{ escuela }}</p>
         }
-        Tu certificado queda asociado a tu cuenta.
-      </p>
-    </header>
+      </header>
 
-    <!-- Certificado -->
-    <article class="diploma">
-      <div class="diploma__marco">
-        <header class="diploma__head">
-          <app-logo class="diploma__marca" />
-          <span class="diploma__escuela">{{ escuela()?.nombre }}</span>
-        </header>
+      <div class="diploma__texto">
+        <p>FinanceUp certifica que</p>
+        <h2 id="diploma-nombre">{{ diploma.estudiante }}</h2>
+        <p>completó satisfactoriamente el curso</p>
+        <p class="diploma__curso">{{ diploma.curso }}</p>
+      </div>
 
-        <p class="diploma__leyenda">Certifica que</p>
-        <p class="diploma__nombre">{{ certificado.estudiante }}</p>
-        <p class="diploma__leyenda">completó satisfactoriamente el curso</p>
-        <p class="diploma__curso">{{ certificado.curso }}</p>
-
-        <dl class="diploma__pie">
-          <div>
-            <dt>Fecha</dt>
-            <dd>{{ fecha() }}</dd>
-          </div>
-          <div>
-            <dt>Duración</dt>
-            <dd>{{ certificado.duracion }}</dd>
-          </div>
-          <div>
-            <dt>Instructor</dt>
-            <dd>{{ curso()?.instructor?.nombre }}</dd>
-          </div>
-          <div>
-            <dt>Código</dt>
-            <dd>{{ certificado.codigo }}</dd>
-          </div>
+      <div class="diploma__pie">
+        <dl class="diploma__datos">
+          @if (fecha(); as fechaEmision) {
+            <div><dt>Fecha de emisión</dt><dd>{{ fechaEmision }}</dd></div>
+          }
+          @if (diploma.duracion) {
+            <div><dt>Duración</dt><dd>{{ diploma.duracion }}</dd></div>
+          }
+          @if (curso()?.instructor?.nombre?.trim(); as instructor) {
+            <div><dt>Instructor</dt><dd>{{ instructor }}</dd></div>
+          }
+          @if (diploma.codigo) {
+            <div><dt>Código</dt><dd>{{ diploma.codigo }}</dd></div>
+          }
         </dl>
+
+        <svg class="diploma__horizonte" viewBox="0 0 144 80" aria-hidden="true" focusable="false">
+          <path d="M0 66h12v14H0z M22 60h12v20H22z M44 52h12v28H44z M66 42h12v38H66z
+                   M88 30h12v50H88z M110 16h12v64H110z M132 0h12v80H132z" />
+        </svg>
       </div>
     </article>
-
-    <div class="entrega__acciones">
-      <button type="button" class="btn btn--play" (click)="descargar()">
-        Descargar certificado
-      </button>
-      <button type="button" class="btn btn--ghost" (click)="volverAlCurso()">
-        Volver al curso
-      </button>
-      <button type="button" class="btn btn--ghost" (click)="seguirAprendiendo()">
-        Elegir otro curso
-      </button>
-    </div>
-  </div>
-} @else if (error()) {
-  <div class="entrega entrega--vacia" role="alert">
-    <h1>Todavía no hay certificado</h1>
-    <p>{{ error() }}</p>
-    <button type="button" class="btn btn--play" (click)="volverAlCurso()">
-      Volver al curso
-    </button>
-  </div>
-} @else {
-  <div class="entrega entrega--vacia" aria-live="polite">
-    <p>Preparando tu certificado…</p>
-  </div>
-}
+  } @else if (error()) {
+    <section class="entrega__estado" role="alert" aria-labelledby="entrega-error">
+      <h2 id="entrega-error">Todavía no hay certificado</h2>
+      <p>{{ error() }}</p>
+      <app-boton (accion)="volverAlCurso()">Volver al curso</app-boton>
+    </section>
+  } @else {
+    <p class="entrega__estado" role="status">Preparando tu certificado…</p>
+  }
+</div>

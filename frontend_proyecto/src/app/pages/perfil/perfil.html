@@ -1,117 +1,142 @@
+<app-banda-seccion [titulo]="titulo()" texto="Administra tus datos personales y la seguridad de tu cuenta.">
+  @if (perfil()?.ciudad; as ciudad) {
+    <dl class="banda-cifras">
+      <div><dt>Ciudad</dt><dd>{{ ciudad }}</dd></div>
+    </dl>
+  }
+</app-banda-seccion>
+
 <div class="perfil">
-  <header class="perfil-header">
-    <h1>Mi perfil</h1>
-    <p class="perfil-sub">Administra tus datos personales y la seguridad de tu cuenta.</p>
-  </header>
-
   @if (errorCarga()) {
-    <section class="panel" role="alert">
-      <p>{{ errorCarga() }}</p>
-      <button type="button" class="btn-guardar" (click)="cargarPerfil()">Intentar de nuevo</button>
-    </section>
-  } @else if (!perfil()) {
-    <section class="panel" aria-live="polite">
-      <p>Cargando tu perfil…</p>
-    </section>
-  } @else {
-    <section class="panel cuenta-info">
-      <div class="avatar-grande" aria-hidden="true">{{ perfil()!.nombre.charAt(0) || '?' }}</div>
-      <div>
-        <p class="cuenta-nombre">{{ perfil()!.nombre }} {{ perfil()!.apellido }}</p>
-        <p class="cuenta-email">{{ perfil()!.email }}</p>
-        <span class="cuenta-rol">{{ perfil()!.rol === 'admin' ? 'Administrador' : 'Usuario' }}</span>
-      </div>
-    </section>
+    <app-estado-vacio role="alert" titulo="No pudimos cargar tu perfil." [texto]="errorCarga()" icono="user">
+      <app-boton variante="secundario" (accion)="cargarPerfil()">Intentar de nuevo</app-boton>
+    </app-estado-vacio>
+  } @else if (perfil(); as cuenta) {
+    @let errores = this.errores();
 
-    <section class="panel">
-      <h2>Datos personales</h2>
+    <div class="perfil__formularios">
+      <form class="tarjeta" (ngSubmit)="guardarPerfil()" aria-labelledby="perfil-datos">
+        <h2 id="perfil-datos">Datos personales</h2>
+        <p class="cuenta">{{ cuenta.email }} · {{ cuenta.rol === 'admin' ? 'Administrador' : 'Usuario' }}</p>
 
-      <div class="form-grid">
-        <div class="form-group">
-          <label for="perfil-nombre">Nombre</label>
-          <input id="perfil-nombre" type="text" [(ngModel)]="nombre" name="nombre" autocomplete="given-name">
+        <div class="campos">
+          <div class="campo">
+            <label for="perfil-nombre">Nombre</label>
+            <input id="perfil-nombre" type="text" [(ngModel)]="nombre" name="nombre" autocomplete="given-name"
+              (ngModelChange)="limpiarError('nombre')" [attr.aria-invalid]="errores.nombre ? 'true' : null"
+              [attr.aria-describedby]="errores.nombre ? 'perfil-nombre-error' : null">
+            @if (errores.nombre) {
+              <p class="campo__error" id="perfil-nombre-error" role="alert">{{ errores.nombre }}</p>
+            }
+          </div>
+          <div class="campo">
+            <label for="perfil-apellido">Apellido</label>
+            <input id="perfil-apellido" type="text" [(ngModel)]="apellido" name="apellido" autocomplete="family-name"
+              (ngModelChange)="limpiarError('apellido')" [attr.aria-invalid]="errores.apellido ? 'true' : null"
+              [attr.aria-describedby]="errores.apellido ? 'perfil-apellido-error' : null">
+            @if (errores.apellido) {
+              <p class="campo__error" id="perfil-apellido-error" role="alert">{{ errores.apellido }}</p>
+            }
+          </div>
+          <div class="campo">
+            <label for="perfil-telefono">Teléfono</label>
+            <input id="perfil-telefono" type="tel" [(ngModel)]="telefono" name="telefono" maxlength="20" autocomplete="tel">
+          </div>
+          <div class="campo">
+            <label for="perfil-ciudad">Ciudad</label>
+            <input id="perfil-ciudad" type="text" [(ngModel)]="ciudad" name="ciudad" autocomplete="address-level2">
+          </div>
+          <div class="campo">
+            <label for="perfil-direccion">Dirección</label>
+            <input id="perfil-direccion" type="text" [(ngModel)]="direccion" name="direccion" autocomplete="street-address">
+          </div>
+          <div class="campo">
+            <label for="perfil-fecha">Fecha de nacimiento</label>
+            <input id="perfil-fecha" type="date" [(ngModel)]="fechaNacimiento" name="fechaNacimiento" autocomplete="bday"
+              min="1900-01-01" [max]="fechaMaxima">
+          </div>
         </div>
-        <div class="form-group">
-          <label for="perfil-apellido">Apellido</label>
-          <input id="perfil-apellido" type="text" [(ngModel)]="apellido" name="apellido" autocomplete="family-name">
-        </div>
-        <div class="form-group">
-          <label for="perfil-telefono">Teléfono</label>
-          <input id="perfil-telefono" type="tel" [(ngModel)]="telefono" name="telefono" placeholder="Ej: 3001234567" maxlength="20" autocomplete="tel">
-        </div>
-        <div class="form-group">
-          <label for="perfil-ciudad">Ciudad</label>
-          <input id="perfil-ciudad" type="text" [(ngModel)]="ciudad" name="ciudad" autocomplete="address-level2">
-        </div>
-        <div class="form-group">
-          <label for="perfil-direccion">Dirección</label>
-          <input id="perfil-direccion" type="text" [(ngModel)]="direccion" name="direccion" autocomplete="street-address">
-        </div>
-        <div class="form-group">
-          <label for="perfil-fecha">Fecha de nacimiento</label>
-          <input id="perfil-fecha" type="date" [(ngModel)]="fechaNacimiento" name="fechaNacimiento" autocomplete="bday"
-            min="1900-01-01" [max]="fechaMaxima">
-        </div>
-      </div>
 
-      <button type="button" class="btn-guardar" (click)="guardarPerfil()" [disabled]="guardando()">
-        {{ guardando() ? 'Guardando…' : 'Guardar cambios' }}
-      </button>
-    </section>
+        <app-boton tipo="submit" [deshabilitado]="guardando()">
+          {{ guardando() ? 'Guardando…' : 'Guardar cambios' }}
+        </app-boton>
+      </form>
 
-    <section class="panel autorizacion" aria-labelledby="perfil-autorizacion">
+      <form class="tarjeta" (ngSubmit)="cambiarPassword()" aria-labelledby="perfil-seguridad">
+        <h2 id="perfil-seguridad">Cambiar contraseña</h2>
+
+        <div class="campo">
+          <label for="perfil-actual">Contraseña actual</label>
+          <input id="perfil-actual" type="password" [(ngModel)]="passwordActual" name="passwordActual" autocomplete="current-password"
+            (ngModelChange)="limpiarError('actual')" [attr.aria-invalid]="errores.actual ? 'true' : null"
+            [attr.aria-describedby]="errores.actual ? 'perfil-actual-error' : null">
+          @if (errores.actual) {
+            <p class="campo__error" id="perfil-actual-error" role="alert">{{ errores.actual }}</p>
+          }
+        </div>
+
+        <div class="campo">
+          <label for="perfil-nueva">Nueva contraseña</label>
+          <input id="perfil-nueva" type="password" [(ngModel)]="passwordNueva" name="passwordNueva" autocomplete="new-password"
+            (ngModelChange)="onPasswordNuevaInput($event)" [attr.aria-invalid]="errores.nueva ? 'true' : null"
+            [attr.aria-describedby]="errores.nueva ? 'perfil-nueva-error perfil-reglas' : 'perfil-reglas'">
+          @if (errores.nueva) {
+            <p class="campo__error" id="perfil-nueva-error" role="alert">{{ errores.nueva }}</p>
+          }
+
+          <ul class="reglas-password" id="perfil-reglas" role="list">
+            <li [class.cumplida]="rules.minLength">Mínimo 8 caracteres</li>
+            <li [class.cumplida]="rules.hasNumber">Al menos un número</li>
+            <li [class.cumplida]="rules.hasUppercase">Al menos una mayúscula</li>
+          </ul>
+        </div>
+
+        <div class="campo">
+          <label for="perfil-confirmar">Confirmar nueva contraseña</label>
+          <input id="perfil-confirmar" type="password" [(ngModel)]="passwordConfirmar" name="passwordConfirmar" autocomplete="new-password"
+            (ngModelChange)="limpiarError('confirmar')" [attr.aria-invalid]="errores.confirmar ? 'true' : null"
+            [attr.aria-describedby]="errores.confirmar ? 'perfil-confirmar-error' : null">
+          @if (errores.confirmar) {
+            <p class="campo__error" id="perfil-confirmar-error" role="alert">{{ errores.confirmar }}</p>
+          }
+        </div>
+
+        @if (pideCodigo()) {
+          <div class="campo">
+            <label for="perfil-codigo">Código enviado a tu correo</label>
+            <input id="perfil-codigo" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code"
+              [(ngModel)]="codigoCambio" name="codigoCambio" (ngModelChange)="limpiarError('codigo')"
+              [attr.aria-invalid]="errores.codigo ? 'true' : null" [attr.aria-describedby]="errores.codigo ? 'perfil-codigo-error' : null">
+            @if (errores.codigo) {
+              <p class="campo__error" id="perfil-codigo-error" role="alert">{{ errores.codigo }}</p>
+            }
+          </div>
+        }
+
+        <app-boton tipo="submit" [deshabilitado]="cambiandoPassword()">
+          {{ cambiandoPassword() ? 'Actualizando…' : pideCodigo() ? 'Confirmar con el código' : 'Actualizar contraseña' }}
+        </app-boton>
+      </form>
+    </div>
+
+    <section class="tarjeta autorizacion" aria-labelledby="perfil-autorizacion">
       <h2 id="perfil-autorizacion">Autorización de tus datos</h2>
-      @if (perfil()!.version_politica) {
+      @if (cuenta.version_politica) {
         <p>
-          Aceptaste la <strong>versión {{ perfil()!.version_politica }}</strong> de la política de tratamiento de datos
-          @if (perfil()!.fecha_aceptacion_terminos) {
-            el {{ formatearFecha(perfil()!.fecha_aceptacion_terminos) }}
+          Aceptaste la <strong>versión {{ cuenta.version_politica }}</strong> de la política de tratamiento de datos
+          @if (cuenta.fecha_aceptacion_terminos) {
+            el {{ formatearFecha(cuenta.fecha_aceptacion_terminos) }}
           }.
         </p>
       } @else {
         <p>Tu cuenta se creó antes de que guardáramos la versión de la política que aceptaste.</p>
       }
-      <p class="autorizacion__enlaces">
+      <div class="autorizacion__enlaces">
         <a routerLink="/politica-datos">Leer la política</a>
         <a routerLink="/nuevo-pqr" [queryParams]="{ categoria: 'Datos personales' }">Pedir una copia, corrección o borrado</a>
-      </p>
+      </div>
     </section>
-
-    <section class="panel">
-      <h2>Cambiar contraseña</h2>
-
-      <div class="form-group">
-        <label for="perfil-actual">Contraseña actual</label>
-        <input id="perfil-actual" type="password" [(ngModel)]="passwordActual" name="passwordActual" autocomplete="current-password">
-      </div>
-
-      <div class="form-group">
-        <label for="perfil-nueva">Nueva contraseña</label>
-        <input id="perfil-nueva" type="password" [(ngModel)]="passwordNueva" name="passwordNueva" (input)="onPasswordNuevaInput()" autocomplete="new-password">
-      </div>
-
-      <ul class="reglas-password">
-        <li [class.cumplida]="rules.minLength">Mínimo 8 caracteres</li>
-        <li [class.cumplida]="rules.hasNumber">Al menos un número</li>
-        <li [class.cumplida]="rules.hasUppercase">Al menos una mayúscula</li>
-      </ul>
-
-      <div class="form-group">
-        <label for="perfil-confirmar">Confirmar nueva contraseña</label>
-        <input id="perfil-confirmar" type="password" [(ngModel)]="passwordConfirmar" name="passwordConfirmar" autocomplete="new-password">
-      </div>
-
-      @if (pideCodigo()) {
-        <div class="form-group">
-          <label for="perfil-codigo">Código enviado a tu correo</label>
-          <input id="perfil-codigo" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code"
-            placeholder="000000" [(ngModel)]="codigoCambio" name="codigoCambio">
-        </div>
-      }
-
-      <button type="button" class="btn-guardar" (click)="cambiarPassword()" [disabled]="cambiandoPassword()">
-        {{ cambiandoPassword() ? 'Actualizando…' : pideCodigo() ? 'Confirmar con el código' : 'Actualizar contraseña' }}
-      </button>
-    </section>
+  } @else {
+    <p role="status">Cargando tu perfil…</p>
   }
 </div>
