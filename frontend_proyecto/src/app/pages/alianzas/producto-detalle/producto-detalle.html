@@ -208,15 +208,15 @@
             <dl class="resultado">
               <div>
                 <dt>Cuota mensual</dt>
-                <dd class="resultado__fuerte">{{ formatCOP(cuotaMensual()) }}</dd>
+                <dd class="resultado__fuerte"><app-cifra-animada [valor]="cuotaMensual()" /></dd>
               </div>
               <div>
                 <dt>Intereses del período</dt>
-                <dd>{{ formatCOP(interesesTotales()) }}</dd>
+                <dd><app-cifra-animada [valor]="interesesTotales()" /></dd>
               </div>
               <div>
                 <dt>Total a pagar</dt>
-                <dd>{{ formatCOP(cuotaMensual() * plazoMeses()) }}</dd>
+                <dd><app-cifra-animada [valor]="cuotaMensual() * plazoMeses()" /></dd>
               </div>
             </dl>
 
