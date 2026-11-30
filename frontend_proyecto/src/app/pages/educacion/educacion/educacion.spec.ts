@@ -76,7 +76,7 @@ describe('EducacionComponent', () => {
     http.verify();
   });
 
-  it('Mis cursos pone primero los empezados, luego los pendientes y al final los terminados', async () => {
+  it('Mis cursos muestra solo los empezados: en curso primero y al final los terminados', async () => {
     sessionStorage.setItem('financeup_user', JSON.stringify({ id: 1, rol: 'user' }));
     TestBed.configureTestingModule({
       imports: [EducacionComponent],
@@ -106,9 +106,9 @@ describe('EducacionComponent', () => {
 
     const raiz: HTMLElement = fixture.nativeElement;
     const titulos = [...raiz.querySelectorAll('.mi-curso__enlace')].map((a) => a.textContent?.trim());
-    expect(titulos).toEqual(['Mucho', 'Poco', 'Pendiente', 'Terminado']);
+    expect(titulos).toEqual(['Mucho', 'Poco', 'Terminado']);
     expect(raiz.querySelector('.mis-cursos__resumen')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-      '2 en curso,1 por empezar,1 terminado',
+      '2 en curso,1 terminado',
     );
     expect(raiz.querySelector('.mis-cursos__mas')).toBeNull();
   });
