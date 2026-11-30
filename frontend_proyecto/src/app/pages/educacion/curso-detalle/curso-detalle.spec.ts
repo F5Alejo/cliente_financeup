@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { API_URL } from '../../../services/api';
+import { AuthService } from '../../../services/auth';
 import { CursoDetalleComponent } from './curso-detalle';
 
 describe('CursoDetalleComponent', () => {
@@ -14,6 +15,7 @@ describe('CursoDetalleComponent', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
+        { provide: AuthService, useValue: { obtenerUsuario: () => null } },
         {
           provide: ActivatedRoute,
           useValue: {

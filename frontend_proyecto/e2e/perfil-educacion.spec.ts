@@ -118,18 +118,25 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('perfil muestra la banda y guarda los datos que edita la persona', async ({ page }) => {
+  let entregarPerfil!: () => void;
+  const perfilPendiente = new Promise<void>((resolver) => { entregarPerfil = resolver; });
+  let terminarGuardado!: () => void;
+  const guardadoPendiente = new Promise<void>((resolver) => { terminarGuardado = resolver; });
+
   await page.route(RUTA_PERFIL, async (ruta) => {
-    await demorarMid();
     if (ruta.request().method() === 'PUT') {
+      await guardadoPendiente;
       const datos = ruta.request().postDataJSON();
       expect(datos).toMatchObject({ nombre: PERFIL.nombre, ciudad: 'Medellín' });
       return ruta.fulfill({ json: { ...PERFIL, ...datos } });
     }
+    await perfilPendiente;
     return ruta.fulfill({ json: PERFIL });
   });
 
   await page.goto('/#/perfil');
   await expect(page.locator('.perfil__formularios[aria-busy="true"] app-esqueleto').first()).toBeVisible();
+  entregarPerfil();
   await verificarBanda(page, NOMBRE);
   await expect(page.locator('.banda-cifras dd')).toHaveText(PERFIL.ciudad);
   const datos = page.getByRole('form', { name: 'Datos personales' });
@@ -138,6 +145,7 @@ test('perfil muestra la banda y guarda los datos que edita la persona', async ({
   await guardar.click();
   await expect(guardar).toHaveAttribute('aria-busy', 'true');
   await expect(guardar).toBeDisabled();
+  terminarGuardado();
   await expect(page.locator('.banda-cifras dd')).toHaveText('Medellín');
 });
 

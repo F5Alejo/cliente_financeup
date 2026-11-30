@@ -13,26 +13,40 @@
 </div>
 
 <section class="card" aria-label="Listado de usuarios">
-  <div class="toolbar">
-    <div class="search">
-      <app-icon nombre="search" [tamano]="16" />
-      <input
-        type="search"
-        class="input"
-        placeholder="Buscar por nombre, correo o documento"
-        aria-label="Buscar por nombre, correo o documento"
-        [ngModel]="busqueda()"
-        (ngModelChange)="filtrar(busqueda, $event)" />
+  <app-tabla-admin
+    #tabla
+    idTabla="usuarios"
+    titulo="Usuarios registrados en la plataforma"
+    unidad="usuarios"
+    [datos]="usuarios()"
+    [columnas]="columnas"
+    [identificar]="identificar"
+    ordenInicial="nombre"
+    [buscar]="buscarUsuario"
+    etiquetaBusqueda="Buscar por nombre, correo o documento"
+    [(busqueda)]="busqueda"
+    [filtros]="filtrosEstado"
+    etiquetaFiltros="Filtrar por estado"
+    [mostrarConteos]="true"
+    [filtroExterno]="filtroAdicional()"
+    (limpiarExternos)="limpiarFiltrosAdicionales()"
+    [cargando]="cargando()"
+    [error]="errorCarga()"
+    tituloError="No pudimos cargar los usuarios."
+    (reintentar)="recargar()"
+    tituloVacio="Aún no hay usuarios registrados.">
+    <div tabla-controles class="field">
+      <label for="usuarios-rol">Filtrar por rol</label>
+      <select id="usuarios-rol" class="input" [ngModel]="filtroRol()" (ngModelChange)="filtroRol.set($event)">
+        <option value="">Todos los roles</option>
+        @for (rol of roles(); track rol.valor) {
+          <option [value]="rol.valor">{{ rol.etiqueta }}</option>
+        }
+      </select>
     </div>
 
-    <select class="input select" aria-label="Filtrar por rol" [ngModel]="filtroRol()" (ngModelChange)="filtrar(filtroRol, $event)">
-      <option value="">Todos los roles</option>
-      @for (rol of roles(); track rol.valor) {
-        <option [value]="rol.valor">{{ rol.etiqueta }}</option>
-      }
-    </select>
-
     <button
+      tabla-controles
       type="button"
       class="btn btn-secondary"
       aria-controls="filtros-avanzados"
@@ -45,173 +59,97 @@
     </button>
 
     @if (puedeExportar) {
-      <app-row-menu textoBoton="Exportar" iconoBoton="download" [acciones]="accionesExportar" (seleccion)="exportar($event)" />
+      <app-row-menu tabla-controles textoBoton="Exportar" iconoBoton="download"
+        [acciones]="accionesExportar" (seleccion)="exportar($event, tabla.ordenados())" />
     }
-  </div>
 
-  @if (avanzados()) {
-    <div class="filters-panel" id="filtros-avanzados">
-      <div class="field">
-        <label for="f-registro">Fecha de registro</label>
-        <select id="f-registro" class="input" [ngModel]="filtroRegistro()" (ngModelChange)="filtrar(filtroRegistro, $event)">
-          <option value="">Cualquier fecha</option>
-          <option value="7">Últimos 7 días</option>
-          <option value="30">Últimos 30 días</option>
-          <option value="90">Últimos 90 días</option>
-          <option value="rango">Rango personalizado</option>
-        </select>
-      </div>
+    <div tabla-filtros id="filtros-avanzados">
+      @if (avanzados()) {
+        <div class="filters-panel">
+          <div class="field">
+            <label for="f-registro">Fecha de registro</label>
+            <select id="f-registro" class="input" [ngModel]="filtroRegistro()" (ngModelChange)="filtroRegistro.set($event)">
+              <option value="">Cualquier fecha</option>
+              <option value="7">Últimos 7 días</option>
+              <option value="30">Últimos 30 días</option>
+              <option value="90">Últimos 90 días</option>
+              <option value="rango">Rango personalizado</option>
+            </select>
+          </div>
 
-      @if (filtroRegistro() === 'rango') {
-        <div class="field">
-          <label for="f-desde">Registrados desde</label>
-          <input id="f-desde" type="date" class="input" [ngModel]="fechaDesde()" (ngModelChange)="filtrar(fechaDesde, $event)" />
-        </div>
-        <div class="field">
-          <label for="f-hasta">Registrados hasta</label>
-          <input id="f-hasta" type="date" class="input" [ngModel]="fechaHasta()" (ngModelChange)="filtrar(fechaHasta, $event)" />
+          @if (filtroRegistro() === 'rango') {
+            <div class="field">
+              <label for="f-desde">Registrados desde</label>
+              <input id="f-desde" type="date" class="input" [ngModel]="fechaDesde()" (ngModelChange)="fechaDesde.set($event)" />
+            </div>
+            <div class="field">
+              <label for="f-hasta">Registrados hasta</label>
+              <input id="f-hasta" type="date" class="input" [ngModel]="fechaHasta()" (ngModelChange)="fechaHasta.set($event)" />
+            </div>
+          }
+
+          <div class="field">
+            <label for="f-actividad">Actividad</label>
+            <select id="f-actividad" class="input" [ngModel]="filtroActividad()" (ngModelChange)="filtroActividad.set($event)">
+              <option value="">Cualquier actividad</option>
+              <option value="reciente7">Ingresaron en los últimos 7 días</option>
+              <option value="reciente30">Ingresaron en los últimos 30 días</option>
+              <option value="inactivo30">Sin ingresar hace más de 30 días</option>
+              <option value="nunca">Nunca han ingresado</option>
+            </select>
+          </div>
+
+          <div class="panel-foot">
+            <button type="button" class="btn btn-secondary" [disabled]="!tabla.hayFiltros()" (click)="tabla.limpiarFiltros()">Limpiar filtros</button>
+          </div>
         </div>
       }
-
-      <div class="field">
-        <label for="f-actividad">Actividad</label>
-        <select id="f-actividad" class="input" [ngModel]="filtroActividad()" (ngModelChange)="filtrar(filtroActividad, $event)">
-          <option value="">Cualquier actividad</option>
-          <option value="reciente7">Ingresaron en los últimos 7 días</option>
-          <option value="reciente30">Ingresaron en los últimos 30 días</option>
-          <option value="inactivo30">Sin ingresar hace más de 30 días</option>
-          <option value="nunca">Nunca han ingresado</option>
-        </select>
-      </div>
-
-      <div class="panel-foot">
-        <button type="button" class="btn btn-secondary" [disabled]="!hayFiltros()" (click)="limpiarFiltros()">Limpiar filtros</button>
-      </div>
     </div>
-  }
 
-  <div class="tabs" role="tablist" aria-label="Filtrar por estado">
-    @for (pestana of pestanas; track pestana.etiqueta) {
-      <button
-        type="button"
-        role="tab"
-        class="tab"
-        [attr.aria-selected]="filtroEstado() === pestana.valor"
-        (click)="filtrar(filtroEstado, pestana.valor)">
-        {{ pestana.etiqueta }}
-        <span class="count">{{ conteos()[pestana.valor] }}</span>
-      </button>
-    }
-  </div>
-
-  <div class="table-wrap">
-    <table class="table">
-      <caption class="sr-only">Usuarios registrados en la plataforma</caption>
-      <thead>
-        <tr>
-          <th scope="col">Nombre</th>
-          <th scope="col" class="col-correo">Correo</th>
-          <th scope="col" class="hide-md">Rol</th>
-          <th scope="col">Estado</th>
-          <th scope="col" class="hide-md">Último acceso</th>
-          <th scope="col" class="hide-lg">Fecha de registro</th>
-          <th scope="col" class="col-actions"><span class="sr-only">Acciones</span></th>
-        </tr>
-      </thead>
-      <tbody>
-        @if (mostrarEsqueleto()) {
-          @for (n of esqueletos; track n) {
-            <tr aria-hidden="true">
-              <td>
-                <div class="person">
-                  <span class="skeleton skeleton-circle"></span>
-                  <div class="sk-col"><span class="skeleton sk-w120"></span><span class="skeleton sk-w80"></span></div>
-                </div>
-              </td>
-              <td class="col-correo"><span class="skeleton sk-w160"></span></td>
-              <td class="hide-md"><span class="skeleton sk-w80"></span></td>
-              <td><span class="skeleton sk-w80"></span></td>
-              <td class="hide-md"><span class="skeleton sk-w80"></span></td>
-              <td class="hide-lg"><span class="skeleton sk-w80"></span></td>
-              <td></td>
-            </tr>
+    <ng-template [appCeldaTabla]="tabla" columna="nombre" let-u>
+      <div class="person">
+        <span class="avatar" aria-hidden="true">{{ iniciales(u) }}</span>
+        <div class="persona-datos">
+          <span class="cell-strong">
+            {{ nombreCompleto(u) }}
+            @if (esMiCuenta(u)) {
+              <span class="badge plain tu">Tú</span>
+            }
+          </span>
+          @if (u.documento) {
+            <span class="cell-sub">Doc. {{ u.documento }}</span>
           }
-        } @else {
-          @for (fila of filas(); track fila.usuario.email) {
-            @let u = fila.usuario;
-            <tr>
-              <td>
-                <div class="person">
-                  <span class="avatar" aria-hidden="true">{{ iniciales(u) }}</span>
-                  <div class="persona-datos">
-                    <span class="cell-strong">
-                      {{ nombreCompleto(u) }}
-                      @if (esMiCuenta(u)) {
-                        <span class="badge plain tu">Tú</span>
-                      }
-                    </span>
-                    <span class="cell-sub solo-movil">{{ u.email }}</span>
-                    <span class="cell-sub solo-movil">{{ u.nombreRol }}</span>
-                    <span class="cell-sub sin-movil">{{ u.documento ? 'Doc. ' + u.documento : 'Sin documento' }}</span>
-                  </div>
-                </div>
-              </td>
-              <td class="col-correo">{{ u.email }}</td>
-              <td class="hide-md">
-                <span class="badge plain" [class.badge-admin]="u.rol === 'admin'">{{ u.nombreRol }}</span>
-              </td>
-              <td>
-                <span [class]="'badge badge-' + u.estado" [attr.title]="u.motivoBloqueo ?? null">
-                  {{ etiquetaEstado[u.estado ?? 'activo'] }}
-                </span>
-              </td>
-              <td class="hide-md" [attr.title]="u.ultimoAcceso ? fechaHora(u.ultimoAcceso) : null">{{ ultimoAcceso(u) }}</td>
-              <td class="hide-lg">{{ fecha(u.fechaRegistro) }}</td>
-              <td class="col-actions">
-                <app-row-menu
-                  [acciones]="fila.acciones"
-                  [etiqueta]="'Acciones de ' + nombreCompleto(u)"
-                  (seleccion)="alElegirAccion($event, u)" />
-              </td>
-            </tr>
-          }
-        }
-      </tbody>
-    </table>
+        </div>
+      </div>
+    </ng-template>
 
-    @if (!mostrarEsqueleto() && errorCarga()) {
-      <div class="empty" role="alert">
-        <span class="empty-icon"><app-icon nombre="inbox" [tamano]="26" /></span>
-        <p class="empty-title">No pudimos cargar los usuarios.</p>
-        <p class="empty-text">{{ errorCarga() }}</p>
-        <button type="button" class="btn btn-secondary" (click)="recargar()">Intentar de nuevo</button>
-      </div>
-    } @else if (!mostrarEsqueleto() && filtrados().length === 0) {
-      <div class="empty">
-        <span class="empty-icon"><app-icon nombre="inbox" [tamano]="26" /></span>
-        <p class="empty-title">No hay usuarios que coincidan con estos filtros.</p>
-        <p class="empty-text">Prueba con otra búsqueda o quita algunos filtros para ver más resultados.</p>
-        @if (hayFiltros()) {
-          <button type="button" class="btn btn-secondary" (click)="limpiarFiltros()">Limpiar filtros</button>
-        }
-      </div>
+    <ng-template [appCeldaTabla]="tabla" columna="rol" let-u>
+      <span class="badge plain" [class.badge-admin]="u.rol === 'admin'">{{ u.nombreRol }}</span>
+    </ng-template>
+
+    <ng-template [appCeldaTabla]="tabla" columna="estado" let-u>
+      <span [class]="'badge badge-' + u.estado" [attr.title]="u.motivoBloqueo ?? null">
+        {{ etiquetaEstado[u.estado ?? 'activo'] }}
+      </span>
+    </ng-template>
+
+    <ng-template [appCeldaTabla]="tabla" columna="acceso" let-u>
+      <span [attr.title]="u.ultimoAcceso ? fechaHora(u.ultimoAcceso) : null">{{ ultimoAcceso(u) }}</span>
+    </ng-template>
+
+    <ng-template [appCeldaTabla]="tabla" columna="registro" let-u>
+      {{ fecha(u.fechaRegistro) }}
+    </ng-template>
+
+    <ng-template [appCeldaTabla]="tabla" columna="acciones" let-u>
+      <app-row-menu [acciones]="accionesDe(u)" [etiqueta]="'Acciones de ' + nombreCompleto(u)"
+        (seleccion)="alElegirAccion($event, u)" />
+    </ng-template>
+
+    @if (puedeCrear) {
+      <button tabla-accion-vacia type="button" class="btn btn-primary" (click)="abrirModal('formulario')">Nuevo usuario</button>
     }
-  </div>
-
-  @if (!mostrarEsqueleto() && filtrados().length > 0) {
-    <div class="table-foot">
-      <span>Mostrando {{ rango().desde }}–{{ rango().hasta }} de {{ filtrados().length }} usuarios</span>
-      <div class="pager">
-        <button type="button" class="icon-btn" aria-label="Página anterior" [disabled]="paginaActual() === 1" (click)="cambiarPagina(-1)">
-          <app-icon nombre="chevron-left" [tamano]="18" />
-        </button>
-        <span>Página {{ paginaActual() }} de {{ totalPaginas() }}</span>
-        <button type="button" class="icon-btn" aria-label="Página siguiente" [disabled]="paginaActual() === totalPaginas()" (click)="cambiarPagina(1)">
-          <app-icon nombre="chevron-right" [tamano]="18" />
-        </button>
-      </div>
-    </div>
-  }
+  </app-tabla-admin>
 </section>
 
 @if (modal(); as m) {

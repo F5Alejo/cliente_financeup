@@ -11,6 +11,7 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
+  workers: 4,
   forbidOnly: !!process.env['CI'],
   retries: process.env['CI'] ? 1 : 0,
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
@@ -18,6 +19,10 @@ export default defineConfig({
     baseURL: 'http://localhost:4300',
     locale: 'es-CO',
     timezoneId: 'America/Bogota',
+    launchOptions: {
+      // La fuente externa puede bloquear la carga de una página durante la prueba.
+      args: ['--host-resolver-rules=MAP fonts.googleapis.com ~NOTFOUND, MAP fonts.gstatic.com ~NOTFOUND'],
+    },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

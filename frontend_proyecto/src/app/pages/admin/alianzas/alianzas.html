@@ -19,155 +19,121 @@
 
 <section class="card" aria-label="Alianzas">
   <div class="tabs vistas" role="tablist" aria-label="Vista de alianzas">
-    <button type="button" role="tab" class="tab" [attr.aria-selected]="vista() === 'ofertas'" (click)="vista.set('ofertas')">
+    <button type="button" role="tab" class="tab" id="vista-ofertas" aria-controls="panel-ofertas" [attr.aria-selected]="vista() === 'ofertas'" (click)="vista.set('ofertas')">
       Ofertas <span class="count">{{ totalOfertas() }}</span>
     </button>
-    <button type="button" role="tab" class="tab" [attr.aria-selected]="vista() === 'solicitudes'" (click)="vista.set('solicitudes')">
+    <button type="button" role="tab" class="tab" id="vista-solicitudes" aria-controls="panel-solicitudes" [attr.aria-selected]="vista() === 'solicitudes'" (click)="vista.set('solicitudes')">
       Solicitudes <span class="count">{{ solicitudes().length }}</span>
     </button>
   </div>
 
-  @if (vista() === 'ofertas') {
-    <div class="toolbar toolbar-borde">
-      <div class="search">
-        <app-icon nombre="search" [tamano]="16" />
-        <input type="search" class="input" placeholder="Buscar por aliado, descripción o categoría" aria-label="Buscar ofertas" [ngModel]="busqueda()" (ngModelChange)="filtrar(busqueda, $event)" />
+  <div role="tabpanel" id="panel-ofertas" aria-labelledby="vista-ofertas" [hidden]="vista() !== 'ofertas'">
+    <app-tabla-admin
+      #tablaOfertas
+      idTabla="ofertas"
+      titulo="Ofertas de aliados"
+      unidad="ofertas"
+      [datos]="ofertas()"
+      [columnas]="columnasOfertas"
+      [identificar]="identificarOferta"
+      [buscar]="buscarOferta"
+      etiquetaBusqueda="Buscar por aliado, descripción o categoría"
+      [(busqueda)]="busqueda"
+      [filtroExterno]="filtroAdicional()"
+      (limpiarExternos)="filtroFamilia.set('')"
+      [cargando]="cargando()"
+      [error]="error()"
+      tituloError="No pudimos cargar los datos de Alianzas."
+      (reintentar)="cargarOfertas()"
+      tituloVacio="Aún no hay ofertas publicadas.">
+      <div tabla-controles class="field">
+        <label for="ofertas-familia">Filtrar por familia</label>
+        <select id="ofertas-familia" class="input" [ngModel]="filtroFamilia()" (ngModelChange)="filtroFamilia.set($event)">
+          <option value="">Todas las familias</option>
+          @for (familia of familias; track familia) {
+            <option [value]="familia">{{ familia }}</option>
+          }
+        </select>
       </div>
-      <select class="input select" aria-label="Filtrar por familia" [ngModel]="filtroFamilia()" (ngModelChange)="filtrar(filtroFamilia, $event)">
-        <option value="">Todas las familias</option>
-        @for (familia of familias; track familia) {
-          <option [value]="familia">{{ familia }}</option>
+
+      <ng-template [appCeldaTabla]="tablaOfertas" columna="aliado" let-o>
+        <div class="person">
+          <span class="logo-tile" aria-hidden="true">{{ iniciales(o) }}</span>
+          <div class="persona-datos">
+            <span class="cell-strong">{{ o.aliado }}</span>
+            <span class="cell-sub">{{ o.categoria || o.tipo }}</span>
+          </div>
+        </div>
+      </ng-template>
+
+      <ng-template [appCeldaTabla]="tablaOfertas" columna="descripcion" let-o>
+        <span class="clamp-2">{{ o.descripcion || 'Sin descripción' }}</span>
+      </ng-template>
+
+      <ng-template [appCeldaTabla]="tablaOfertas" columna="estado" let-o>
+        <span [class]="'badge ' + (o.destacada ? 'badge-activo' : 'badge-suspendido')">{{ o.destacada ? 'Destacada' : 'Publicada' }}</span>
+      </ng-template>
+
+      <ng-template [appCeldaTabla]="tablaOfertas" columna="usuarios" let-o>
+        {{ o.usuarios.toLocaleString('es-CO') }}
+      </ng-template>
+
+      <ng-template [appCeldaTabla]="tablaOfertas" columna="acciones" let-o>
+        <app-row-menu [acciones]="accionesDe(o)" [etiqueta]="'Acciones de ' + o.aliado" (seleccion)="alElegirAccion($event, o)" />
+      </ng-template>
+
+      <button tabla-accion-vacia type="button" class="btn btn-primary" (click)="abrirFormulario()">Nueva oferta</button>
+    </app-tabla-admin>
+  </div>
+
+  <div role="tabpanel" id="panel-solicitudes" aria-labelledby="vista-solicitudes" [hidden]="vista() !== 'solicitudes'">
+    <app-tabla-admin
+      #tablaSolicitudes
+      idTabla="solicitudes"
+      titulo="Solicitudes recibidas"
+      unidad="solicitudes"
+      [datos]="solicitudes()"
+      [columnas]="columnasRevision"
+      [identificar]="identificarSolicitud"
+      [buscar]="buscarSolicitud"
+      etiquetaBusqueda="Buscar por radicado, solicitante o producto"
+      [cargando]="cargandoSolicitudes()"
+      [error]="errorSolicitudes()"
+      tituloError="No pudimos cargar las solicitudes."
+      (reintentar)="cargarSolicitudes()"
+      tituloVacio="Aún no hay solicitudes."
+      textoVacio="Cuando un usuario solicite un producto de un aliado, aparecerá aquí para su revisión."
+      iconoVacio="briefcase">
+      <ng-template [appCeldaTabla]="tablaSolicitudes" columna="radicado" let-s>
+        <span class="cell-strong">{{ s.radicado }}</span>
+      </ng-template>
+
+      <ng-template [appCeldaTabla]="tablaSolicitudes" columna="solicitante" let-s>
+        <span class="cell-strong">{{ s.nombre }}</span>
+        <span class="cell-sub">{{ s.correo }}</span>
+      </ng-template>
+
+      <ng-template [appCeldaTabla]="tablaSolicitudes" columna="producto" let-s>
+        <span class="cell-strong">{{ s.producto }}</span>
+        <span class="cell-sub">{{ s.aliado }}</span>
+      </ng-template>
+
+      <ng-template [appCeldaTabla]="tablaSolicitudes" columna="monto" let-s>
+        <span class="cifra">{{ s.monto | moneda }}</span>
+      </ng-template>
+
+      <ng-template [appCeldaTabla]="tablaSolicitudes" columna="estado" let-s>
+        <span [class]="'badge ' + claseEstado(s.estado)">{{ s.estado }}</span>
+      </ng-template>
+
+      <ng-template [appCeldaTabla]="tablaSolicitudes" columna="acciones" let-s>
+        @if (sePuedeDecidir(s)) {
+          <app-row-menu [acciones]="accionesSolicitud" [etiqueta]="'Decidir la solicitud ' + s.radicado"
+            (seleccion)="decidirSolicitud($event, s)" />
         }
-      </select>
-    </div>
-
-    <div class="table-wrap">
-      <table class="table">
-        <caption class="sr-only">Ofertas de aliados</caption>
-        <thead>
-          <tr>
-            <th scope="col">Aliado</th>
-            <th scope="col" class="hide-md">Familia</th>
-            <th scope="col" class="hide-lg">Descripción</th>
-            <th scope="col" class="hide-md">Estado</th>
-            <th scope="col" class="num hide-lg">Usuarios</th>
-            <th scope="col" class="col-actions"><span class="sr-only">Acciones</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          @if (cargando()) {
-            @for (n of esqueletos; track n) {
-              <tr aria-hidden="true">
-                <td>
-                  <div class="person"><span class="skeleton skeleton-circle"></span><span class="skeleton sk-w120"></span></div>
-                </td>
-                <td class="hide-md"><span class="skeleton sk-w80"></span></td>
-                <td class="hide-lg"><span class="skeleton sk-w160"></span></td>
-                <td class="hide-md"><span class="skeleton sk-w80"></span></td>
-                <td class="num hide-lg"><span class="skeleton sk-w80 sk-right"></span></td>
-                <td></td>
-              </tr>
-            }
-          } @else {
-            @for (fila of filas(); track fila.oferta.id) {
-              @let o = fila.oferta;
-              <tr>
-                <td>
-                  <div class="person">
-                    <span class="logo-tile" aria-hidden="true">{{ iniciales(o) }}</span>
-                    <div class="persona-datos">
-                      <span class="cell-strong">{{ o.aliado }}</span>
-                      <span class="cell-sub">{{ o.categoria || o.tipo }}</span>
-                    </div>
-                  </div>
-                </td>
-                <td class="hide-md">{{ o.familia }}</td>
-                <td class="hide-lg"><span class="clamp-2">{{ o.descripcion || 'Sin descripción' }}</span></td>
-                <td class="hide-md">
-                  <span [class]="'badge ' + (o.destacada ? 'badge-activo' : 'badge-suspendido')">{{ o.destacada ? 'Destacada' : 'Publicada' }}</span>
-                </td>
-                <td class="num hide-lg">{{ o.usuarios.toLocaleString('es-CO') }}</td>
-                <td class="col-actions">
-                  <app-row-menu [acciones]="fila.acciones" [etiqueta]="'Acciones de ' + o.aliado" (seleccion)="alElegirAccion($event, o)" />
-                </td>
-              </tr>
-            }
-          }
-        </tbody>
-      </table>
-
-      @if (!cargando() && filtradas().length === 0) {
-        <app-estado-vacio titulo="No hay ofertas que coincidan con estos filtros." texto="Ajusta la búsqueda o crea una nueva oferta.">
-          @if (hayFiltros()) {
-            <button type="button" class="btn btn-secondary" (click)="limpiarFiltros()">Limpiar filtros</button>
-          }
-          <button type="button" class="btn btn-primary" (click)="abrirFormulario()">Nueva oferta</button>
-        </app-estado-vacio>
-      }
-    </div>
-
-    @if (!cargando() && filtradas().length > 0) {
-      <app-paginacion
-        [desde]="paginador.rango().desde"
-        [hasta]="paginador.rango().hasta"
-        [total]="filtradas().length"
-        [pagina]="paginador.paginaActual()"
-        [totalPaginas]="paginador.totalPaginas()"
-        unidad="ofertas"
-        (cambiar)="paginador.cambiar($event)" />
-    }
-  } @else {
-    <div class="table-wrap">
-      @if (solicitudes().length === 0) {
-        <app-estado-vacio
-          icono="briefcase"
-          titulo="Aún no hay solicitudes."
-          texto="Cuando un usuario solicite un producto de un aliado, aparecerá aquí para su revisión." />
-      } @else {
-        <table class="table">
-          <caption class="sr-only">Solicitudes recibidas</caption>
-          <thead>
-            <tr>
-              <th scope="col">Radicado</th>
-              <th scope="col">Solicitante</th>
-              <th scope="col" class="hide-md">Producto</th>
-              <th scope="col" class="num hide-md">Monto</th>
-              <th scope="col" class="hide-lg">Fecha</th>
-              <th scope="col">Estado</th>
-              @if (puedeAprobar) {
-                <th scope="col" class="col-actions"><span class="sr-only">Acciones</span></th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            @for (s of solicitudes(); track s.radicado) {
-              <tr>
-                <td class="cell-strong">{{ s.radicado }}</td>
-                <td>
-                  <span class="cell-strong">{{ s.nombre }}</span>
-                  <span class="cell-sub">{{ s.correo }}</span>
-                </td>
-                <td class="hide-md">
-                  <span class="cell-strong">{{ s.producto }}</span>
-                  <span class="cell-sub">{{ s.aliado }}</span>
-                </td>
-                <td class="num hide-md">{{ s.monto | moneda }}</td>
-                <td class="hide-lg">{{ s.fecha }}</td>
-                <td><span [class]="'badge ' + claseEstado(s.estado)">{{ s.estado }}</span></td>
-                @if (puedeAprobar) {
-                  <td class="col-actions">
-                    @if (sePuedeDecidir(s)) {
-                      <app-row-menu [acciones]="accionesSolicitud" [etiqueta]="'Decidir la solicitud ' + s.radicado" (seleccion)="decidirSolicitud($event, s)" />
-                    }
-                  </td>
-                }
-              </tr>
-            }
-          </tbody>
-        </table>
-      }
-    </div>
-  }
+      </ng-template>
+    </app-tabla-admin>
+  </div>
 </section>
 
 @if (modal(); as m) {

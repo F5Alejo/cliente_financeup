@@ -328,6 +328,8 @@ export class AlianzasService {
 
   /** Solicitudes que ve el admin (GET /admin/solicitudes-credito). */
   readonly solicitudes = signal<Solicitud[]>([]);
+  readonly cargandoSolicitudesAdmin = signal(false);
+  readonly errorSolicitudesAdmin = signal('');
 
   /** Solicitudes del usuario con sesión (GET /solicitud-credito/usuario/:id). */
   readonly misSolicitudes = signal<MiSolicitud[]>([]);
@@ -430,7 +432,12 @@ export class AlianzasService {
 
   /** Carga las solicitudes de crédito para el panel de administración. */
   cargarSolicitudesAdmin(): void {
-    this.http.get<SolicitudAdminMid[]>(`${API_URL}/admin/solicitudes-credito`).subscribe({
+    if (this.cargandoSolicitudesAdmin()) return;
+    this.cargandoSolicitudesAdmin.set(true);
+    this.errorSolicitudesAdmin.set('');
+    this.http.get<SolicitudAdminMid[]>(`${API_URL}/admin/solicitudes-credito`).pipe(
+      finalize(() => this.cargandoSolicitudesAdmin.set(false)),
+    ).subscribe({
       next: (lista) =>
         this.solicitudes.set(
           lista.map((s) => ({
@@ -446,7 +453,7 @@ export class AlianzasService {
             estado: ESTADOS[s.estado] ?? s.estado,
           }))
         ),
-      error: (error) => this.error.set(mensajeDeError(error)),
+      error: (error) => this.errorSolicitudesAdmin.set(mensajeDeError(error)),
     });
   }
 
