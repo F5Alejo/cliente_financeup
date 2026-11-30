@@ -1,5 +1,5 @@
 import { finalize } from 'rxjs';
-import { Component, computed, inject, signal } from '@angular/core';
+import { afterNextRender, Component, computed, DOCUMENT, inject, Injector, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { FinanzasMenuComponent } from '../finanzas-menu/finanzas-menu';
 import { MetasService, Meta } from '../../../services/metas';
@@ -10,7 +10,8 @@ import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/
 import { IconComponent } from '../../../shared/components/icon/icon';
 import { MedidorComponent } from '../../../shared/graficas/medidor';
 import { MonedaPipe } from '../../../pipes/moneda.pipe';
-import { pesos, pesosCortos } from '../../../shared/graficas/comun';
+import { CifraAnimadaComponent } from '../../../shared/components/cifra-animada/cifra-animada';
+import { pesos } from '../../../shared/graficas/comun';
 import { BotonComponent } from '../../../shared/components/ui/boton/boton';
 import { EstadoVacioComponent } from '../../../shared/components/estado-vacio/estado-vacio';
 import { EsqueletoComponent } from '../../../shared/components/ui/esqueleto/esqueleto';
@@ -22,13 +23,15 @@ const ABONOS_RAPIDOS = [50_000, 100_000, 200_000];
 
 @Component({
   selector: 'app-metas',
-  imports: [EsqueletoComponent, FormsModule, FinanzasMenuComponent, CursoBannerComponent, BandaSeccionComponent, IconComponent, MedidorComponent, MonedaPipe, BotonComponent, EstadoVacioComponent],
+  imports: [CifraAnimadaComponent, EsqueletoComponent, FormsModule, FinanzasMenuComponent, CursoBannerComponent, BandaSeccionComponent, IconComponent, MedidorComponent, MonedaPipe, BotonComponent, EstadoVacioComponent],
   templateUrl: './metas.html',
   styleUrls: ['../finanzas-pagina.css', './metas.css'],
 })
 export class MetasComponent {
   private metasService = inject(MetasService);
   private toastService = inject(ToastService);
+  private readonly documento = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
 
   readonly cargando = this.metasService.cargando;
   readonly cargaInicial = computed(() => this.cargando() && !this.metasService.metas().length);
@@ -43,13 +46,13 @@ export class MetasComponent {
   }
 
   readonly abonosRapidos = ABONOS_RAPIDOS;
-  readonly corto = pesosCortos;
 
   // ---------------------------------------------------------------
   // Listado, filtro y orden
   // ---------------------------------------------------------------
 
   filtro = signal<Filtro>('curso');
+  readonly metaRecienCumplida = signal<number | null>(null);
   /** true: primero las que menos avance llevan (las que más atención piden). */
   ordenAscendente = signal(false);
 
@@ -75,6 +78,11 @@ export class MetasComponent {
 
   alternarOrden(): void {
     this.ordenAscendente.update((v) => !v);
+  }
+
+  cambiarFiltro(filtro: Filtro): void {
+    this.metaRecienCumplida.set(null);
+    this.filtro.set(filtro);
   }
 
   // ---------------------------------------------------------------
@@ -170,6 +178,16 @@ export class MetasComponent {
       finalize(() => this.abonoPendiente.set(null)),
     ).subscribe({
       next: (editada) => {
+        if (editada.cumplida && !meta.cumplida) {
+          this.metaRecienCumplida.set(editada.id);
+          // La tarjeta conserva su medidor al completar un abono desde «En curso».
+          if (this.filtro() === 'curso') this.filtro.set('todas');
+          afterNextRender(() => {
+            if (this.documento.activeElement === this.documento.body) {
+              this.documento.getElementById('meta-titulo-' + editada.id)?.focus({ preventScroll: true });
+            }
+          }, { injector: this.injector });
+        }
         this.toastService.success(
           editada.cumplida
             ? `¡Cumpliste «${meta.nombre}»!`

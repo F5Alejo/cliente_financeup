@@ -16,6 +16,7 @@ const TRAMOS = 24;
       class="medidor"
       [class.medidor--oscuro]="sobre() === 'oscuro'"
       [class.medidor--plano]="plano()"
+      [class.medidor--animado]="animar()"
       role="meter"
       [attr.aria-label]="etiqueta()"
       aria-valuemin="0"
@@ -45,6 +46,9 @@ const TRAMOS = 24;
     .medidor--oscuro i { background: rgba(182, 223, 192, 0.2); }
     .medidor--oscuro i.lleno { background: var(--lime); }
     .medidor--plano i { height: 100% !important; }
+    @media (prefers-reduced-motion: no-preference) {
+      .medidor--animado i { transition: background-color var(--dur-base) var(--ease-out); }
+    }
   `,
 })
 export class MedidorComponent {
@@ -54,6 +58,7 @@ export class MedidorComponent {
   sobre = input<'claro' | 'oscuro'>('claro');
   /** Tramos de igual altura, para espacios muy bajos. */
   plano = input(false);
+  animar = input(false);
 
   readonly valorAcotado = computed(() => Math.max(0, Math.min(this.valor(), this.maximo())));
   readonly porcentaje = computed(() =>

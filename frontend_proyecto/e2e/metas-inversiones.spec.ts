@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import type { Inversion, NuevaInversion } from '../src/app/services/inversiones';
 import type { Meta, NuevaMeta } from '../src/app/services/metas';
 import { demorarMid, prepararFinanzas, USUARIO_PRUEBA } from './finanzas-fixtures';
@@ -112,6 +113,29 @@ test.beforeEach(async ({ page }) => {
   await prepararFinanzas(page);
 });
 
+test.describe('Movimiento reducido', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('el saldo de Finanzas muestra el importe final desde el primer render', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-11-25T15:00:00Z'));
+    await simularMetas(page);
+    await page.route(`**${RUTA_INVERSIONES}`, (ruta) =>
+      ruta.fulfill({ json: { inversiones: [], grafica: [] } }),
+    );
+    await page.route(`**/v1/movimientos/usuario/${USUARIO_PRUEBA.id}`, (ruta) =>
+      ruta.fulfill({ json: [{ id: 1, tipo: 'ingreso', valor: 350_000, categoria: 'Salario',
+        concepto: 'Pago de prueba', fecha: '2026-11-20' }] }),
+    );
+
+    await page.goto('/#/finanzas');
+    const saldo = page.locator('.saldo__cifra app-cifra-animada');
+    const importes = await saldo.evaluate((raiz) =>
+      Array.from(raiz.querySelectorAll('span'), (texto) => texto.textContent),
+    );
+    expect(importes).toEqual(['$\u00a0350.000', '$\u00a0350.000']);
+  });
+});
+
 test('las tarjetas de metas reservan el espacio hasta que responde el MID', async ({ page }) => {
   await simularMetas(page, true);
   await page.goto('/#/metas');
@@ -211,12 +235,44 @@ test.describe('Metas', () => {
     expect(peticion.postDataJSON()).toEqual({ valor });
     await expect(page.getByText(`Abonaste $ 50.000 a «${META.nombre}».`, { exact: true })).toBeVisible();
     await expect(meta).toContainText('$ 250.000');
+    await expect(page.locator('.banda-cifras app-cifra-animada [aria-hidden="true"]'))
+      .toHaveText('$ 250.000');
+  });
+
+  test('abonar hasta el objetivo muestra Cumplida, el medidor lleno y el toast', async ({ page }) => {
+    const meta = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: META.nombre }) });
+    const medidor = meta.getByRole('meter', { name: `Avance de ${META.nombre}` });
+    await expect(medidor).toHaveAttribute('aria-valuenow', String(META.actual));
+    await expect(medidor.locator('i').first()).toHaveCSS('transition-duration', '0.45s');
+
+    await meta.getByRole('button', { name: 'Abonar', exact: true }).click();
+    const abono = meta.getByRole('group', { name: `Abonar a ${META.nombre}` });
+    await abono.getByLabel('Otro monto').fill(String(META.objetivo - META.actual));
+    await abono.getByRole('button', { name: 'Abonar', exact: true }).click();
+
+    await expect(page.getByRole('button', { name: /Todas/, pressed: true })).toBeVisible();
+    await expect(meta.getByText('Cumplida', { exact: true })).toBeVisible();
+    await expect(medidor).toHaveAttribute('aria-valuenow', String(META.objetivo));
+    await expect(medidor.locator('i:not(.lleno)')).toHaveCount(0);
+    await expect(page.getByText(`¡Cumpliste «${META.nombre}»!`, { exact: true })).toBeVisible();
+    await expect(page.locator('.banda-cifras app-cifra-animada [aria-hidden="true"]'))
+      .toHaveText('$ 1.000.000');
+  });
+
+  test('Metas pasa axe con el formulario de abono abierto', async ({ page }) => {
+    await page.getByRole('button', { name: 'Abonar', exact: true }).click();
+    await expect(page.getByLabel('Otro monto')).toBeVisible();
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    const graves = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+    expect(graves.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
   });
 });
 
 test.describe('Inversiones', () => {
   test('con la gráfica vacía muestra el aviso de que no hay historial', async ({ page }) => {
     await abrirInversiones(page, true);
+    await expect(page.locator('.tarjeta-banda__cifra app-cifra-animada [aria-hidden="true"]'))
+      .toHaveText('$ 1.050.000');
     await expect(page.getByText('Aún no hay historial guardado de tus inversiones para graficar.')).toBeVisible();
   });
 

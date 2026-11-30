@@ -24,6 +24,18 @@ describe('Header', () => {
     expect(component).toBeTruthy();
   });
 
+  it('identifica el enlace activo como página actual', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/home');
+    await fixture.whenStable();
+
+    const raiz: HTMLElement = fixture.nativeElement;
+    const enlaces = raiz.querySelectorAll('.nav-link[aria-current="page"]');
+    expect(enlaces).toHaveLength(1);
+    expect(enlaces[0].classList.contains('active')).toBe(true);
+    expect(enlaces[0].textContent?.trim()).toBe('Inicio');
+  });
+
   it('oculta el botón y desactiva el atajo en las rutas de Admin', async () => {
     vi.spyOn(component.authService, 'estaAutenticado').mockReturnValue(true);
     const router = TestBed.inject(Router);

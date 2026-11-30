@@ -52,4 +52,19 @@ describe('Finanzas', () => {
     expect(tarjetas.every((tarjeta) => tarjeta.querySelector('.vacio'))).toBe(true);
     expect(raiz.querySelector('app-columnas')).toBeNull();
   });
+
+  it('usa la cifra animada solo en el saldo del mes', async () => {
+    const servicio = TestBed.inject(FinanzasService);
+    const fecha = new Date().toLocaleDateString('sv-SE');
+    servicio.movimientos.set([
+      { id: 1, concepto: 'Pago', tipo: 'ingreso', valor: 350_000, categoria: 'Salario',
+        fecha, metodoPago: 'Efectivo' },
+    ]);
+    await fixture.whenStable();
+
+    const raiz: HTMLElement = fixture.nativeElement;
+    expect(raiz.querySelectorAll('app-cifra-animada')).toHaveLength(1);
+    expect(raiz.querySelector('.saldo__cifra app-cifra-animada .visualmente-oculto')?.textContent)
+      .toBe('$\u00a0350.000');
+  });
 });

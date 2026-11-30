@@ -74,7 +74,8 @@ async function leerBanda(page: Page) {
   const entro = aPesos(await cifras.locator('div', { hasText: 'Entró' }).locator('dd').innerText());
   const saldoDiv = cifras.locator('div').nth(2);
   const etiqueta = await saldoDiv.locator('dt').innerText();
-  const saldo = aPesos(await saldoDiv.locator('dd').innerText()) * (etiqueta.startsWith('Faltó') ? -1 : 1);
+  const saldoVisual = await saldoDiv.locator('app-cifra-animada [aria-hidden="true"]').innerText();
+  const saldo = aPesos(saldoVisual) * (etiqueta.startsWith('Faltó') ? -1 : 1);
   return { entro, saldo };
 }
 

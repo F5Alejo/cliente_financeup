@@ -43,7 +43,7 @@
         @if (cargandoMovimientos) {
           <app-esqueleto ancho="5ch" alto="1lh" />
         } @else {
-          {{ disponible | moneda }}
+          <app-cifra-animada [valor]="disponible" />
         }
       </p>
     } @else {

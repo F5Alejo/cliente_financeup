@@ -73,6 +73,10 @@
   color: var(--lime);
 }
 
+.hero-palabra {
+  display: inline-block;
+}
+
 .hero-subtitulo {
   margin: 0 0 var(--esp-8);
   max-width: 38ch;

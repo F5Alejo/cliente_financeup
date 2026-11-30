@@ -52,6 +52,9 @@
 
 .nav-link {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   border-radius: var(--r-md);
   padding: 0.45rem 0.8rem;
   color: var(--ink-body);
@@ -66,13 +69,17 @@
   position: absolute;
   left: 0.85rem;
   right: 0.85rem;
-  bottom: -0.45rem;
+  bottom: var(--esp-1);
   height: 2px;
   border-radius: 2px;
   background: var(--brand-strong);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 0.25s var(--ease-out);
+  transition: none;
+}
+
+.nav-link:focus-visible {
+  outline-offset: -2px;
 }
 
 .nav-link:hover {
@@ -84,8 +91,21 @@
   font-weight: 600;
 }
 
-.nav-link.active::after {
+.nav-link.active::after,
+.nav-link:focus-visible::after {
   transform: scaleX(1);
+}
+
+@media (hover: hover) {
+  .nav-link:hover::after {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nav-link::after {
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
 }
 
 .auth-actions {

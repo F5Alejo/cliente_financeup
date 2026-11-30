@@ -8,6 +8,7 @@ import { ToastService } from '../../../shared/services/toast';
 import { mensajeDeError } from '../../../services/api';
 import { EstadoVacioComponent } from '../../../shared/components/estado-vacio/estado-vacio';
 import { MonedaPipe } from '../../../pipes/moneda.pipe';
+import { CifraAnimadaComponent } from '../../../shared/components/cifra-animada/cifra-animada';
 import { CursoBannerComponent } from '../../../shared/components/curso-banner/curso-banner';
 import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
 import { IconComponent } from '../../../shared/components/icon/icon';
@@ -26,6 +27,7 @@ const NIVEL_RIESGO: Record<Riesgo, number> = { Bajo: 1, Medio: 2, Alto: 3 };
 @Component({
   selector: 'app-inversiones',
   imports: [
+    CifraAnimadaComponent,
     EsqueletoComponent,
     FinanzasMenuComponent,
     FormsModule,

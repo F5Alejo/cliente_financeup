@@ -10,6 +10,7 @@ import { ToastService } from '../../../shared/services/toast';
 import { mensajeDeError } from '../../../services/api';
 import { EstadoVacioComponent } from '../../../shared/components/estado-vacio/estado-vacio';
 import { MonedaPipe } from '../../../pipes/moneda.pipe';
+import { CifraAnimadaComponent } from '../../../shared/components/cifra-animada/cifra-animada';
 import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
 import { IconComponent, NombreIcono } from '../../../shared/components/icon/icon';
 import { BotonComponent } from '../../../shared/components/ui/boton/boton';
@@ -51,6 +52,7 @@ type ColumnaOrden = 'fecha' | 'concepto' | 'categoria' | 'tipo' | 'valor';
 @Component({
   selector: 'app-libro-mayor',
   imports: [
+    CifraAnimadaComponent,
     EsqueletoComponent,
     FinanzasMenuComponent,
     FormsModule,

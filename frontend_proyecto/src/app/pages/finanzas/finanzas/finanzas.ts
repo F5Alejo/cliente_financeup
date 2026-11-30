@@ -7,6 +7,7 @@ import { MetasService } from '../../../services/metas';
 import { InversionesService } from '../../../services/inversiones';
 import { FinanzasMenuComponent } from '../finanzas-menu/finanzas-menu';
 import { MonedaPipe } from '../../../pipes/moneda.pipe';
+import { CifraAnimadaComponent } from '../../../shared/components/cifra-animada/cifra-animada';
 import { CursoBannerComponent } from '../../../shared/components/curso-banner/curso-banner';
 import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
 import { IconComponent, NombreIcono } from '../../../shared/components/icon/icon';
@@ -49,6 +50,7 @@ interface Comparacion {
 @Component({
   selector: 'app-finanzas',
   imports: [
+    CifraAnimadaComponent,
     EsqueletoComponent,
     TarjetaFocoDirective,
     FinanzasMenuComponent,

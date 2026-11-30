@@ -65,7 +65,7 @@ export class HomeComponent {
     private router: Router,
     private authService: AuthService,
   ) {
-    afterNextRender(() => this.aplicarPausa());
+    afterNextRender(() => this.aplicarPausa(true));
     inject(DestroyRef).onDestroy(() => {
       this.animaciones?.revert();
       this.documento.documentElement.classList.remove(CLASE_PAUSA);
@@ -183,15 +183,15 @@ export class HomeComponent {
     }
   }
 
-  private aplicarPausa(): void {
+  private aplicarPausa(revelarTitular = false): void {
     this.animaciones?.revert();
     this.animaciones = undefined;
     const pausado = this.movimientoPausado();
     this.documento.documentElement.classList.toggle(CLASE_PAUSA, pausado);
-    if (!pausado) this.animar();
+    if (!pausado) this.animar(revelarTitular);
   }
 
-  private animar(): void {
+  private animar(revelarTitular: boolean): void {
     const raiz = this.raiz.nativeElement;
     const buscar = gsap.utils.selector(raiz);
     gsap.registerPlugin(ScrollTrigger);
@@ -200,6 +200,15 @@ export class HomeComponent {
       '(prefers-reduced-motion: no-preference)',
       () => {
         // El contenido queda visible cuando se revierte el contexto.
+        if (revelarTitular) {
+          gsap.from(buscar('.hero-palabra'), {
+            opacity: 0,
+            y: 10,
+            duration: 0.35,
+            stagger: 0.06,
+            ease: 'power3.out',
+          });
+        }
         gsap.from(buscar('.barra'), {
           scaleY: 0,
           duration: 0.8,
@@ -256,5 +265,7 @@ export class HomeComponent {
       },
       raiz,
     );
+    // El titular solo se revela durante la carga inicial.
+    revelarTitular = false;
   }
 }
