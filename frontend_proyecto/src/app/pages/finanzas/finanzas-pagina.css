@@ -116,6 +116,40 @@ app-banda-seccion {
   outline-offset: 2px;
 }
 
+/* Con appSegmentoDeslizante la pastilla blanca es un ::before del grupo que viaja
+   al botón presionado (--seg-x, --seg-w). El estado sigue en aria-pressed. */
+.segmentos--deslizante {
+  position: relative;
+  isolation: isolate;
+}
+
+.segmentos--deslizante::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  width: var(--seg-w, 0);
+  translate: var(--seg-x, 0) 0;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(10, 42, 23, 0.12), 0 0 0 1px var(--line);
+  transition: translate var(--dur-base) var(--ease-sube), width var(--dur-base) var(--ease-sube);
+}
+
+.segmentos--deslizante .segmento--activo,
+.segmentos--deslizante .segmento--activo:hover {
+  background: transparent;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segmentos--deslizante::before {
+    transition: none;
+  }
+}
+
 /* ---------- Formularios ---------- */
 .nueva h2 {
   margin-bottom: 16px;
