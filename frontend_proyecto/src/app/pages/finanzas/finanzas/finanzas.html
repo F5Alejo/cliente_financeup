@@ -51,6 +51,12 @@
 </app-banda-seccion>
 
 <main class="panel">
+  @if (error) {
+    <app-estado-vacio titulo="No pudimos cargar tus finanzas." [texto]="error" icono="bar-chart">
+      <app-boton variante="secundario" (accion)="recargar()">Intentar de nuevo</app-boton>
+    </app-estado-vacio>
+  }
+
   <!-- Flujo de 6 meses + cómo voy este mes -->
   <section class="bloque bloque--flujo" aria-labelledby="flujo-titulo">
     <div class="bloque__cabeza">
@@ -174,11 +180,15 @@
         <h2 id="inv-titulo">Tu portafolio</h2>
         <a class="enlace" routerLink="/inversiones">Inversiones <app-icon nombre="chevron-right" [tamano]="16" /></a>
       </div>
-      <p class="bloque__lectura">
-        Vale <strong class="cifra">{{ crecimiento[crecimiento.length - 1].valor | moneda }}</strong>,
-        {{ crecimientoPct >= 0 ? 'un ' + crecimientoPct + ' % más' : 'un ' + -crecimientoPct + ' % menos' }} que hace seis meses.
-      </p>
-      <app-grafica-linea [puntos]="crecimiento" titulo="Valor del portafolio en los últimos seis meses" [alto]="180" />
+      @if (crecimiento.length > 1) {
+        <p class="bloque__lectura">
+          Vale <strong class="cifra">{{ valorPortafolio | moneda }}</strong>,
+          {{ crecimientoPct >= 0 ? 'un ' + crecimientoPct + ' % más' : 'un ' + -crecimientoPct + ' % menos' }} que hace seis meses.
+        </p>
+        <app-grafica-linea [puntos]="crecimiento" titulo="Valor del portafolio en los últimos seis meses" [alto]="180" />
+      } @else {
+        <p class="bloque__lectura">Vale <strong class="cifra">{{ valorPortafolio | moneda }}</strong>. Aún no hay historial para graficar.</p>
+      }
     </section>
   }
 

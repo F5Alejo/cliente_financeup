@@ -9,22 +9,6 @@
   color: var(--lime);
 }
 
-.valor__retiro {
-  display: grid;
-  gap: 8px;
-  margin-top: 10px;
-  padding-top: 14px;
-  border-top: 1px solid rgba(182, 223, 192, 0.18);
-  font-size: 0.9rem;
-  --medidor-alto: 18px;
-}
-
-.valor__retiro-fila {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-}
-
 /* ---------- Distribución de bloques ---------- */
 .panel > .bloque--crecimiento {
   grid-column: span 7;

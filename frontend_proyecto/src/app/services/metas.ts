@@ -1,5 +1,10 @@
-import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable, signal } from '@angular/core';
+import { map, Observable, tap } from 'rxjs';
+
 import { NombreIcono } from '../shared/components/icon/icon';
+import { API_URL, mensajeDeError } from './api';
+import { AuthService } from './auth';
 
 export interface Meta {
   id: number;
@@ -21,62 +26,95 @@ export interface NuevaMeta {
   fechaLimite?: string;
 }
 
-/** Último día del mes que está `n` meses adelante de hoy, en 'YYYY-MM-DD'. */
-function mesesDesdeHoy(n: number): string {
-  const hoy = new Date();
-  const fecha = new Date(hoy.getFullYear(), hoy.getMonth() + n + 1, 0);
-  return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
+/** Lo que responde GET /metas/usuario/:id. */
+interface RespuestaMetas {
+  metas: Meta[] | null;
 }
 
-@Injectable({
-  providedIn: 'root'
-})
+/** El MID manda la fecha límite vacía cuando la meta no tiene una. */
+function limpiar(meta: Meta): Meta {
+  return { ...meta, fechaLimite: meta.fechaLimite || undefined };
+}
+
+/**
+ * Metas de ahorro del usuario de la sesión, guardadas en el backend.
+ * Lee con GET /metas/usuario/:id; crea, edita, abona y borra con
+ * /metas (el MID saca el dueño del token).
+ */
+@Injectable({ providedIn: 'root' })
 export class MetasService {
-  // TODO: reemplazar por llamadas HTTP al backend real cuando esté listo.
-  // Fuente única de datos: la usan tanto las páginas de usuario (finanzas, metas)
-  // como el panel de admin, para que siempre muestren la misma información.
-  metas: Meta[] = [
-    { id: 1, nombre: 'Vacaciones', icono: 'plane', porcentaje: 72, actual: 1800000, objetivo: 2500000, cumplida: false, fechaLimite: mesesDesdeHoy(5) },
-    { id: 2, nombre: 'Emergencia', icono: 'life-buoy', porcentaje: 40, actual: 800000, objetivo: 2000000, cumplida: false, fechaLimite: mesesDesdeHoy(8) },
-    { id: 3, nombre: 'Educación', icono: 'graduation-cap', porcentaje: 100, actual: 5000000, objetivo: 5000000, cumplida: true },
-    { id: 4, nombre: 'Auto', icono: 'car', porcentaje: 25, actual: 1250000, objetivo: 5000000, cumplida: false },
-    { id: 5, nombre: 'Casa propia', icono: 'home', porcentaje: 12, actual: 6000000, objetivo: 50000000, cumplida: false, fechaLimite: mesesDesdeHoy(60) },
-    { id: 6, nombre: 'Viaje fin de año', icono: 'calendar', porcentaje: 55, actual: 1100000, objetivo: 2000000, cumplida: false, fechaLimite: mesesDesdeHoy(1) },
-  ];
+  private http = inject(HttpClient);
+  private auth = inject(AuthService);
 
-  private siguienteId = 7;
+  readonly metas = signal<Meta[]>([]);
+  readonly cargando = signal(false);
+  readonly error = signal('');
 
-  agregarMeta(datos: NuevaMeta): void {
-    const porcentaje = datos.objetivo > 0
-      ? Math.min(100, Math.round((datos.actual / datos.objetivo) * 100))
-      : 0;
+  /** Trae las metas del usuario que inició sesión. */
+  cargar(): void {
+    const id = this.auth.obtenerUsuario()?.id;
+    if (!id) return;
+    this.cargando.set(true);
+    this.error.set('');
 
-    this.metas.push({
-      id: this.siguienteId++,
-      nombre: datos.nombre,
-      icono: datos.icono,
-      actual: datos.actual,
-      objetivo: datos.objetivo,
-      porcentaje,
-      cumplida: datos.actual >= datos.objetivo,
-      fechaLimite: datos.fechaLimite,
+    this.http.get<RespuestaMetas>(`${API_URL}/metas/usuario/${id}`).subscribe({
+      next: (datos) => {
+        this.metas.set((datos.metas ?? []).map(limpiar));
+        this.cargando.set(false);
+      },
+      error: (error) => {
+        this.error.set(mensajeDeError(error));
+        this.cargando.set(false);
+      },
     });
   }
 
-  editarMeta(id: number, cambios: Partial<Meta>): void {
-    const meta = this.metas.find((m) => m.id === id);
-    if (meta) {
-      Object.assign(meta, cambios);
-      if (cambios.actual !== undefined || cambios.objetivo !== undefined) {
-        meta.porcentaje = meta.objetivo > 0
-          ? Math.min(100, Math.round((meta.actual / meta.objetivo) * 100))
-          : 0;
-        meta.cumplida = meta.actual >= meta.objetivo;
-      }
-    }
+  agregarMeta(datos: NuevaMeta): Observable<Meta> {
+    return this.http.post<Meta>(`${API_URL}/metas`, datos).pipe(
+      map(limpiar),
+      tap((nueva) => this.metas.update((lista) => [...lista, nueva])),
+    );
   }
 
-  eliminarMeta(id: number): void {
-    this.metas = this.metas.filter((m) => m.id !== id);
+  /** El PUT reemplaza la meta entera: se mezclan los cambios con lo que ya tiene. */
+  editarMeta(meta: Meta, cambios: Partial<NuevaMeta>): Observable<Meta> {
+    const datos: NuevaMeta = {
+      nombre: meta.nombre,
+      icono: meta.icono,
+      actual: meta.actual,
+      objetivo: meta.objetivo,
+      fechaLimite: meta.fechaLimite,
+      ...cambios,
+    };
+    return this.http.put<Meta>(`${API_URL}/metas/${meta.id}`, datos).pipe(
+      map(limpiar),
+      tap((editada) => this.reemplazar(editada)),
+    );
+  }
+
+  /** Suma un abono a lo ahorrado (PUT /metas/:id/abono) y recalcula el porcentaje. */
+  abonar(meta: Meta, valor: number): Observable<Meta> {
+    return this.http
+      .put<{ actual: number; objetivo: number }>(`${API_URL}/metas/${meta.id}/abono`, { valor })
+      .pipe(
+        map(({ actual, objetivo }) => ({
+          ...meta,
+          actual,
+          objetivo,
+          porcentaje: objetivo > 0 ? Math.min(100, Math.round((actual / objetivo) * 100)) : 0,
+          cumplida: objetivo > 0 && actual >= objetivo,
+        })),
+        tap((editada) => this.reemplazar(editada)),
+      );
+  }
+
+  eliminarMeta(id: number): Observable<unknown> {
+    return this.http.delete(`${API_URL}/metas/${id}`).pipe(
+      tap(() => this.metas.update((lista) => lista.filter((m) => m.id !== id))),
+    );
+  }
+
+  private reemplazar(meta: Meta): void {
+    this.metas.update((lista) => lista.map((m) => (m.id === meta.id ? meta : m)));
   }
 }
