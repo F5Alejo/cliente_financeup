@@ -91,7 +91,17 @@
   @if (conSesion && !error()) {
     @let misCursosEnCarga = cargaInicial || (cargandoAvance() && !misCursos().length);
     <section class="mis-cursos" aria-labelledby="mis-cursos-titulo" [attr.aria-busy]="misCursosEnCarga ? 'true' : null">
-      <h2 id="mis-cursos-titulo" class="escuela__nombre">Mis cursos</h2>
+      <div class="mis-cursos__cabeza">
+        <h2 id="mis-cursos-titulo" class="escuela__nombre">Mis cursos</h2>
+        @if (!misCursosEnCarga && misCursos().length) {
+          @let r = resumenMisCursos();
+          <p class="mis-cursos__resumen">
+            <span><b class="cifra">{{ r.enCurso }}</b> en curso<span class="visualmente-oculto">,</span></span>
+            <span><b class="cifra">{{ r.porEmpezar }}</b> por empezar<span class="visualmente-oculto">,</span></span>
+            <span><b class="cifra">{{ r.terminados }}</b> {{ r.terminados === 1 ? 'terminado' : 'terminados' }}</span>
+          </p>
+        }
+      </div>
       @if (misCursosEnCarga) {
         <app-esqueleto [lineas]="2" ancho="18rem" />
       } @else if (errorAvance() && !misCursos().length) {
@@ -99,14 +109,56 @@
           <app-boton variante="secundario" (accion)="recargarAvance()">Intentar de nuevo</app-boton>
         </app-estado-vacio>
       } @else if (misCursos().length) {
-        <ul class="mis-cursos__lista" role="list">
-          @for (curso of misCursos(); track curso.id) {
-            <li>
-              <a [routerLink]="['/educacion/curso', curso.id]">{{ curso.titulo }}</a>
-              <span class="cifra">{{ curso.progreso >= 100 ? 'Terminado' : curso.progreso + ' % de avance' }}</span>
+        <ul class="mis-cursos__lista" id="mis-cursos-lista" role="list">
+          @for (curso of misCursosVisibles(); track curso.id) {
+            @let terminado = curso.progreso >= 100;
+            @let empezado = curso.progreso > 0 && !terminado;
+            <li
+              class="mi-curso presionable"
+              [class.mi-curso--terminado]="terminado"
+              [class.mi-curso--empezado]="empezado"
+            >
+              <div class="mi-curso__cover" aria-hidden="true">
+                @if (curso.imagen) {
+                  <img class="imagen-cobertura" [src]="curso.imagen" alt="" width="64" height="64" loading="lazy" decoding="async" />
+                } @else {
+                  <app-icon nombre="graduation-cap" [tamano]="22" />
+                }
+              </div>
+              <div class="mi-curso__cuerpo">
+                <a class="mi-curso__enlace" [routerLink]="['/educacion/curso', curso.id]">{{ curso.titulo }}</a>
+                <p class="mi-curso__meta">{{ curso.nivel }} · {{ curso.duracion }}</p>
+                <div class="mi-curso__avance">
+                  <span class="mi-curso__barra" aria-hidden="true"
+                    ><span [style.width.%]="curso.progreso"></span
+                  ></span>
+                  <span class="mi-curso__estado cifra">
+                    @if (terminado) {
+                      <app-icon nombre="check" [tamano]="14" /> Terminado
+                    } @else if (empezado) {
+                      {{ curso.progreso }} %<span class="visualmente-oculto"> de avance</span>
+                    } @else {
+                      Sin empezar
+                    }
+                  </span>
+                </div>
+              </div>
+              <app-icon class="mi-curso__flecha" nombre="chevron-right" [tamano]="18" aria-hidden="true" />
             </li>
           }
         </ul>
+        @if (misCursosOrdenados().length > misCursosVisibles().length || verTodosMisCursos()) {
+          <button
+            type="button"
+            class="mis-cursos__mas"
+            aria-controls="mis-cursos-lista"
+            [attr.aria-expanded]="verTodosMisCursos()"
+            (click)="verTodosMisCursos.set(!verTodosMisCursos())"
+          >
+            {{ verTodosMisCursos() ? 'Ver menos' : 'Ver los ' + misCursosOrdenados().length + ' cursos' }}
+            <app-icon class="mis-cursos__giro" nombre="chevron-down" [tamano]="16" />
+          </button>
+        }
       } @else {
         <app-estado-vacio titulo="Aún no tienes cursos empezados." icono="graduation-cap">
           <app-boton (accion)="limpiarFiltros(); filtrosCursos.focus()">Explorar cursos</app-boton>
@@ -218,11 +270,12 @@
                   @if (curso.imagen) {
                     @let prioritaria = curso.id === cursoImagenPrioritaria();
                     <img
-                      class="imagen-cobertura"
+                      class="imagen-cobertura vt-portada"
                       [src]="curso.imagen"
                       alt=""
                       width="260"
                       height="146"
+                      [style.view-transition-name]="'curso-' + curso.id"
                       [attr.loading]="prioritaria ? null : 'lazy'"
                       [attr.fetchpriority]="prioritaria ? 'high' : null"
                     />

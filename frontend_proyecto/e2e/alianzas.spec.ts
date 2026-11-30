@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { demorarMid, prepararFinanzas, USUARIO_PRUEBA } from './finanzas-fixtures';
-import { verificarAccesibilidad } from './accesibilidad';
+import { nombresTransicionRepetidos, verificarAccesibilidad } from './accesibilidad';
 
 const OFERTA = {
   id: 7,
@@ -20,6 +20,26 @@ const OFERTA = {
   cta_secundaria: 'Conocer el producto',
 };
 const RADICADO = 'SOL-PRUEBA';
+
+test('de la oferta al detalle la portada viaja sin errores ni nombres de transición repetidos', async ({ page }) => {
+  const errores: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && !m.text().startsWith('Failed to load resource') && errores.push(m.text()));
+  page.on('pageerror', (e) => errores.push(e.message));
+  await prepararFinanzas(page);
+  await page.route('**/v1/ofertas', (ruta) => ruta.fulfill({ json: [OFERTA] }));
+  await page.route(`**/v1/ofertas/${OFERTA.id}`, (ruta) => ruta.fulfill({ json: OFERTA }));
+
+  await page.goto('/#/alianzas');
+  const foto = page.locator('img.producto__foto');
+  await expect(foto).toHaveCSS('view-transition-name', `oferta-${OFERTA.id}`);
+  expect(await nombresTransicionRepetidos(page)).toEqual([]);
+  await page.getByRole('button', { name: OFERTA.cta_secundaria }).click();
+
+  await expect(page.getByRole('heading', { level: 1, name: OFERTA.promesa })).toBeVisible();
+  await expect(page.locator('.lateral__foto')).toHaveCSS('view-transition-name', `oferta-${OFERTA.id}`);
+  expect(await nombresTransicionRepetidos(page)).toEqual([]);
+  expect(errores).toEqual([]);
+});
 
 test('vitrina, mis solicitudes y ficha muestran sus esqueletos hasta que llega el MID', async ({ page }) => {
   await prepararFinanzas(page);
