@@ -230,6 +230,8 @@ describe('AlianzasService', () => {
   it('carga las solicitudes del usuario de la sesión con estado y fecha legibles', () => {
     crear(true);
     service.cargarMisSolicitudes();
+    expect(service.cargandoSolicitudes()).toBe(true);
+    service.cargarMisSolicitudes();
     http.expectOne(`${API_URL}/solicitud-credito/usuario/6`).flush([
       {
         id_solicitud: 12,
@@ -242,6 +244,7 @@ describe('AlianzasService', () => {
       },
     ]);
 
+    expect(service.cargandoSolicitudes()).toBe(false);
     const solicitud = service.misSolicitudes()[0];
     expect(solicitud.radicado).toBe('SOL-123456');
     expect(solicitud.plazoMeses).toBe(24);
@@ -256,6 +259,7 @@ describe('AlianzasService', () => {
       .expectOne(`${API_URL}/solicitud-credito/usuario/6`)
       .flush({ error: 'El CRUD no responde' }, { status: 502, statusText: 'Bad Gateway' });
 
+    expect(service.cargandoSolicitudes()).toBe(false);
     expect(service.errorSolicitudes()).toBe('El CRUD no responde');
     expect(service.error()).toBe('');
   });

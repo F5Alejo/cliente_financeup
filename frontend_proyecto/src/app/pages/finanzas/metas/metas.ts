@@ -1,4 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
+import { finalize } from 'rxjs';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { FinanzasMenuComponent } from '../finanzas-menu/finanzas-menu';
 import { MetasService, Meta } from '../../../services/metas';
@@ -12,6 +13,7 @@ import { MonedaPipe } from '../../../pipes/moneda.pipe';
 import { pesos, pesosCortos } from '../../../shared/graficas/comun';
 import { BotonComponent } from '../../../shared/components/ui/boton/boton';
 import { EstadoVacioComponent } from '../../../shared/components/estado-vacio/estado-vacio';
+import { EsqueletoComponent } from '../../../shared/components/ui/esqueleto/esqueleto';
 
 type Filtro = 'curso' | 'cumplidas' | 'todas';
 
@@ -20,7 +22,7 @@ const ABONOS_RAPIDOS = [50_000, 100_000, 200_000];
 
 @Component({
   selector: 'app-metas',
-  imports: [FormsModule, FinanzasMenuComponent, CursoBannerComponent, BandaSeccionComponent, IconComponent, MedidorComponent, MonedaPipe, BotonComponent, EstadoVacioComponent],
+  imports: [EsqueletoComponent, FormsModule, FinanzasMenuComponent, CursoBannerComponent, BandaSeccionComponent, IconComponent, MedidorComponent, MonedaPipe, BotonComponent, EstadoVacioComponent],
   templateUrl: './metas.html',
   styleUrls: ['../finanzas-pagina.css', './metas.css'],
 })
@@ -29,6 +31,7 @@ export class MetasComponent {
   private toastService = inject(ToastService);
 
   readonly cargando = this.metasService.cargando;
+  readonly cargaInicial = computed(() => this.cargando() && !this.metasService.metas().length);
   readonly error = this.metasService.error;
 
   constructor() {
@@ -140,31 +143,39 @@ export class MetasComponent {
   // Abonar dinero a una meta
   // ---------------------------------------------------------------
 
+  readonly abonoPendiente = signal<{ rapido: number | null } | null>(null);
   metaAbonando = signal<number | null>(null);
   montoAbono: number | null = null;
 
   abrirAbono(id: number): void {
+    if (this.abonoPendiente()) return;
     this.metaAbonando.set(id);
     this.montoAbono = null;
   }
 
   cancelarAbono(): void {
+    if (this.abonoPendiente()) return;
     this.metaAbonando.set(null);
     this.montoAbono = null;
   }
 
-  abonar(meta: Meta, monto: number | null): void {
+  abonar(meta: Meta, monto: number | null, rapido = false): void {
+    if (this.abonoPendiente()) return;
     if (!monto || monto <= 0) {
       this.toastService.info('Escribe un monto mayor que cero.');
       return;
     }
-    this.metasService.abonar(meta, monto).subscribe({
+    this.abonoPendiente.set({ rapido: rapido ? monto : null });
+    this.metasService.abonar(meta, monto).pipe(
+      finalize(() => this.abonoPendiente.set(null)),
+    ).subscribe({
       next: (editada) => {
         this.toastService.success(
           editada.cumplida
             ? `¡Cumpliste «${meta.nombre}»!`
             : `Abonaste ${pesos(monto)} a «${meta.nombre}».`,
         );
+        this.abonoPendiente.set(null);
         this.cancelarAbono();
       },
       error: (error) => this.toastService.error(mensajeDeError(error)),
@@ -175,6 +186,7 @@ export class MetasComponent {
   // Nueva meta
   // ---------------------------------------------------------------
 
+  readonly guardandoMeta = signal(false);
   mostrarFormularioMeta = signal(false);
   nombreNuevaMeta = '';
   objetivoNuevaMeta: number | null = null;
@@ -189,6 +201,7 @@ export class MetasComponent {
   })();
 
   toggleFormularioMeta(): void {
+    if (this.guardandoMeta()) return;
     this.mostrarFormularioMeta.update((v) => !v);
   }
 
@@ -202,6 +215,7 @@ export class MetasComponent {
   }
 
   guardarNuevaMeta(): void {
+    if (this.guardandoMeta()) return;
     const nombre = this.nombreNuevaMeta.trim();
     const objetivo = this.objetivoNuevaMeta;
     if (!nombre || objetivo === null || objetivo <= 0) {
@@ -209,13 +223,14 @@ export class MetasComponent {
       return;
     }
 
+    this.guardandoMeta.set(true);
     this.metasService.agregarMeta({
       nombre,
       icono: 'target',
       actual: Math.max(0, this.inicialNuevaMeta ?? 0),
       objetivo,
       fechaLimite: this.fechaNuevaMeta || undefined,
-    }).subscribe({
+    }).pipe(finalize(() => this.guardandoMeta.set(false))).subscribe({
       next: () => {
         this.toastService.success('Meta creada.');
         this.nombreNuevaMeta = '';

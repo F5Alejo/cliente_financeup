@@ -12,13 +12,24 @@
     <div class="banda__copy">
       <ng-content select="[banda-antes]" />
       <h1 class="banda__titulo" [id]="idTitulo()">
-        {{ titulo() }}
+        @if (cargando()) {
+          <span class="visualmente-oculto">{{ titulo() }}</span>
+          <app-esqueleto alto="1lh" ancho="75%" />
+        } @else {
+          {{ titulo() }}
+        }
         @if (acento()) {
           <span class="banda__acento">{{ acento() }}</span>
         }
       </h1>
       @if (texto()) {
-        <p class="banda__texto">{{ texto() }}</p>
+        <p class="banda__texto">
+          @if (cargando()) {
+            <app-esqueleto alto="1lh" [lineas]="2" />
+          } @else {
+            {{ texto() }}
+          }
+        </p>
       }
       <ng-content />
     </div>

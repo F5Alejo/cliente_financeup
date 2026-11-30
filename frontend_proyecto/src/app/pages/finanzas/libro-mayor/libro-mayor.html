@@ -17,24 +17,29 @@
   <app-finanzas-menu banda-antes />
 
   <dl class="banda-cifras">
-    <div><dt>Entró</dt><dd class="cifra">{{ totalIngresos | moneda }}</dd></div>
-    <div><dt>Salió</dt><dd class="cifra">{{ totalGastos | moneda }}</dd></div>
-    <div><dt>{{ ahorro >= 0 ? 'Quedó' : 'Faltó' }}</dt><dd class="cifra">{{ abs(ahorro) | moneda }}</dd></div>
+    <div><dt>Entró</dt><dd class="cifra">@if (cargaInicial) { <app-esqueleto ancho="4ch" alto="1lh" /> } @else { {{ totalIngresos | moneda }} }</dd></div>
+    <div><dt>Salió</dt><dd class="cifra">@if (cargaInicial) { <app-esqueleto ancho="4ch" alto="1lh" /> } @else { {{ totalGastos | moneda }} }</dd></div>
+    <div><dt>{{ ahorro >= 0 ? 'Quedó' : 'Faltó' }}</dt><dd class="cifra">@if (cargaInicial) { <app-esqueleto ancho="4ch" alto="1lh" /> } @else { {{ abs(ahorro) | moneda }} }</dd></div>
   </dl>
 
   <div banda-lado class="tarjeta-banda ahorro">
     <p class="tarjeta-banda__etiqueta">{{ hayFiltros ? 'De lo filtrado, ahorraste' : 'De lo que entró, ahorraste' }}</p>
-    <p class="tarjeta-banda__cifra cifra">{{ porcentajeAhorro }} %</p>
-    <app-medidor [valor]="porcentajeAhorro > 0 ? porcentajeAhorro : 0" [maximo]="100" sobre="oscuro" etiqueta="Porcentaje de los ingresos que ahorraste" />
-    <p class="ahorro__nota">
-      @if (porcentajeAhorro >= 20) {
-        Vas por encima del 20 % que recomienda la regla 50/30/20.
-      } @else if (porcentajeAhorro > 0) {
-        Te faltan {{ 20 - porcentajeAhorro }} puntos para el 20 % recomendado.
-      } @else {
-        Gastaste todo lo que entró. Revisa los gastos hormiga.
-      }
-    </p>
+    <p class="tarjeta-banda__cifra cifra">@if (cargaInicial) { <app-esqueleto ancho="5ch" alto="1lh" /> } @else { {{ porcentajeAhorro }} % }</p>
+    @if (cargaInicial) {
+      <app-esqueleto alto="var(--esp-2)" />
+      <app-esqueleto class="ahorro__nota" alto="1lh" [lineas]="2" />
+    } @else {
+      <app-medidor [valor]="porcentajeAhorro > 0 ? porcentajeAhorro : 0" [maximo]="100" sobre="oscuro" etiqueta="Porcentaje de los ingresos que ahorraste" />
+      <p class="ahorro__nota">
+        @if (porcentajeAhorro >= 20) {
+          Vas por encima del 20 % que recomienda la regla 50/30/20.
+        } @else if (porcentajeAhorro > 0) {
+          Te faltan {{ 20 - porcentajeAhorro }} puntos para el 20 % recomendado.
+        } @else {
+          Gastaste todo lo que entró. Revisa los gastos hormiga.
+        }
+      </p>
+    }
     <div class="tarjeta-banda__acciones">
       <button type="button" class="boton-lima" (click)="abrirFormularioNuevo()">
         <app-icon nombre="plus" [tamano]="18" /> Nuevo movimiento
@@ -61,7 +66,9 @@
   <!-- 2) GRÁFICAS -->
   <section class="bloque bloque--saldo" aria-labelledby="saldo-titulo">
     <div class="bloque__cabeza"><h2 id="saldo-titulo">Cómo va tu saldo</h2></div>
-    @if (saldoMensual.length > 1) {
+    @if (cargaInicial) {
+      <app-esqueleto forma="bloque" alto="220px" />
+    } @else if (saldoMensual.length > 1) {
       <p class="bloque__lectura">
         Sumando lo que entra y restando lo que sale, cierras con
         <strong class="cifra">{{ saldoMensual[saldoMensual.length - 1].valor < 0 ? '−' : '' }}{{ abs(saldoMensual[saldoMensual.length - 1].valor) | moneda }}</strong>.
@@ -74,7 +81,10 @@
 
   <section class="bloque bloque--categorias" aria-labelledby="cat-titulo">
     <div class="bloque__cabeza"><h2 id="cat-titulo">En qué se va</h2></div>
-    @if (gastosPorCategoria.length) {
+    @if (cargaInicial) {
+      <app-esqueleto forma="bloque" alto="var(--esp-6)" />
+      <app-esqueleto [lineas]="3" />
+    } @else if (gastosPorCategoria.length) {
       <p class="bloque__lectura"><strong>{{ gastosPorCategoria[0].etiqueta }}</strong> se lleva el {{ pctMayorGasto }} % de tus gastos.</p>
       <app-barra-partes [datos]="gastosPorCategoria" titulo="Gastos por categoría" />
     } @else {
@@ -84,31 +94,42 @@
 
   <!-- 3) INDICADORES -->
   <section class="indicadores" aria-label="Indicadores">
-    <div class="indicador">
-      <span class="indicador__icono"><app-icon nombre="coffee" [tamano]="20" /></span>
-      <p class="indicador__etiqueta">Gastos hormiga</p>
-      <p class="indicador__valor cifra">{{ gastosHormiga | moneda }}</p>
-      <app-medidor [valor]="pctHormiga" [maximo]="100" etiqueta="Parte de los gastos que son gastos hormiga" />
-      <p class="indicador__nota">El {{ pctHormiga }} % de lo que gastaste.</p>
-    </div>
-    <div class="indicador">
-      <span class="indicador__icono"><app-icon nombre="piggy-bank" [tamano]="20" /></span>
-      <p class="indicador__etiqueta">Capacidad de ahorro</p>
-      <p class="indicador__valor cifra">{{ capacidadAhorro | moneda }}</p>
-      <p class="indicador__nota">Lo que te quedaría sin gastos hormiga.</p>
-    </div>
-    <div class="indicador">
-      <span class="indicador__icono"><app-icon nombre="trending-up" [tamano]="20" /></span>
-      <p class="indicador__etiqueta">Si sigues así, en un año</p>
-      <p class="indicador__valor cifra" [class.indicador__valor--negativo]="proyeccionAhorroAnual < 0">{{ proyeccionAhorroAnual < 0 ? '−' : '' }}{{ abs(proyeccionAhorroAnual) | moneda }}</p>
-      <p class="indicador__nota">Tu ahorro de este periodo, doce veces.</p>
-    </div>
-    <div class="indicador">
-      <span class="indicador__icono"><app-icon nombre="landmark" [tamano]="20" /></span>
-      <p class="indicador__etiqueta">Ahorros registrados</p>
-      <p class="indicador__valor cifra">{{ totalAhorros | moneda }}</p>
-      <p class="indicador__nota">Movimientos con la categoría Ahorro.</p>
-    </div>
+    @if (cargaInicial) {
+      @for (indicador of [1, 2, 3, 4]; track indicador) {
+        <div class="indicador" aria-hidden="true">
+          <app-esqueleto forma="circulo" ancho="36px" alto="36px" />
+          <app-esqueleto ancho="66%" alto="1lh" />
+          <app-esqueleto ancho="55%" alto="2rem" />
+          <app-esqueleto ancho="85%" alto="1lh" />
+        </div>
+      }
+    } @else {
+      <div class="indicador">
+        <span class="indicador__icono"><app-icon nombre="coffee" [tamano]="20" /></span>
+        <p class="indicador__etiqueta">Gastos hormiga</p>
+        <p class="indicador__valor cifra">{{ gastosHormiga | moneda }}</p>
+        <app-medidor [valor]="pctHormiga" [maximo]="100" etiqueta="Parte de los gastos que son gastos hormiga" />
+        <p class="indicador__nota">El {{ pctHormiga }} % de lo que gastaste.</p>
+      </div>
+      <div class="indicador">
+        <span class="indicador__icono"><app-icon nombre="piggy-bank" [tamano]="20" /></span>
+        <p class="indicador__etiqueta">Capacidad de ahorro</p>
+        <p class="indicador__valor cifra">{{ capacidadAhorro | moneda }}</p>
+        <p class="indicador__nota">Lo que te quedaría sin gastos hormiga.</p>
+      </div>
+      <div class="indicador">
+        <span class="indicador__icono"><app-icon nombre="trending-up" [tamano]="20" /></span>
+        <p class="indicador__etiqueta">Si sigues así, en un año</p>
+        <p class="indicador__valor cifra" [class.indicador__valor--negativo]="proyeccionAhorroAnual < 0">{{ proyeccionAhorroAnual < 0 ? '−' : '' }}{{ abs(proyeccionAhorroAnual) | moneda }}</p>
+        <p class="indicador__nota">Tu ahorro de este periodo, doce veces.</p>
+      </div>
+      <div class="indicador">
+        <span class="indicador__icono"><app-icon nombre="landmark" [tamano]="20" /></span>
+        <p class="indicador__etiqueta">Ahorros registrados</p>
+        <p class="indicador__valor cifra">{{ totalAhorros | moneda }}</p>
+        <p class="indicador__nota">Movimientos con la categoría Ahorro.</p>
+      </div>
+    }
   </section>
 
   <!-- 4) MOVIMIENTOS -->
@@ -152,7 +173,10 @@
       }
     </div>
 
-    @if (movimientosFiltrados.length === 0) {
+    @if (cargaInicial) {
+      <span class="visualmente-oculto" role="status">Cargando…</span>
+    }
+    @if (!cargaInicial && movimientosFiltrados.length === 0) {
       <div class="vacio">
         <app-icon nombre="inbox" [tamano]="28" />
         @if (hayFiltros) {
@@ -205,44 +229,55 @@
             <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
           </tr>
           </thead>
-          <tbody>
-            @for (m of movimientosVisibles; track m.id) {
-              <tr [class.fila--borrando]="idAEliminar() === m.id">
-                <td class="col-fecha cifra">{{ fechaCorta(m.fecha) }}</td>
-                <th scope="row">
-                  <span class="concepto">
-                    <span class="concepto__icono" [class.concepto__icono--ingreso]="m.tipo === 'ingreso'"><app-icon [nombre]="iconoDe(m.categoria)" [tamano]="18" /></span>
-                    <span class="concepto__texto">
-                      {{ m.concepto }}
-                      @if (m.observaciones) { <small [attr.title]="m.observaciones">{{ m.observaciones }}</small> }
-                    </span>
-                  </span>
-                </th>
-                <td class="col-categoria">{{ m.categoria }}</td>
-                <td class="num">
-                  <span class="valor cifra" [class.valor--ingreso]="m.tipo === 'ingreso'">
-                    {{ m.tipo === 'ingreso' ? '+' : '−' }}{{ m.valor | moneda }}
-                  </span>
-                  <span class="visualmente-oculto">{{ m.tipo }}</span>
-                </td>
-                @if (hayMetodos) { <td class="col-metodo">{{ m.metodoPago || '—' }}</td> }
-                <td class="acciones">
-                  @if (idAEliminar() === m.id) {
-                    <span class="confirmar" role="group" aria-label="Confirmar eliminación">
-                      <span>¿Eliminar?</span>
-                      <button type="button" class="confirmar__si" (click)="confirmarEliminar()" (keydown.escape)="cancelarEliminar()">Sí, eliminar</button>
-                      <button type="button" class="confirmar__no" [id]="'confirmar-no-' + m.id" (click)="cancelarEliminar()" (keydown.escape)="cancelarEliminar()">No</button>
-                    </span>
-                  } @else {
-                    <button type="button" class="boton-icono" (click)="abrirFormularioEditar(m)" [attr.aria-label]="'Editar ' + m.concepto">
-                      <app-icon nombre="pencil" [tamano]="18" />
-                    </button>
-                    <button type="button" class="boton-icono boton-icono--peligro" [id]="'eliminar-' + m.id" (click)="pedirConfirmacionEliminar(m.id)" [attr.aria-label]="'Eliminar ' + m.concepto">
-                      <app-icon nombre="trash" [tamano]="18" />
-                    </button>
+          <tbody [attr.aria-busy]="cargaInicial ? 'true' : null">
+            @if (cargaInicial) {
+              @for (fila of [1, 2, 3]; track fila) {
+                <tr aria-hidden="true">
+                  @for (columna of [1, 2, 3, 4]; track columna) {
+                    <td><app-esqueleto ancho="75%" /></td>
                   }
-                </td>
-              </tr>
+                  <td class="acciones"><app-esqueleto forma="bloque" alto="44px" ancho="5rem" /></td>
+                </tr>
+              }
+            } @else {
+              @for (m of movimientosVisibles; track m.id) {
+                <tr [class.fila--borrando]="idAEliminar() === m.id">
+                  <td class="col-fecha cifra">{{ fechaCorta(m.fecha) }}</td>
+                  <th scope="row">
+                    <span class="concepto">
+                      <span class="concepto__icono" [class.concepto__icono--ingreso]="m.tipo === 'ingreso'"><app-icon [nombre]="iconoDe(m.categoria)" [tamano]="18" /></span>
+                      <span class="concepto__texto">
+                        {{ m.concepto }}
+                        @if (m.observaciones) { <small [attr.title]="m.observaciones">{{ m.observaciones }}</small> }
+                      </span>
+                    </span>
+                  </th>
+                  <td class="col-categoria">{{ m.categoria }}</td>
+                  <td class="num">
+                    <span class="valor cifra" [class.valor--ingreso]="m.tipo === 'ingreso'">
+                      {{ m.tipo === 'ingreso' ? '+' : '−' }}{{ m.valor | moneda }}
+                    </span>
+                    <span class="visualmente-oculto">{{ m.tipo }}</span>
+                  </td>
+                  @if (hayMetodos) { <td class="col-metodo">{{ m.metodoPago || '—' }}</td> }
+                  <td class="acciones">
+                    @if (idAEliminar() === m.id) {
+                      <span class="confirmar" role="group" aria-label="Confirmar eliminación">
+                        <span>¿Eliminar?</span>
+                        <button type="button" class="confirmar__si" (click)="confirmarEliminar()" (keydown.escape)="cancelarEliminar()">Sí, eliminar</button>
+                        <button type="button" class="confirmar__no" [id]="'confirmar-no-' + m.id" (click)="cancelarEliminar()" (keydown.escape)="cancelarEliminar()">No</button>
+                      </span>
+                    } @else {
+                      <button type="button" class="boton-icono" (click)="abrirFormularioEditar(m)" [attr.aria-label]="'Editar ' + m.concepto">
+                        <app-icon nombre="pencil" [tamano]="18" />
+                      </button>
+                      <button type="button" class="boton-icono boton-icono--peligro" [id]="'eliminar-' + m.id" (click)="pedirConfirmacionEliminar(m.id)" [attr.aria-label]="'Eliminar ' + m.concepto">
+                        <app-icon nombre="trash" [tamano]="18" />
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
             }
           </tbody>
         </table>
@@ -267,6 +302,7 @@
 @if (mostrarFormulario()) {
   <app-formulario-movimiento
     [movimiento]="movimientoEnEdicion()"
+    [guardando]="guardando()"
     (guardar)="guardarMovimiento($event)"
     (cerrar)="cerrarFormulario()" />
 }
@@ -311,8 +347,9 @@
           id="importar-archivo"
           type="file"
           accept=".xlsx,.xls"
+          [disabled]="importando()"
           (change)="onArchivoSeleccionado($event)" />
-        <button type="button" class="btn-primario btn-validar" (click)="validarImportacion()">
+        <button type="button" class="btn-primario btn-validar" [disabled]="importando()" (click)="validarImportacion()">
           Validar importación
         </button>
       </div>
@@ -339,14 +376,13 @@
 
     @if (resultadoImportacion(); as resultado) {
       <div pie class="resultado-acciones">
-        <button type="button" class="btn-secundario" (click)="cerrarImportador()">Cancelar</button>
-        <button
-          type="button"
-          class="btn-primario"
-          [disabled]="resultado.validos.length === 0"
-          (click)="confirmarImportacion()">
+        <button type="button" class="btn-secundario" [disabled]="importando()" (click)="cerrarImportador()">Cancelar</button>
+        <app-boton
+          [cargando]="importando()"
+          [deshabilitado]="resultado.validos.length === 0"
+          (accion)="confirmarImportacion()">
           Confirmar e importar {{ resultado.validos.length }} movimiento(s)
-        </button>
+        </app-boton>
       </div>
     }
   </app-modal>

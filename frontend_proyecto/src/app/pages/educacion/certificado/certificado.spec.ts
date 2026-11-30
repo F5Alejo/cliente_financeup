@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { Observable, Subject, of } from 'rxjs';
 import { EducacionService } from '../../../services/educacion';
 import { CertificadoComponent } from './certificado';
 
@@ -13,7 +13,7 @@ const CERTIFICADO = {
 };
 
 describe('Certificado', () => {
-  async function abrir(instructor: string) {
+  async function abrir(instructor: string, emision: Observable<typeof CERTIFICADO> = of(CERTIFICADO)) {
     TestBed.configureTestingModule({
       imports: [CertificadoComponent],
       providers: [
@@ -25,7 +25,7 @@ describe('Certificado', () => {
             escuelas: () => [],
             cargarCatalogo: () => {},
             escuelaDeCurso: () => undefined,
-            emitirCertificado: () => of(CERTIFICADO),
+            emitirCertificado: () => emision,
             cargarCurso: () => of({ instructor: { nombre: instructor } }),
           },
         },
@@ -34,11 +34,11 @@ describe('Certificado', () => {
 
     const fixture = TestBed.createComponent(CertificadoComponent);
     await fixture.whenStable();
-    return fixture.nativeElement as HTMLElement;
+    return fixture;
   }
 
   it('muestra el curso en la banda y los datos de emisión en el diploma', async () => {
-    const raiz = await abrir('Laura Gómez');
+    const raiz: HTMLElement = (await abrir('Laura Gómez')).nativeElement;
 
     expect(raiz.querySelector('app-banda-seccion h1')?.textContent?.trim()).toBe(CERTIFICADO.curso);
     expect(raiz.querySelector('article h2')?.textContent).toBe(CERTIFICADO.estudiante);
@@ -47,7 +47,20 @@ describe('Certificado', () => {
   });
 
   it('omite el dato de instructor si el curso no trae su nombre', async () => {
-    const raiz = await abrir(' ');
+    const raiz: HTMLElement = (await abrir(' ')).nativeElement;
     expect(raiz.querySelector('article dl')?.textContent).not.toContain('Instructor');
+  });
+
+  it('mantiene el espacio del diploma durante su emisión', async () => {
+    const emision = new Subject<typeof CERTIFICADO>();
+    const fixture = await abrir('Laura Gómez', emision);
+    const raiz: HTMLElement = fixture.nativeElement;
+    expect(raiz.querySelector('.diploma[aria-busy="true"] app-esqueleto')).not.toBeNull();
+
+    emision.next(CERTIFICADO);
+    emision.complete();
+    await fixture.whenStable();
+    expect(raiz.querySelector('.diploma[aria-busy="true"]')).toBeNull();
+    expect(raiz.querySelector('article h2')?.textContent).toBe(CERTIFICADO.estudiante);
   });
 });

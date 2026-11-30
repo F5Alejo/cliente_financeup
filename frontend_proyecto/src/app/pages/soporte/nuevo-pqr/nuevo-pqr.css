@@ -248,21 +248,15 @@
   border-top: 1px solid var(--borde);
 }
 
-.btn-cancelar,
-.btn-enviar {
-  padding: 14px 30px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  font-family: inherit;
-  font-size: 14.5px;
+.btn-cancelar {
+  min-height: 48px;
+  padding: 0 var(--esp-6);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-pill);
+  font: inherit;
   font-weight: 700;
   cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.btn-cancelar {
   background: var(--panel);
-  border-color: var(--line-strong);
   color: var(--tinta-2);
 }
 
@@ -271,14 +265,9 @@
   color: var(--tinta);
 }
 
-.btn-enviar {
-  background: var(--verde-hondo);
-  color: #ffffff;
-}
-
-.btn-enviar:hover {
-  background: var(--verde-noche);
-  box-shadow: 0 8px 22px rgba(15, 61, 34, 0.26);
+.enviar-pqr {
+  --boton-alto: var(--esp-12);
+  --boton-radio: var(--r-pill);
 }
 
 /* ---------- Responsive ---------- */
@@ -306,7 +295,7 @@
   }
 
   .btn-cancelar,
-  .btn-enviar {
+  .enviar-pqr {
     flex: 1;
   }
 }

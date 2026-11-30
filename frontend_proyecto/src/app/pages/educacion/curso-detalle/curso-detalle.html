@@ -125,9 +125,7 @@
           }
 
           @if (curso.progreso > 0) {
-            <button type="button" class="btn btn--texto" (click)="reiniciar()" [disabled]="reiniciando()">
-              {{ reiniciando() ? 'Reiniciando…' : 'Reiniciar progreso' }}
-            </button>
+            <app-boton variante="texto" (accion)="reiniciar()" [cargando]="reiniciando()">Reiniciar progreso</app-boton>
           }
 
           <ul class="incluye">
@@ -155,10 +153,52 @@
   <div class="ficha ficha--vacia" role="alert">
     <h1>No pudimos abrir este curso</h1>
     <p>{{ errorCarga() }}</p>
-    <button type="button" class="btn btn--play" (click)="volver()">Ver el catálogo</button>
+    <app-boton (accion)="cargarCurso()">Intentar de nuevo</app-boton>
+    <app-boton variante="secundario" (accion)="volver()">Ver el catálogo</app-boton>
   </div>
-} @else {
-  <div class="ficha ficha--vacia" aria-live="polite">
-    <p>Cargando el curso…</p>
+} @else if (cargando()) {
+  <span class="visualmente-oculto" role="status">Cargando…</span>
+  <div aria-busy="true">
+    <app-banda-seccion titulo="Detalle del curso" texto="Descripción del curso" [cargando]="true">
+      <button type="button" class="banda-volver" banda-antes (click)="volver()">
+        <app-icon nombre="chevron-left" /> Todos los cursos
+      </button>
+      <div class="banda-cifras" aria-hidden="true">
+        @for (dato of [1, 2, 3, 4, 5]; track dato) {
+          <app-esqueleto [lineas]="2" ancho="5rem" />
+        }
+      </div>
+    </app-banda-seccion>
+    <div class="ficha" aria-hidden="true">
+      <div class="ficha__grid">
+        <div class="ficha__main">
+          <div class="bloque">
+            <app-esqueleto class="bloque__titulo" forma="titulo" />
+            <app-esqueleto [lineas]="3" />
+          </div>
+          <div class="bloque">
+            <app-esqueleto class="bloque__titulo" forma="titulo" />
+            <ol class="temario">
+              @for (fila of [1, 2, 3]; track fila) {
+                <li class="clase">
+                  <div class="clase__btn clase__btn--esqueleto">
+                    <app-esqueleto forma="circulo" alto="32px" ancho="32px" />
+                    <app-esqueleto [lineas]="2" />
+                    <app-esqueleto ancho="5ch" />
+                  </div>
+                </li>
+              }
+            </ol>
+          </div>
+        </div>
+        <div class="panel">
+          <app-esqueleto class="panel__cover" alto="100%" />
+          <div class="panel__body">
+            <app-esqueleto forma="bloque" alto="48px" />
+            <app-esqueleto [lineas]="3" />
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 }

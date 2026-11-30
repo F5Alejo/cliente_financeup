@@ -1,3 +1,4 @@
+import { InversionesService } from '../../../services/inversiones';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -23,5 +24,18 @@ describe('Inversiones', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('muestra el esqueleto mientras se consulta la lista inicial', async () => {
+    const servicio = TestBed.inject(InversionesService);
+    const raiz: HTMLElement = fixture.nativeElement;
+    servicio.cargando.set(true);
+    await fixture.whenStable();
+    expect(raiz.querySelector('tbody[aria-busy="true"] app-esqueleto')).not.toBeNull();
+    expect(raiz.querySelector('.visualmente-oculto[role="status"]')?.textContent).toBe('Cargando…');
+
+    servicio.cargando.set(false);
+    await fixture.whenStable();
+    expect(raiz.querySelector('tbody[aria-busy="true"]')).toBeNull();
   });
 });

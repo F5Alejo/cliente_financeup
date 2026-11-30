@@ -482,3 +482,15 @@ app-banda-seccion {
   font-size: 0.75rem;
   font-weight: 700;
 }
+
+.curso--cargando {
+  pointer-events: none;
+}
+
+.curso--cargando .curso__cover {
+  background: none;
+}
+
+.curso--cargando .curso__cover::after {
+  content: none;
+}

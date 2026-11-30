@@ -166,12 +166,14 @@ describe('AuthService', () => {
     it('trae el perfil del usuario de la sesión', () => {
       let perfil: unknown;
       service.obtenerPerfil().subscribe((p) => (perfil = p));
+      expect(service.cargandoPerfil()).toBe(true);
 
       const peticion = http.expectOne(`${API_URL}/perfil/7`);
       expect(peticion.request.method).toBe('GET');
       peticion.flush(PERFIL_MID);
 
       expect(perfil).toEqual(PERFIL_MID);
+      expect(service.cargandoPerfil()).toBe(false);
     });
 
     it('guarda los datos personales y actualiza el nombre de la sesión', () => {

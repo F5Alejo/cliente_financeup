@@ -524,3 +524,7 @@
 #mov-titulo:focus {
   outline: none;
 }
+
+.bloque--categorias app-esqueleto + app-esqueleto {
+  margin-top: var(--esp-4);
+}

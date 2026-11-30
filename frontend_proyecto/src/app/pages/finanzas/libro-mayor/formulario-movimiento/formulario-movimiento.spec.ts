@@ -97,4 +97,17 @@ describe('FormularioMovimientoComponent', () => {
     expect(campo<HTMLSelectElement>('#mov-categoria').value).toBe('Parqueadero');
     expect(campo('button[type="submit"]').textContent).toContain('Guardar cambios');
   });
+
+  it('el botón del pie conserva su formulario y queda ocupado al guardar', async () => {
+    await crear();
+    fixture.componentRef.setInput('guardando', true);
+    await fixture.whenStable();
+
+    const boton = campo<HTMLButtonElement>('button[type="submit"]');
+    expect(boton.form?.id).toBe('form-movimiento');
+    expect(boton.disabled).toBe(true);
+    expect(boton.getAttribute('aria-busy')).toBe('true');
+    await enviar();
+    expect(guardados).toEqual([]);
+  });
 });

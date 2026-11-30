@@ -16,6 +16,7 @@ import { GraficaLineaComponent, PuntoLinea } from '../../../shared/graficas/graf
 import { HorizonteComponent } from '../../../shared/graficas/horizonte';
 import { EstadoVacioComponent } from '../../../shared/components/estado-vacio/estado-vacio';
 import { BotonComponent } from '../../../shared/components/ui/boton/boton';
+import { EsqueletoComponent } from '../../../shared/components/ui/esqueleto/esqueleto';
 
 /**
  * Panel de Finanzas: un RESUMEN que redirige a cada módulo real (Libro Mayor,
@@ -47,6 +48,7 @@ interface Comparacion {
 @Component({
   selector: 'app-finanzas',
   imports: [
+    EsqueletoComponent,
     FinanzasMenuComponent,
     MonedaPipe,
     CursoBannerComponent,
@@ -69,6 +71,18 @@ export class FinanzasComponent implements OnInit {
   private finanzasService = inject(FinanzasService);
   private metasService = inject(MetasService);
   private inversionesService = inject(InversionesService);
+
+  get cargandoMovimientos(): boolean {
+    return this.finanzasService.cargando() && !this.finanzasService.movimientos().length;
+  }
+
+  get cargandoMetas(): boolean {
+    return this.metasService.cargando() && !this.metasService.metas().length;
+  }
+
+  get cargandoInversiones(): boolean {
+    return this.inversionesService.cargando() && !this.inversionesService.inversiones().length;
+  }
 
   usuario = '';
 

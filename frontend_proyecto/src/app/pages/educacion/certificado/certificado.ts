@@ -1,3 +1,5 @@
+import { finalize } from 'rxjs';
+import { EsqueletoComponent } from '../../../shared/components/ui/esqueleto/esqueleto';
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Certificado, Curso } from '../educacion/educacion.model';
@@ -11,7 +13,7 @@ import { BotonComponent } from '../../../shared/components/ui/boton/boton';
 @Component({
   selector: 'app-certificado',
   standalone: true,
-  imports: [LogoComponent, BandaSeccionComponent, BotonComponent],
+  imports: [EsqueletoComponent, LogoComponent, BandaSeccionComponent, BotonComponent],
   templateUrl: './certificado.html',
   styleUrl: './certificado.css',
 })
@@ -27,6 +29,7 @@ export class CertificadoComponent {
   readonly certificado = signal<Certificado | null>(null);
   readonly curso = signal<Curso | null>(null);
   readonly error = signal('');
+  readonly cargando = signal(false);
 
   readonly escuela = computed(() => this.educacionService.escuelaDeCurso(this.cursoId));
 
@@ -35,15 +38,23 @@ export class CertificadoComponent {
       this.educacionService.cargarCatalogo();
     }
 
-    // El MID solo lo entrega si el curso va al 100%; si ya existía, devuelve el mismo código
-    this.educacionService.emitirCertificado(this.cursoId).subscribe({
-      next: (certificado) => this.certificado.set(certificado),
-      error: (error) => this.error.set(mensajeDeError(error)),
-    });
+    this.cargarCertificado();
 
     this.educacionService.cargarCurso(this.cursoId).subscribe({
       next: (curso) => this.curso.set(curso),
       error: () => this.curso.set(null),
+    });
+  }
+
+  cargarCertificado(): void {
+    this.error.set('');
+    this.cargando.set(true);
+    // Si ya se emitió, el MID devuelve el mismo código.
+    this.educacionService.emitirCertificado(this.cursoId).pipe(
+      finalize(() => this.cargando.set(false)),
+    ).subscribe({
+      next: (certificado) => this.certificado.set(certificado),
+      error: (error) => this.error.set(mensajeDeError(error)),
     });
   }
 

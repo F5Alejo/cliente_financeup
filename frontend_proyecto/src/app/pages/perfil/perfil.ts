@@ -1,4 +1,5 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService, Perfil } from '../../services/auth';
@@ -9,6 +10,7 @@ import { formatearFecha } from '../../shared/utils/fechas';
 import { BandaSeccionComponent } from '../../shared/components/banda-seccion/banda-seccion';
 import { EstadoVacioComponent } from '../../shared/components/estado-vacio/estado-vacio';
 import { BotonComponent } from '../../shared/components/ui/boton/boton';
+import { EsqueletoComponent } from '../../shared/components/ui/esqueleto/esqueleto';
 
 interface PasswordRules {
   minLength: boolean;
@@ -21,17 +23,19 @@ type CampoPerfil = 'nombre' | 'apellido' | 'actual' | 'nueva' | 'confirmar' | 'c
 @Component({
   selector: 'app-perfil',
   standalone: true,
-  imports: [FormsModule, RouterLink, BandaSeccionComponent, EstadoVacioComponent, BotonComponent],
+  imports: [EsqueletoComponent, FormsModule, RouterLink, BandaSeccionComponent, EstadoVacioComponent, BotonComponent],
   templateUrl: './perfil.html',
   styleUrl: './perfil.css',
 })
 export class PerfilComponent implements OnInit {
   private authService = inject(AuthService);
   private toastService = inject(ToastService);
+  private destroyRef = inject(DestroyRef);
 
   // Lo que llega del MID. Como la app no usa zone.js, los datos que llegan
   // de una petición se guardan en signals para que la pantalla se actualice.
   perfil = signal<Perfil | null>(null);
+  readonly cargando = this.authService.cargandoPerfil;
   readonly titulo = computed(() => {
     const perfil = this.perfil();
     return perfil ? `${perfil.nombre} ${perfil.apellido}`.trim() || 'Mi perfil' : 'Mi perfil';
@@ -72,7 +76,9 @@ export class PerfilComponent implements OnInit {
 
   cargarPerfil(): void {
     this.errorCarga.set('');
-    this.authService.obtenerPerfil().subscribe({
+    this.authService.obtenerPerfil().pipe(
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
       next: (perfil) => this.llenarFormulario(perfil),
       error: (error) => this.errorCarga.set(mensajeDeError(error)),
     });

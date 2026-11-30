@@ -266,13 +266,56 @@
     </div>
   </div>
 } @else if (cargando()) {
-  <div class="ficha-producto ficha-producto--vacia" aria-live="polite">
-    <p>Cargando el producto…</p>
+  <span class="visualmente-oculto" role="status">Cargando…</span>
+  <div aria-busy="true">
+    <app-banda-seccion titulo="Detalle del producto" texto="Descripción del producto" [cargando]="true">
+      <button type="button" class="banda-volver" banda-antes (click)="volver()">
+        <app-icon nombre="chevron-left" /> Alianzas
+      </button>
+      <div class="banda-acciones" aria-hidden="true">
+        <app-esqueleto forma="bloque" alto="48px" ancho="10rem" />
+      </div>
+      <div class="emisor" banda-lado aria-hidden="true">
+        <div class="emisor__aliado">
+          <app-esqueleto forma="circulo" />
+          <app-esqueleto [lineas]="2" ancho="8rem" />
+        </div>
+        <div class="condiciones">
+          @for (dato of [1, 2, 3]; track dato) {
+            <div><app-esqueleto [lineas]="2" ancho="8ch" /></div>
+          }
+        </div>
+      </div>
+    </app-banda-seccion>
+    <div class="ficha-producto" aria-hidden="true">
+      <div class="cuerpo">
+        <div>
+          <div class="pestanas">
+            @for (pestana of pestanas; track pestana) {
+              <app-esqueleto forma="bloque" alto="48px" ancho="7rem" />
+            }
+          </div>
+          <div class="panel">
+            <app-esqueleto class="panel__titulo" forma="titulo" />
+            <app-esqueleto [lineas]="5" />
+          </div>
+        </div>
+        <div class="lateral">
+          <div class="simulador simulador--cargando">
+            <app-esqueleto forma="titulo" />
+            <app-esqueleto forma="bloque" alto="44px" />
+            <app-esqueleto [lineas]="3" />
+            <app-esqueleto forma="bloque" alto="48px" />
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 } @else {
   <div class="ficha-producto ficha-producto--vacia" role="alert">
     <h1>Este producto ya no está vigente</h1>
     <p>{{ error() || 'La alianza pudo haber terminado. Revisa los productos disponibles hoy.' }}</p>
+    <button type="button" class="btn btn--solido" (click)="cargar()">Intentar de nuevo</button>
     <button type="button" class="btn btn--solido" (click)="volver()">Ver alianzas</button>
   </div>
 }

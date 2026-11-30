@@ -1,3 +1,4 @@
+import { MetasService } from '../../../services/metas';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -23,5 +24,18 @@ describe('Metas', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('muestra el esqueleto mientras se consulta la lista inicial', async () => {
+    const servicio = TestBed.inject(MetasService);
+    const raiz: HTMLElement = fixture.nativeElement;
+    servicio.cargando.set(true);
+    await fixture.whenStable();
+    expect(raiz.querySelector('.metas[aria-busy="true"] app-esqueleto')).not.toBeNull();
+    expect(raiz.querySelector('.visualmente-oculto[role="status"]')?.textContent).toBe('Cargando…');
+
+    servicio.cargando.set(false);
+    await fixture.whenStable();
+    expect(raiz.querySelector('.metas[aria-busy="true"]')).toBeNull();
   });
 });

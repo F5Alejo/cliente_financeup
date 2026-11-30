@@ -1,3 +1,4 @@
+import { BotonComponent } from '../../../shared/components/ui/boton/boton';
 import { Component, inject, signal } from '@angular/core';
 import {
   ReactiveFormsModule,
@@ -31,7 +32,7 @@ type Campo = (typeof CAMPOS)[number];
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, BandaSeccionComponent, IconComponent],
+  imports: [BotonComponent, ReactiveFormsModule, RouterLink, BandaSeccionComponent, IconComponent],
   templateUrl: './register.html',
   styleUrl: '../acceso.css',
 })
@@ -134,6 +135,7 @@ export class RegisterComponent {
   }
 
   registroUsuario(): void {
+    if (this.cargando()) return;
     this.errorMessage.set('');
 
     if (this.registerForm.invalid) {

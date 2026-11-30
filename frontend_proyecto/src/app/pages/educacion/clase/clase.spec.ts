@@ -1,12 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { EducacionService } from '../../../services/educacion';
 import { ClaseComponent } from './clase';
 
 describe('Clase', () => {
   it('identifica la clase activa y muestra el avance del curso en la banda', async () => {
     const leccion = { id: 5, titulo: 'Organiza tus gastos', tipo: 'Video', duracionMin: 8, completada: true };
+    const detalle = new Subject<typeof leccion & { resumen: string }>();
     TestBed.configureTestingModule({
       imports: [ClaseComponent],
       providers: [
@@ -18,7 +19,7 @@ describe('Clase', () => {
         {
           provide: EducacionService,
           useValue: {
-            obtenerClase: () => of({ ...leccion, resumen: 'Distingue tus gastos fijos.' }),
+            obtenerClase: () => detalle,
             cargarCurso: () => of({
               id: 7,
               titulo: 'Presupuesto personal',
@@ -35,6 +36,12 @@ describe('Clase', () => {
     const fixture = TestBed.createComponent(ClaseComponent);
     await fixture.whenStable();
     const raiz = fixture.nativeElement as HTMLElement;
+
+    expect(raiz.querySelector('[aria-busy="true"] app-esqueleto.player')).not.toBeNull();
+    detalle.next({ ...leccion, resumen: 'Distingue tus gastos fijos.' });
+    detalle.complete();
+    await fixture.whenStable();
+    expect(raiz.querySelector('[aria-busy="true"]')).toBeNull();
 
     expect(raiz.querySelector('app-banda-seccion h1')?.textContent?.trim()).toBe(leccion.titulo);
     expect(raiz.querySelector('app-banda-seccion [role="meter"]')?.getAttribute('aria-valuenow')).toBe('50');

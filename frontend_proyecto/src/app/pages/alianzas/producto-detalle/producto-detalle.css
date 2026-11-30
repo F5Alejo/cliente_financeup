@@ -652,3 +652,8 @@ app-banda-seccion {
 .simulador__lectura strong {
   color: var(--ink);
 }
+
+.simulador--cargando {
+  display: grid;
+  gap: var(--esp-4);
+}

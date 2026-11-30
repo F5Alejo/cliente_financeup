@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
-import { Observable, map, tap } from 'rxjs';
+import { Observable, finalize, map, tap } from 'rxjs';
 
 import { API_URL, mensajeDeError } from './api';
 import { AuthService } from './auth';
@@ -331,6 +331,7 @@ export class AlianzasService {
 
   /** Solicitudes del usuario con sesión (GET /solicitud-credito/usuario/:id). */
   readonly misSolicitudes = signal<MiSolicitud[]>([]);
+  readonly cargandoSolicitudes = signal(false);
   /** Error propio de esa lista, para no tapar el catálogo si solo falla esto. */
   readonly errorSolicitudes = signal('');
 
@@ -405,8 +406,12 @@ export class AlianzasService {
       return;
     }
 
+    if (this.cargandoSolicitudes()) return;
+    this.cargandoSolicitudes.set(true);
     this.errorSolicitudes.set('');
-    this.http.get<MiSolicitudMid[]>(`${API_URL}/solicitud-credito/usuario/${idUsuario}`).subscribe({
+    this.http.get<MiSolicitudMid[]>(`${API_URL}/solicitud-credito/usuario/${idUsuario}`).pipe(
+      finalize(() => this.cargandoSolicitudes.set(false)),
+    ).subscribe({
       next: (lista) =>
         this.misSolicitudes.set(
           lista.map((s) => ({

@@ -1,3 +1,5 @@
+@let cargaInicial = cargando() && !escuelas().length;
+
 <app-banda-seccion
   titulo="Aprende a manejar tu dinero,"
   acento="clase por clase."
@@ -15,7 +17,13 @@
     />
   </label>
 
-  @if (totalCursos()) {
+  @if (cargaInicial) {
+    <div class="banda-cifras" aria-hidden="true">
+      @for (dato of [1, 2, 3]; track dato) {
+        <app-esqueleto [lineas]="2" ancho="5rem" />
+      }
+    </div>
+  } @else if (totalCursos()) {
     <dl class="banda-cifras">
       <div><dt>Cursos</dt><dd class="cifra">{{ totalCursos() }}</dd></div>
       <div><dt>En curso</dt><dd class="cifra">{{ cursosEmpezados() }}</dd></div>
@@ -112,9 +120,31 @@
       <p>{{ error() }}</p>
       <button type="button" class="btn btn--play" (click)="cargar()">Intentar de nuevo</button>
     </section>
-  } @else if (cargando()) {
-    <section class="vacio" aria-live="polite">
-      <p>Cargando cursos…</p>
+  } @else if (cargaInicial) {
+    <span class="visualmente-oculto" role="status">Cargando…</span>
+    <section class="escuela" aria-busy="true" aria-label="Catálogo de cursos">
+      <header class="escuela__head" aria-hidden="true">
+        <div>
+          <app-esqueleto class="escuela__nombre" forma="titulo" ancho="14rem" />
+          <app-esqueleto class="escuela__desc" alto="1lh" ancho="18rem" />
+        </div>
+      </header>
+      <div class="pista" aria-hidden="true">
+        @for (tarjeta of [1, 2, 3]; track tarjeta) {
+          <article class="curso curso--cargando">
+            <app-esqueleto class="curso__cover" alto="100%" />
+            <div class="curso__body">
+              <app-esqueleto class="curso__meta" alto="1lh" ancho="55%" />
+              <app-esqueleto class="curso__titulo" alto="1lh" ancho="85%" />
+              <app-esqueleto class="curso__desc" [lineas]="3" />
+              <div class="curso__pie">
+                <app-esqueleto forma="circulo" alto="26px" ancho="26px" />
+                <app-esqueleto class="curso__profe" ancho="75%" />
+              </div>
+            </div>
+          </article>
+        }
+      </div>
     </section>
   } @else {
   @for (escuela of escuelasFiltradas(); track escuela.id) {

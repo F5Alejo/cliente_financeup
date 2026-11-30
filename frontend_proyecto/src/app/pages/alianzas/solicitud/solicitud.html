@@ -313,16 +313,12 @@
           }
 
           <div class="formulario__acciones">
-            <button type="button" class="btn btn--linea" (click)="atras()">
+            <button type="button" class="btn btn--linea" [disabled]="enviando()" (click)="atras()">
               {{ paso() === 0 ? 'Cancelar' : 'Atrás' }}
             </button>
-            <button type="submit" class="btn btn--solido" [disabled]="enviando()">
-              @if (enviando()) {
-                Radicando…
-              } @else {
-                {{ paso() === 2 ? 'Radicar solicitud' : 'Continuar' }}
-              }
-            </button>
+            <app-boton tipo="submit" [cargando]="enviando()">
+              {{ paso() === 2 ? 'Radicar solicitud' : 'Continuar' }}
+            </app-boton>
           </div>
         </form>
 
@@ -368,13 +364,31 @@
     }
   </div>
 } @else if (cargando()) {
-  <div class="tramite tramite--vacio" aria-live="polite">
-    <p>Cargando el producto…</p>
+  <span class="visualmente-oculto" role="status">Cargando…</span>
+  <div aria-busy="true">
+    <app-banda-seccion titulo="Solicitud" [cargando]="true" />
+    <div class="tramite tramite--cargando" aria-hidden="true">
+      <div class="pasos"><app-esqueleto alto="40px" ancho="22rem" /></div>
+      <div class="tramite__grid">
+        <div class="formulario">
+          <app-esqueleto forma="titulo" />
+          @for (campo of [1, 2, 3, 4]; track campo) {
+            <div class="campo">
+              <app-esqueleto ancho="50%" alto="1lh" />
+              <app-esqueleto forma="bloque" alto="48px" />
+            </div>
+          }
+          <app-esqueleto forma="bloque" alto="48px" ancho="10rem" />
+        </div>
+        <div class="resumen"><app-esqueleto [lineas]="5" /></div>
+      </div>
+    </div>
   </div>
 } @else {
   <div class="tramite tramite--vacio" role="alert">
     <h1>No podemos abrir esa solicitud</h1>
-    <p>El producto ya no está vigente en la vitrina de alianzas.</p>
+    <p>{{ errorCarga() }}</p>
+    <app-boton (accion)="cargarProducto()">Intentar de nuevo</app-boton>
     <button type="button" class="btn btn--solido" (click)="volverAAlianzas()">
       Ver alianzas
     </button>

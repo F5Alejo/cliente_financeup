@@ -1,20 +1,22 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { AlianzasService, FichaOferta, plazosPosibles } from '../../../services/alianzas';
 import { mensajeDeError } from '../../../services/api';
 import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
 import { IconComponent } from '../../../shared/components/icon/icon';
 import { BarraPartesComponent, Parte } from '../../../shared/graficas/barra-partes';
 import { GraficaLineaComponent, PuntoLinea } from '../../../shared/graficas/grafica-linea';
+import { EsqueletoComponent } from '../../../shared/components/ui/esqueleto/esqueleto';
 
 type Pestana = 'Características' | 'Requisitos' | 'Tarifas' | 'Preguntas';
 
 @Component({
   selector: 'app-producto-detalle',
   standalone: true,
-  imports: [CommonModule, BandaSeccionComponent, IconComponent, BarraPartesComponent, GraficaLineaComponent],
+  imports: [EsqueletoComponent, CommonModule, BandaSeccionComponent, IconComponent, BarraPartesComponent, GraficaLineaComponent],
   templateUrl: './producto-detalle.html',
   styleUrl: './producto-detalle.css',
 })
@@ -24,6 +26,8 @@ export class ProductoDetalleComponent {
   private readonly alianzasService = inject(AlianzasService);
 
   private productoId = 0;
+  private readonly destroyRef = inject(DestroyRef);
+  private peticionFicha?: Subscription;
 
   // Ficha que llega del MID (GET /ofertas/:id)
   readonly producto = signal<FichaOferta | undefined>(undefined);
@@ -60,13 +64,16 @@ export class ProductoDetalleComponent {
     });
   }
 
-  private cargar(): void {
+  cargar(): void {
+    this.peticionFicha?.unsubscribe();
     this.cargando.set(true);
     this.error.set('');
     this.producto.set(undefined);
     this.pestanaActiva.set('Características');
 
-    this.alianzasService.obtenerFicha(this.productoId).subscribe({
+    this.peticionFicha = this.alianzasService.obtenerFicha(this.productoId).pipe(
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
       next: (ficha) => {
         this.producto.set(ficha);
         // El simulador arranca en el 25% del monto máximo, sin bajar del mínimo

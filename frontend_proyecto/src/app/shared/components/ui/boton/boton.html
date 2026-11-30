@@ -1,5 +1,6 @@
 <button
   [type]="tipo"
+  [attr.form]="formulario || null"
   [class]="'boton boton-' + variante + ' boton-' + tamano"
   [class.boton-ancho]="ancho"
   [class.boton-cargando]="cargando"
@@ -8,8 +9,8 @@
   [attr.aria-busy]="cargando ? 'true' : null"
   (click)="alPulsar($event)"
 >
-  @if (cargando) {
-    <span class="boton-indicador" aria-hidden="true"></span>
+  @if (cargando !== undefined) {
+    <span class="boton-indicador" [class.boton-indicador--activo]="cargando" aria-hidden="true"></span>
   }
   <span class="boton-contenido">
     <ng-content />

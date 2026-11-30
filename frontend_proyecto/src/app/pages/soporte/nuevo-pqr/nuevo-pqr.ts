@@ -1,3 +1,4 @@
+import { BotonComponent } from '../../../shared/components/ui/boton/boton';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -12,7 +13,7 @@ const RUTA_LOGIN = '/login';
 
 @Component({
   selector: 'app-nuevo-pqr',
-  imports: [FormsModule, BandaSeccionComponent, IconComponent],
+  imports: [BotonComponent, FormsModule, BandaSeccionComponent, IconComponent],
   templateUrl: './nuevo-pqr.html',
   styleUrl: './nuevo-pqr.css',
 })
@@ -116,6 +117,7 @@ export class NuevoPqrComponent {
   }
 
   enviar(): void {
+    if (this.enviando()) return;
     if (!this.authService.estaAutenticado()) {
       this.toastService.info('Inicia sesión para radicar una nueva PQR.');
       this.router.navigate([RUTA_LOGIN]);

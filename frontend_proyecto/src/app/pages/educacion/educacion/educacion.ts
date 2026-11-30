@@ -7,11 +7,12 @@ import { EducacionService } from '../../../services/educacion';
 import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
 import { IconComponent } from '../../../shared/components/icon/icon';
 import { MedidorComponent } from '../../../shared/graficas/medidor';
+import { EsqueletoComponent } from '../../../shared/components/ui/esqueleto/esqueleto';
 
 @Component({
   selector: 'app-educacion',
   standalone: true,
-  imports: [CommonModule, FormsModule, BandaSeccionComponent, IconComponent, MedidorComponent],
+  imports: [EsqueletoComponent, CommonModule, FormsModule, BandaSeccionComponent, IconComponent, MedidorComponent],
   templateUrl: './educacion.html',
   styleUrls: ['./educacion.css'],
 })

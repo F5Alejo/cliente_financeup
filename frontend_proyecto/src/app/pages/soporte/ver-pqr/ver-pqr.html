@@ -74,9 +74,7 @@
           ></textarea>
           <div class="pqr-actions">
             <button type="button" class="btn-secundario" (click)="enviarNuevoPqr()">{{ textoBotonEnviar }}</button>
-            <button type="submit" class="btn-enviar" [disabled]="enviando() || !mensaje.trim()">
-              {{ enviando() ? 'Enviando…' : 'Enviar mensaje' }}
-            </button>
+            <app-boton tipo="submit" [cargando]="enviando()" [deshabilitado]="!mensaje.trim()">Enviar mensaje</app-boton>
           </div>
         </form>
       } @else {
@@ -87,13 +85,45 @@
       }
     </section>
   </div>
+} @else if (cargando()) {
+  <span class="visualmente-oculto" role="status">Cargando…</span>
+  <div aria-busy="true">
+    <app-banda-seccion titulo="Detalle de la PQR" texto="Estado de la PQR" [cargando]="true" idTitulo="ver-pqr-titulo">
+      <button type="button" class="banda-volver" banda-antes (click)="volver()">
+        <app-icon nombre="chevron-left" /> {{ textoVolver }}
+      </button>
+      <div class="banda-cifras" aria-hidden="true">
+        @for (dato of [1, 2, 3]; track dato) {
+          <app-esqueleto [lineas]="2" ancho="7rem" />
+        }
+      </div>
+      <div banda-lado class="tarjeta-banda estado-tarjeta" aria-hidden="true">
+        <app-esqueleto ancho="60%" />
+        <app-esqueleto forma="titulo" alto="var(--esp-10)" />
+        <app-esqueleto alto="var(--esp-2)" />
+        <app-esqueleto [lineas]="2" />
+      </div>
+    </app-banda-seccion>
+    <div class="detalle-pqr" aria-hidden="true">
+      <div class="detalle-card">
+        <app-esqueleto class="detalle-card__titulo" forma="titulo" />
+        <app-esqueleto [lineas]="3" />
+      </div>
+      <div class="detalle-card">
+        <app-esqueleto class="detalle-card__titulo" forma="titulo" />
+        <div class="mensaje"><app-esqueleto [lineas]="2" /></div>
+        <div class="responder">
+          <app-esqueleto ancho="55%" />
+          <app-esqueleto forma="bloque" alto="110px" />
+          <div class="pqr-actions"><app-esqueleto forma="bloque" alto="48px" ancho="11rem" /></div>
+        </div>
+      </div>
+    </div>
+  </div>
 } @else {
   <div class="pqr-vacio">
-    @if (cargando()) {
-      <p aria-live="polite">Cargando tu PQR…</p>
-    } @else {
-      <p role="alert">{{ error() || 'No se encontró información de este PQR.' }}</p>
-      <button class="btn-secundario" type="button" (click)="volver()">{{ textoVolver }}</button>
-    }
+    <p role="alert">{{ error() || 'No se encontró información de este PQR.' }}</p>
+    <app-boton (accion)="cargar()">Intentar de nuevo</app-boton>
+    <button class="btn-secundario" type="button" (click)="volver()">{{ textoVolver }}</button>
   </div>
 }

@@ -116,9 +116,7 @@
 
       <div class="pqr-actions">
         <button type="button" class="btn-cancelar" (click)="volver()">Cancelar</button>
-        <button type="submit" class="btn-enviar" [disabled]="enviando()">
-          {{ enviando() ? 'Enviando…' : textoBotonEnviar }}
-        </button>
+        <app-boton class="enviar-pqr" tipo="submit" [ancho]="true" [cargando]="enviando()">{{ textoBotonEnviar }}</app-boton>
       </div>
     </form>
   </div>

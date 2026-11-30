@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import * as XLSX from 'xlsx';
 import type { Movimiento } from '../src/app/services/finanzas';
-import { prepararFinanzas, USUARIO_PRUEBA } from './finanzas-fixtures';
+import { demorarMid, prepararFinanzas, USUARIO_PRUEBA } from './finanzas-fixtures';
 
 /**
  * El Libro Mayor lee y guarda los movimientos en el MID. Cada prueba simula
@@ -25,7 +26,7 @@ async function simularMovimientos(page: Page) {
   ];
   let siguienteId = 4;
 
-  await page.route(/\/v1\/movimientos(?:\/.*)?$/, (ruta) => {
+  await page.route(/\/v1\/movimientos(?:\/.*)?$/, async (ruta) => {
     const peticion = ruta.request();
     const metodo = peticion.method();
     const camino = new URL(peticion.url()).pathname;
@@ -34,9 +35,17 @@ async function simularMovimientos(page: Page) {
       return ruta.fulfill({ json: movimientos });
     }
     if (metodo === 'POST' && camino === '/v1/movimientos') {
+      await demorarMid();
       const nuevo = { ...peticion.postDataJSON(), id: siguienteId++ } as Movimiento;
       movimientos.push(nuevo);
       return ruta.fulfill({ status: 201, json: nuevo });
+    }
+
+    if (metodo === 'POST' && camino === '/v1/movimientos/importar') {
+      await demorarMid();
+      const datos = peticion.postDataJSON().movimientos as Omit<Movimiento, 'id'>[];
+      movimientos.push(...datos.map((movimiento) => ({ ...movimiento, id: siguienteId++ })));
+      return ruta.fulfill({ json: { guardados: datos.length, errores: [] } });
     }
 
     const id = Number(camino.match(/^\/v1\/movimientos\/(\d+)$/)?.[1]);
@@ -81,6 +90,7 @@ async function abrirLibroMayor(page: Page) {
 }
 
 test('registrar un ingreso actualiza el saldo y conserva la fila al recargar', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await abrirLibroMayor(page);
   const antes = await leerBanda(page);
   const concepto = 'Bono de prueba e2e';
@@ -99,17 +109,32 @@ test('registrar un ingreso actualiza el saldo y conserva la fila al recargar', a
   await expect(dialogo.getByLabel('¿Cuánto recibiste?')).toHaveValue('1.250.000');
   await dialogo.getByLabel('Concepto').fill(concepto);
   await expect(dialogo.getByText('Se registra como')).toContainText('+$ 1.250.000');
+  const botonGuardar = dialogo.getByRole('button', { name: 'Registrar ingreso' });
+  const anchoOriginal = (await botonGuardar.boundingBox())?.width;
+  const peticiones: string[] = [];
+  page.on('request', (peticion) => {
+    if (peticion.method() === 'POST' && new URL(peticion.url()).pathname === '/v1/movimientos') {
+      peticiones.push(peticion.url());
+    }
+  });
   const [creacion] = await Promise.all([
     page.waitForRequest((peticion) =>
       peticion.method() === 'POST' && new URL(peticion.url()).pathname === '/v1/movimientos',
     ),
-    dialogo.getByRole('button', { name: 'Registrar ingreso' }).click(),
+    botonGuardar.click(),
   ]);
+  await expect(botonGuardar).toHaveAttribute('aria-busy', 'true');
+  await expect(botonGuardar).toBeDisabled();
+  await expect(botonGuardar.locator('.boton-indicador')).toHaveCSS('animation-name', 'none');
+  expect((await botonGuardar.boundingBox())?.width).toBe(anchoOriginal);
+  await dialogo.locator('form').dispatchEvent('submit');
+
   const datos = creacion.postDataJSON();
   expect(datos).toMatchObject({ concepto, valor: importe, tipo: 'ingreso' });
   expect(datos).not.toHaveProperty('id');
 
   await expect(dialogo).toBeHidden();
+  expect(peticiones).toHaveLength(1);
   await expect(page.getByText('Ingreso registrado.')).toBeVisible();
   await expect(abrir).toBeFocused();
 
@@ -123,6 +148,50 @@ test('registrar un ingreso actualiza el saldo y conserva la fila al recargar', a
 
   await page.reload();
   await expect(fila).toContainText('+$ 1.250.000');
+});
+
+test('las filas del esqueleto dan paso a los movimientos con movimiento reducido', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.route(`**${RUTA_LISTA}`, async (ruta) => {
+    await demorarMid();
+    await ruta.fallback();
+  });
+
+  await page.goto('/#/libro-mayor');
+  const filas = page.locator('tbody');
+  await expect(filas).toHaveAttribute('aria-busy', 'true');
+  await expect(filas.locator('app-esqueleto').first()).toBeVisible();
+  await expect(page.locator('[role="status"]').filter({ hasText: 'Cargando…' })).toHaveCount(1);
+  await expect(filas.locator('.esqueleto').first()).toHaveCSS('animation-name', 'none');
+  const altoEsqueleto = (await filas.locator('tr').first().boundingBox())!.height;
+
+  await expect(page.getByRole('rowheader', { name: MERCADO.concepto })).toBeVisible();
+  await expect(filas).not.toHaveAttribute('aria-busy', 'true');
+  expect((await filas.locator('tr').first().boundingBox())?.height).toBe(altoEsqueleto);
+});
+
+test('importar Excel bloquea la confirmación hasta que el MID guarda las filas', async ({ page }) => {
+  await abrirLibroMayor(page);
+  await page.getByRole('button', { name: 'Importar', exact: true }).click();
+  const dialogo = page.getByRole('dialog', { name: 'Importar movimientos' });
+  const concepto = 'Ingreso importado en la prueba';
+  const libro = XLSX.utils.book_new();
+  const hoja = XLSX.utils.aoa_to_sheet([]);
+  XLSX.utils.sheet_add_aoa(hoja, [[concepto, 45_000], ['TOTAL', 45_000]], { origin: 'D8' });
+  XLSX.utils.book_append_sheet(libro, hoja, 'Control de finanzas');
+  await dialogo.getByLabel('3. Sube tu archivo').setInputFiles({
+    name: 'movimientos.xlsx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    buffer: XLSX.write(libro, { type: 'buffer', bookType: 'xlsx' }),
+  });
+  await dialogo.getByRole('button', { name: 'Validar importación' }).click();
+
+  const confirmar = dialogo.getByRole('button', { name: /Confirmar e importar 1 movimiento/ });
+  await confirmar.click();
+  await expect(confirmar).toHaveAttribute('aria-busy', 'true');
+  await expect(confirmar).toBeDisabled();
+  await expect(dialogo).toBeHidden();
+  await expect(page.getByRole('rowheader', { name: concepto })).toBeVisible();
 });
 
 test('cancelar una edición no cambia nada y devuelve el foco al botón Editar', async ({ page }) => {

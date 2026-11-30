@@ -1,6 +1,7 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { AuthService, type Perfil } from '../../services/auth';
 import { PerfilComponent } from './perfil';
@@ -25,15 +26,17 @@ describe('Perfil', () => {
   let raiz: HTMLElement;
   const obtenerPerfil = vi.fn();
   const actualizarPerfil = vi.fn();
+  const cargandoPerfil = signal(false);
 
   beforeEach(() => {
     obtenerPerfil.mockReset();
     actualizarPerfil.mockReset();
+    cargandoPerfil.set(false);
     TestBed.configureTestingModule({
       imports: [PerfilComponent],
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: { obtenerPerfil, actualizarPerfil } },
+        { provide: AuthService, useValue: { obtenerPerfil, actualizarPerfil, cargandoPerfil } },
       ],
     });
   });
@@ -83,5 +86,21 @@ describe('Perfil', () => {
     expect(nombre.getAttribute('aria-invalid')).toBe('true');
     expect(nombre.getAttribute('aria-describedby')).toBe('perfil-nombre-error');
     expect(raiz.querySelector('#perfil-nombre-error')?.textContent).toContain('al menos 3 letras');
+  });
+
+  it('reemplaza los esqueletos por los campos cuando llega el perfil', async () => {
+    const respuesta = new Subject<Perfil>();
+    obtenerPerfil.mockReturnValue(respuesta);
+    cargandoPerfil.set(true);
+    await abrir();
+    expect(raiz.querySelector('.perfil__formularios[aria-busy="true"] app-esqueleto')).not.toBeNull();
+    expect(raiz.querySelectorAll('form')).toHaveLength(0);
+
+    respuesta.next(CUENTA);
+    respuesta.complete();
+    cargandoPerfil.set(false);
+    await fixture.whenStable();
+    expect(raiz.querySelector('.perfil__formularios[aria-busy="true"]')).toBeNull();
+    expect(raiz.querySelector<HTMLInputElement>('#perfil-nombre')?.value).toBe(CUENTA.nombre);
   });
 });

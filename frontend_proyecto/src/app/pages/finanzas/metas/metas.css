@@ -165,6 +165,7 @@
   color: var(--ink-soft);
 }
 
+.meta__monto-carga,
 .meta__montos strong {
   font-size: 1.05rem;
   color: var(--ink);
@@ -184,6 +185,7 @@
   gap: 2px;
 }
 
+.meta__etiqueta-carga,
 .meta__datos dt {
   font-size: 0.8rem;
   color: var(--ink-soft);
@@ -228,27 +230,8 @@
   gap: 8px;
 }
 
-.chip {
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-pill);
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.chip:hover {
-  border-color: var(--brand-strong);
-  color: var(--brand-strong);
-}
-
-.chip:focus-visible {
-  outline: 2px solid var(--brand-strong);
-  outline-offset: 2px;
+.abono__rapidos app-boton {
+  --boton-radio: var(--r-pill);
 }
 
 .abono__libre {
@@ -267,4 +250,10 @@
   .meta {
     padding: 18px;
   }
+}
+
+.abono__libre label {
+  grid-column: 1 / -1;
+  color: var(--ink-body);
+  font-size: var(--texto-sm);
 }

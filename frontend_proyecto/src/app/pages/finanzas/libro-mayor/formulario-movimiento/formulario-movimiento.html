@@ -109,8 +109,8 @@
     </p>
   </form>
 
-  <button pie type="button" class="mov-boton mov-boton-linea" (click)="cerrar.emit()">Cancelar</button>
-  <button pie type="submit" form="form-movimiento" class="mov-boton mov-boton-principal">
+  <button pie type="button" class="mov-boton mov-boton-linea" [disabled]="guardando()" (click)="cerrar.emit()">Cancelar</button>
+  <app-boton pie [ancho]="true" tipo="submit" formulario="form-movimiento" [cargando]="guardando()">
     {{ enEdicion() ? 'Guardar cambios' : modelo().tipo === 'gasto' ? 'Registrar gasto' : 'Registrar ingreso' }}
-  </button>
+  </app-boton>
 </app-modal>
