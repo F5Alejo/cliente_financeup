@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { pasoLimpio, pesos, pesosCortos } from './comun';
+import { AlEntrarDirective } from '../movimiento/al-entrar.directive';
+import { TarjetaFocoDirective } from '../directivas/tarjeta-foco';
+import { CifraAnimadaComponent } from '../components/cifra-animada/cifra-animada';
 
 export interface PuntoLinea {
   etiqueta: string;
@@ -10,10 +13,14 @@ export interface PuntoLinea {
  * Línea de 2px con área al 10% y etiqueta en el último punto. Al pasar el cursor
  * o mover el foco con las flechas aparece la guía vertical con su tooltip.
  * El trazo es SVG estirado; textos y puntos son HTML para que no se deformen.
+ * Al entrar en vista la línea se dibuja de izquierda a derecha, el área aparece
+ * después y el último punto suelta un anillo.
  */
 @Component({
   selector: 'app-grafica-linea',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  hostDirectives: [AlEntrarDirective],
+  imports: [TarjetaFocoDirective, CifraAnimadaComponent],
   templateUrl: './grafica-linea.html',
   styleUrl: './grafica-linea.css',
 })

@@ -1,11 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { EsqueletoComponent } from '../ui/esqueleto/esqueleto';
+import { AlEntrarDirective } from '../../movimiento/al-entrar.directive';
 
 /**
  * Banda verde de marca que abre cada sección (educación, alianzas, soporte...).
  * Toma el lenguaje de la portada: verde 900 a todo el ancho, título grande con la
- * parte final en lima y el horizonte de barras del logo al fondo. Sin animación:
- * en las pantallas de trabajo lo importante es llegar rápido al contenido.
+ * parte final en lima y el horizonte de barras del logo al fondo. Al llegar, el
+ * horizonte sube de izquierda a derecha; entre páginas, horizonte y título se
+ * transforman con View Transitions (`fu-horizonte`, `fu-banda-titulo`). El texto
+ * nunca espera a la animación: se lee desde el primer cuadro.
  *
  * Uso:
  *   <app-banda-seccion titulo="Compara antes de pedir," acento="solicita en un solo lugar.">
@@ -33,6 +36,7 @@ function remuestrear(serie: readonly number[], n: number): number[] {
   selector: 'app-banda-seccion',
   standalone: true,
   imports: [EsqueletoComponent],
+  hostDirectives: [AlEntrarDirective],
   templateUrl: './banda-seccion.html',
   styleUrl: './banda-seccion.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

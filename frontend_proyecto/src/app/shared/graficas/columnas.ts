@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { pasoLimpio, pesos, pesosCortos } from './comun';
+import { AlEntrarDirective } from '../movimiento/al-entrar.directive';
+import { TarjetaFocoDirective } from '../directivas/tarjeta-foco';
+import { CifraAnimadaComponent } from '../components/cifra-animada/cifra-animada';
 
 export interface SerieColumnas {
   nombre: string;
@@ -13,10 +16,14 @@ export interface SerieColumnas {
  * finas de punta redondeada y el último periodo en color pleno; los anteriores
  * quedan atenuados. Tooltip al pasar o enfocar, leyenda con 2+ series y vista de tabla.
  * Hecha en HTML/CSS para que el texto conserve su tamaño en pantallas pequeñas.
+ * Al entrar en vista las columnas suben desde la base, una tras otra, y la del
+ * periodo actual se enciende al final.
  */
 @Component({
   selector: 'app-columnas',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  hostDirectives: [AlEntrarDirective],
+  imports: [TarjetaFocoDirective, CifraAnimadaComponent],
   templateUrl: './columnas.html',
   styleUrl: './columnas.css',
 })
