@@ -171,13 +171,14 @@ export class EducacionComponent implements OnInit {
   // ---------------------------------------------------------------------
 
   private readonly todosLosCursos = computed(() => this.escuelas().flatMap((e) => e.cursos));
+  /** Solo los cursos que ya empezó (avance mayor a 0 %): en curso o terminados. */
   readonly misCursos = computed(() => {
     const avance = this.educacionService.avance();
-    return avance ? this.todosLosCursos().filter((curso) => avance.has(curso.id)) : [];
+    return avance ? this.todosLosCursos().filter((curso) => avance.has(curso.id) && curso.progreso > 0) : [];
   });
-  /** En curso primero (el más avanzado arriba), luego por empezar y al final los terminados. */
+  /** En curso primero (el más avanzado arriba) y al final los terminados. */
   readonly misCursosOrdenados = computed(() => {
-    const grupo = (c: Curso) => (c.progreso >= 100 ? 2 : c.progreso > 0 ? 0 : 1);
+    const grupo = (c: Curso) => (c.progreso >= 100 ? 1 : 0);
     return [...this.misCursos()].sort((a, b) => grupo(a) - grupo(b) || b.progreso - a.progreso);
   });
   readonly verTodosMisCursos = signal(false);
@@ -187,8 +188,7 @@ export class EducacionComponent implements OnInit {
   readonly resumenMisCursos = computed(() => {
     const lista = this.misCursos();
     return {
-      enCurso: lista.filter((c) => c.progreso > 0 && c.progreso < 100).length,
-      porEmpezar: lista.filter((c) => c.progreso <= 0).length,
+      enCurso: lista.filter((c) => c.progreso < 100).length,
       terminados: lista.filter((c) => c.progreso >= 100).length,
     };
   });

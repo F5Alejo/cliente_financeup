@@ -228,7 +228,8 @@ test('del catálogo al curso la portada viaja sin errores ni nombres de transici
 test('Mis cursos vacío invita a explorar los cursos del catálogo', async ({ page }) => {
   await simularCurso(page, false);
   await page.route(`**/v1/progreso-educativo/${USUARIO_PRUEBA.id}`, (ruta) =>
-    ruta.fulfill({ json: { modulos: [] } }),
+    // Inscrito pero en 0 %: no cuenta como empezado.
+    ruta.fulfill({ json: { modulos: [{ id_modulo: CURSO.id, porcentaje: 0 }] } }),
   );
   await page.goto('/#/educacion');
   const misCursos = page.getByRole('region', { name: 'Mis cursos' });

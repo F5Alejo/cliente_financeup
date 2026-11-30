@@ -102,7 +102,6 @@
           @let r = resumenMisCursos();
           <p class="mis-cursos__resumen">
             <span><b class="cifra">{{ r.enCurso }}</b> en curso<span class="visualmente-oculto">,</span></span>
-            <span><b class="cifra">{{ r.porEmpezar }}</b> por empezar<span class="visualmente-oculto">,</span></span>
             <span><b class="cifra">{{ r.terminados }}</b> {{ r.terminados === 1 ? 'terminado' : 'terminados' }}</span>
           </p>
         }
@@ -117,11 +116,10 @@
         <ul class="mis-cursos__lista" id="mis-cursos-lista" role="list">
           @for (curso of misCursosVisibles(); track curso.id) {
             @let terminado = curso.progreso >= 100;
-            @let empezado = curso.progreso > 0 && !terminado;
             <li
               class="mi-curso presionable"
               [class.mi-curso--terminado]="terminado"
-              [class.mi-curso--empezado]="empezado"
+              [class.mi-curso--empezado]="!terminado"
             >
               <div class="mi-curso__cover" aria-hidden="true">
                 @if (curso.imagen) {
@@ -140,10 +138,8 @@
                   <span class="mi-curso__estado cifra">
                     @if (terminado) {
                       <app-icon nombre="check" [tamano]="14" /> Terminado
-                    } @else if (empezado) {
-                      {{ curso.progreso }} %<span class="visualmente-oculto"> de avance</span>
                     } @else {
-                      Sin empezar
+                      {{ curso.progreso }} %<span class="visualmente-oculto"> de avance</span>
                     }
                   </span>
                 </div>

@@ -173,6 +173,19 @@ describe('Kit Fancy: bloques', () => {
       expect(raiz.classList.contains('por-entrar')).toBe(false);
       expect(raiz.querySelector('img')?.getAttribute('alt')).toBe('Portada');
     });
+
+    it('si la imagen no carga quita el hueco y vuelve a probar con otra', () => {
+      entorno({ observador: true });
+      const { ficha, raiz } = crear(MedioEntreTextoComponent, { antes: 'Aprende', despues: 'y listo.', src: '/rota.jpg' });
+      raiz.querySelector('img')!.dispatchEvent(new Event('error'));
+      ficha.detectChanges();
+      expect(raiz.querySelector('.met__medio')).toBeNull();
+      expect(raiz.textContent?.replace(/\s+/g, ' ').trim()).toBe('Aprende y listo.');
+
+      ficha.componentRef.setInput('src', '/a.webp');
+      ficha.detectChanges();
+      expect(raiz.querySelector('img')?.getAttribute('src')).toBe('/a.webp');
+    });
   });
 
   describe('línea elástica', () => {

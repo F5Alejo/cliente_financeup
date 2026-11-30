@@ -14,9 +14,13 @@ y se convirtieron a WebP (960 px de ancho máximo).
 | `alianzas/microcredito.webp` | https://cdn.stocksnap.io/img-thumbs/960w/3QX7WQCK52.jpg |
 | `alianzas/portada.webp` | https://cdn.stocksnap.io/img-thumbs/960w/RZWM4T2UAD.jpg |
 | `alianzas/tarjeta-digital.webp` | https://cdn.stocksnap.io/img-thumbs/960w/ZOM5QYEIMV.jpg |
+| `educacion/ahorro-inversion.webp` | https://cdn.stocksnap.io/img-thumbs/960w/K21A2RMCI8.jpg |
 | `educacion/bolsa.webp` | https://cdn.stocksnap.io/img-thumbs/960w/BI0OXVDDLY.jpg |
 | `educacion/criptomonedas.webp` | https://cdn.stocksnap.io/img-thumbs/960w/MEMYJEJ4VB.jpg |
+| `educacion/creditos-deudas.webp` | https://cdn.stocksnap.io/img-thumbs/960w/JONMP7TPGK.jpg |
 | `educacion/deudas.webp` | https://cdn.stocksnap.io/img-thumbs/960w/Y2GUBQIPXD.jpg |
+| `educacion/introduccion.webp` | https://cdn.stocksnap.io/img-thumbs/960w/LPD3QR7VQG.jpg |
+| `educacion/inversiones-avanzadas.webp` | https://cdn.stocksnap.io/img-thumbs/960w/G3YOGRBLF3.jpg |
 | `educacion/portafolio.webp` | https://cdn.stocksnap.io/img-thumbs/960w/VPSD8JT149.jpg |
 | `educacion/presupuesto.webp` | https://cdn.stocksnap.io/img-thumbs/960w/RFVHCUGML3.jpg |
 | `educacion/puntaje-credito.webp` | https://cdn.stocksnap.io/img-thumbs/960w/DIHXDJ07WY.jpg |

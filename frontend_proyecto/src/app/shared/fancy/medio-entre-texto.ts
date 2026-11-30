@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, linkedSignal } from '@angular/core';
 import { AlEntrarDirective } from '../movimiento/al-entrar.directive';
 
 /**
  * Imagen entre dos textos (media-between-text de Fancy): al entrar en vista, la
  * imagen se abre desde el centro entre las dos partes de la frase. Sin movimiento
- * ya está abierta. La imagen es decorativa salvo que se le dé `alt`.
+ * ya está abierta. La imagen es decorativa salvo que se le dé `alt`. Si no carga,
+ * el hueco desaparece y la frase queda seguida.
  *
  *   <h2><app-medio-entre-texto antes="Aprende" despues="a tu ritmo." src="…" /></h2>
  */
@@ -12,7 +13,10 @@ import { AlEntrarDirective } from '../movimiento/al-entrar.directive';
   selector: 'app-medio-entre-texto',
   changeDetection: ChangeDetectionStrategy.OnPush,
   hostDirectives: [AlEntrarDirective],
-  template: `{{ antes() }} <span class="met__medio"><img [src]="src()" [attr.alt]="alt()" loading="lazy" decoding="async" /></span> {{ despues() }}`,
+  // Los espacios van pegados a los textos: Angular borra los que quedan sueltos junto al @if.
+  template: `{{ antes() }} @if (!fallo()) {<span class="met__medio"
+      ><img [src]="src()" [attr.alt]="alt()" loading="lazy" decoding="async" (error)="fallo.set(true)"
+    /></span>} {{ despues() }}`,
   styles: `
     :host { display: inline; }
     .met__medio {
@@ -44,4 +48,6 @@ export class MedioEntreTextoComponent {
   despues = input.required<string>();
   src = input.required<string>();
   alt = input('');
+  /** La imagen no cargó; vuelve a intentarlo si cambia `src`. */
+  protected readonly fallo = linkedSignal({ source: this.src, computation: () => false });
 }

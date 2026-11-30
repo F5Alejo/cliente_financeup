@@ -129,6 +129,33 @@ function aLeccion(leccion: LeccionMid): Leccion {
   };
 }
 
+/**
+ * Foto de cada curso por slug (CC0, `public/assets/img/educacion/`, créditos en
+ * `assets/img/CREDITOS.md`). La base guarda íconos SVG o direcciones de prueba que
+ * no cargan; un curso nuevo sin foto aquí usa su ruta solo si es un archivo propio.
+ */
+const FOTOS: Record<string, string> = {
+  'introduccion-finanzas-personales': 'introduccion',
+  'creditos-y-deudas': 'creditos-deudas',
+  'presupuesto-50-30-20': 'presupuesto',
+  'tarjetas-responsable': 'tarjeta-credito',
+  'historial-desde-cero': 'puntaje-credito',
+  'salir-de-deudas': 'deudas',
+  'inversiones-avanzadas': 'inversiones-avanzadas',
+  'ahorro-e-inversion': 'ahorro-inversion',
+  'intro-bolsa': 'bolsa',
+  'intro-criptomonedas': 'criptomonedas',
+  'gestion-portafolio': 'portafolio',
+};
+
+function imagenDelCurso(curso: CursoMid): string {
+  const foto = FOTOS[curso.slug];
+  if (foto) return `assets/img/educacion/${foto}.webp`;
+  // Las rutas vienen como "/assets/..."; sin la barra funcionan también en GitHub Pages
+  const ruta = (curso.imagen ?? '').replace(/^\//, '');
+  return ruta.startsWith('assets/') ? ruta : '';
+}
+
 function aCurso(curso: CursoMid): Curso {
   const instructor =
     typeof curso.instructor === 'string'
@@ -139,8 +166,7 @@ function aCurso(curso: CursoMid): Curso {
     id: curso.id,
     slug: curso.slug,
     titulo: curso.titulo,
-    // Las rutas vienen como "/assets/..."; sin la barra funcionan también en GitHub Pages
-    imagen: curso.imagen.replace(/^\//, ''),
+    imagen: imagenDelCurso(curso),
     categoria: curso.categoria,
     nivel: NIVELES[curso.nivel] ?? 'Básico',
     formato: FORMATOS[curso.formato] ?? 'Video',

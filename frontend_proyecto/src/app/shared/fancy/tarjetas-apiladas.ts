@@ -15,8 +15,9 @@ import { MovimientoService } from '../movimiento/movimiento.service';
 
 /**
  * Tarjetas que se apilan (stacking-cards de Fancy). Cada hijo directo se queda
- * fijo bajo el encabezado y la siguiente tarjeta le pasa por encima; la de abajo
- * se encoge y oscurece un poco mientras la cubren (ScrollTrigger con scrub).
+ * fijo bajo el encabezado y la siguiente tarjeta le pasa por encima y la tapa.
+ * Ninguna cambia de tamaño: la de abajo solo se oscurece un poco mientras la
+ * cubren (ScrollTrigger con scrub), para que se lea cuál va encima.
  * Solo en pantallas anchas y con movimiento permitido; en móvil van una debajo de
  * otra, como cualquier lista.
  *
@@ -33,7 +34,6 @@ import { MovimientoService } from '../movimiento/movimiento.service';
       app-tarjetas-apiladas.ta--activo > * {
         position: sticky;
         top: calc(var(--alto-header, 76px) + var(--ta-i, 0) * 14px);
-        transform-origin: 50% 0;
       }
     }
   `,
@@ -68,7 +68,6 @@ export class TarjetasApiladasComponent {
     this.medios.add('(min-width: 900px) and (min-height: 640px)', () => {
       tarjetas.slice(0, -1).forEach((tarjeta, i) => {
         gsap.to(tarjeta, {
-          scale: 0.94,
           filter: 'brightness(0.92)',
           ease: 'none',
           scrollTrigger: {
