@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService, Perfil } from '../../services/auth';
@@ -6,6 +6,9 @@ import { mensajeDeError } from '../../services/api';
 import { ToastService } from '../../shared/services/toast';
 import { fechaMaximaNacimiento } from '../../shared/utils/politica';
 import { formatearFecha } from '../../shared/utils/fechas';
+import { BandaSeccionComponent } from '../../shared/components/banda-seccion/banda-seccion';
+import { EstadoVacioComponent } from '../../shared/components/estado-vacio/estado-vacio';
+import { BotonComponent } from '../../shared/components/ui/boton/boton';
 
 interface PasswordRules {
   minLength: boolean;
@@ -13,10 +16,12 @@ interface PasswordRules {
   hasUppercase: boolean;
 }
 
+type CampoPerfil = 'nombre' | 'apellido' | 'actual' | 'nueva' | 'confirmar' | 'codigo';
+
 @Component({
   selector: 'app-perfil',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, BandaSeccionComponent, EstadoVacioComponent, BotonComponent],
   templateUrl: './perfil.html',
   styleUrl: './perfil.css',
 })
@@ -27,9 +32,14 @@ export class PerfilComponent implements OnInit {
   // Lo que llega del MID. Como la app no usa zone.js, los datos que llegan
   // de una petición se guardan en signals para que la pantalla se actualice.
   perfil = signal<Perfil | null>(null);
+  readonly titulo = computed(() => {
+    const perfil = this.perfil();
+    return perfil ? `${perfil.nombre} ${perfil.apellido}`.trim() || 'Mi perfil' : 'Mi perfil';
+  });
   errorCarga = signal('');
   guardando = signal(false);
   cambiandoPassword = signal(false);
+  readonly errores = signal<Partial<Record<CampoPerfil, string>>>({});
 
   // ---------- Datos personales (formulario) ----------
   nombre = '';
@@ -79,16 +89,24 @@ export class PerfilComponent implements OnInit {
   }
 
   guardarPerfil(): void {
-    if (this.nombre.trim().length < 3 || this.apellido.trim().length < 3) {
-      this.toastService.error('El nombre y el apellido deben tener mínimo 3 letras.');
-      return;
-    }
+    if (this.guardando()) return;
+
+    const nombre = this.nombre.trim();
+    const apellido = this.apellido.trim();
+    const nombreInvalido = nombre.length < 3;
+    const apellidoInvalido = apellido.length < 3;
+    this.errores.update((errores) => ({
+      ...errores,
+      nombre: nombreInvalido ? 'Escribe un nombre de al menos 3 letras.' : undefined,
+      apellido: apellidoInvalido ? 'Escribe un apellido de al menos 3 letras.' : undefined,
+    }));
+    if (nombreInvalido || apellidoInvalido) return;
 
     this.guardando.set(true);
     this.authService
       .actualizarPerfil({
-        nombre: this.nombre.trim(),
-        apellido: this.apellido.trim(),
+        nombre,
+        apellido,
         telefono: this.telefono.trim(),
         ciudad: this.ciudad.trim(),
         direccion: this.direccion.trim(),
@@ -107,12 +125,20 @@ export class PerfilComponent implements OnInit {
       });
   }
 
-  onPasswordNuevaInput(): void {
+  onPasswordNuevaInput(nueva: string): void {
+    this.limpiarError('nueva');
+    this.limpiarError('confirmar');
     this.rules = {
-      minLength: this.passwordNueva.length >= 8,
-      hasNumber: /\d/.test(this.passwordNueva),
-      hasUppercase: /[A-Z]/.test(this.passwordNueva),
+      minLength: nueva.length >= 8,
+      hasNumber: /\d/.test(nueva),
+      hasUppercase: /[A-Z]/.test(nueva),
     };
+  }
+
+  limpiarError(campo: CampoPerfil): void {
+    if (this.errores()[campo]) {
+      this.errores.update((errores) => ({ ...errores, [campo]: undefined }));
+    }
   }
 
   get todasLasReglasCumplidas(): boolean {
@@ -120,23 +146,25 @@ export class PerfilComponent implements OnInit {
   }
 
   cambiarPassword(): void {
+    if (this.cambiandoPassword()) return;
+
     if (!this.passwordActual) {
-      this.toastService.error('Escribe tu contraseña actual.');
+      this.errores.update((errores) => ({ ...errores, actual: 'Escribe tu contraseña actual.' }));
       return;
     }
 
     if (!this.todasLasReglasCumplidas) {
-      this.toastService.error('La nueva contraseña no cumple con todos los requisitos.');
+      this.errores.update((errores) => ({ ...errores, nueva: 'Cumple los requisitos de la lista.' }));
       return;
     }
 
     if (this.passwordNueva !== this.passwordConfirmar) {
-      this.toastService.error('Las contraseñas no coinciden.');
+      this.errores.update((errores) => ({ ...errores, confirmar: 'Repite la nueva contraseña.' }));
       return;
     }
 
     if (this.pideCodigo() && !/^\d{6}$/.test(this.codigoCambio.trim())) {
-      this.toastService.error('Escribe el código de 6 números que llegó a tu correo.');
+      this.errores.update((errores) => ({ ...errores, codigo: 'Escribe el código de 6 números que llegó a tu correo.' }));
       return;
     }
 

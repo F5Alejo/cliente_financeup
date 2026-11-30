@@ -1,16 +1,17 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Certificado, Curso } from '../educacion/educacion.model';
 import { EducacionService } from '../../../services/educacion';
 import { mensajeDeError } from '../../../services/api';
 import { ToastService } from '../../../shared/services/toast';
 import { LogoComponent } from '../../../shared/components/logo/logo';
+import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
+import { BotonComponent } from '../../../shared/components/ui/boton/boton';
 
 @Component({
   selector: 'app-certificado',
   standalone: true,
-  imports: [CommonModule, LogoComponent],
+  imports: [LogoComponent, BandaSeccionComponent, BotonComponent],
   templateUrl: './certificado.html',
   styleUrl: './certificado.css',
 })
@@ -24,7 +25,7 @@ export class CertificadoComponent {
 
   // Signals: la pantalla cambia cuando responde el MID
   readonly certificado = signal<Certificado | null>(null);
-  readonly curso = signal<Curso | null>(null); // para el instructor y las clases
+  readonly curso = signal<Curso | null>(null);
   readonly error = signal('');
 
   readonly escuela = computed(() => this.educacionService.escuelaDeCurso(this.cursoId));
@@ -57,10 +58,6 @@ export class CertificadoComponent {
       year: 'numeric',
     });
   });
-
-  readonly minutos = computed(() =>
-    (this.curso()?.lecciones ?? []).reduce((total, l) => total + l.duracionMin, 0)
-  );
 
   descargar(): void {
     this.toastService.info('Abriendo el diálogo de impresión para guardarlo en PDF.');

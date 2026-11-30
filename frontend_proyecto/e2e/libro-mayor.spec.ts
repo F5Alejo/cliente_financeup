@@ -211,3 +211,28 @@ test('sin infracciones graves de accesibilidad (axe) en la página y en el formu
   await expect(page.getByRole('dialog')).toBeVisible();
   expect(graves(await new AxeBuilder({ page }).include('[role="dialog"]').analyze())).toEqual([]);
 });
+
+test('los segmentos permiten navegar por finanzas con teclado y muestran la página actual', async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 740 });
+  await abrirLibroMayor(page);
+
+  const menu = page.getByRole('navigation', { name: 'Navegación del módulo de finanzas' });
+  await expect(menu.getByRole('link', { name: 'Libro mayor' })).toHaveAttribute('aria-current', 'page');
+  const inversiones = menu.getByRole('link', { name: 'Inversiones' });
+  expect((await inversiones.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  if (isMobile) {
+    expect(await menu.evaluate((nav) => nav.scrollWidth)).toBeGreaterThan(await menu.evaluate((nav) => nav.clientWidth));
+  }
+
+  await page.route(`**/v1/inversiones/usuario/${USUARIO_PRUEBA.id}`, (ruta) => ruta.fulfill({
+    json: { inversiones: [], grafica: [], balance: 0, rendimiento_total: 0, rendimiento_porcentaje: 0 },
+  }));
+  await menu.getByRole('link', { name: 'Metas' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(inversiones).toBeFocused();
+  await page.keyboard.press('Enter');
+
+  await expect(page).toHaveURL(/#\/inversiones$/);
+  await expect(inversiones).toHaveAttribute('aria-current', 'page');
+  await expect(inversiones).toBeInViewport({ ratio: 1 });
+});

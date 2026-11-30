@@ -1,25 +1,27 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
 import { FinanzasMenuComponent } from './finanzas-menu';
 
 describe('FinanzasMenu', () => {
-  let component: FinanzasMenuComponent;
-  let fixture: ComponentFixture<FinanzasMenuComponent>;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
+  it('mantiene las rutas y marca la sección actual', async () => {
+    TestBed.configureTestingModule({
       imports: [FinanzasMenuComponent],
-      // Rutas vacías: RouterLink necesita el router y '**' absorbe navegaciones como /login.
       providers: [provideRouter([{ path: '**', children: [] }])],
-    }).compileComponents();
+    });
 
-    fixture = TestBed.createComponent(FinanzasMenuComponent);
-    component = fixture.componentInstance;
+    const fixture = TestBed.createComponent(FinanzasMenuComponent);
+    await TestBed.inject(Router).navigateByUrl('/metas');
     await fixture.whenStable();
-  });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+    const raiz = fixture.nativeElement as HTMLElement;
+    const enlaces = Array.from(raiz.querySelectorAll('nav a'));
+    expect(enlaces.map((enlace) => [enlace.textContent?.trim(), enlace.getAttribute('href')])).toEqual([
+      ['Panel', '/finanzas'],
+      ['Libro mayor', '/libro-mayor'],
+      ['Metas', '/metas'],
+      ['Inversiones', '/inversiones'],
+    ]);
+    expect(raiz.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
+    expect(enlaces[2].getAttribute('aria-current')).toBe('page');
   });
 });
