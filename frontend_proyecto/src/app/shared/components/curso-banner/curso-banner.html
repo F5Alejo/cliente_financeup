@@ -1,6 +1,8 @@
 @if (curso) {
     <a class="curso-banner" [routerLink]="['/educacion/curso', curso.id]">
-        <img [src]="curso.imagen" [alt]="curso.titulo" class="curso-banner-img" />
+        @if (curso.imagen) {
+            <img [src]="curso.imagen" alt="" width="56" height="56" loading="lazy" class="curso-banner-img" />
+        }
         <div class="curso-banner-texto">
             <span class="curso-banner-pregunta">{{ texto }}</span>
             <span class="curso-banner-curso"><app-icon nombre="graduation-cap" [tamano]="14" /> {{ curso.titulo }} · {{ curso.duracion }}</span>

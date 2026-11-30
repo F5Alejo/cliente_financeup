@@ -37,6 +37,16 @@ describe('SolicitudComponent', () => {
 
     expect(raiz.querySelector('[aria-busy="true"]')).toBeNull();
     expect(raiz.textContent).toContain('No podemos abrir esa solicitud');
+
+    fixture.componentInstance.cargarProducto();
+    http.expectOne(`${API_URL}/ofertas/7`).flush({
+      id: 7, slug: 'fintech-luz', aliado: 'Fintech Luz', categoria: 'Tarjeta digital',
+      documentos: ['Documento de identidad'], tasa_desde: null, monto_maximo: 0, plazo_maximo: 0,
+    });
+    await fixture.whenStable();
+    const resumen = raiz.querySelector('aside[aria-label="Resumen del producto"]');
+    expect(resumen?.querySelector('h2')?.textContent).toBe('Ten a la mano');
+    expect(resumen?.querySelector('.resumen__datos')?.textContent).not.toContain('Tasa');
     http.verify();
   });
 });

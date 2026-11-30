@@ -209,8 +209,6 @@ app-banda-seccion {
 
 .panel__cover {
   height: 168px;
-  background-size: cover;
-  background-position: center;
   background-color: var(--verde-800);
 }
 

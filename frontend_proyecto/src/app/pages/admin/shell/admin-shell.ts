@@ -1,4 +1,4 @@
-import { Component, HostListener, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, Injector, afterNextRender, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
@@ -41,6 +41,10 @@ export class AdminShellComponent {
   private router = inject(Router);
   private authService = inject(AuthService);
   private busquedaService = inject(AdminBusquedaService);
+  private injector = inject(Injector);
+  private botonAbrirMenu = viewChild.required<ElementRef<HTMLButtonElement>>('abrirMenu');
+  private botonCerrarMenu = viewChild.required<ElementRef<HTMLButtonElement>>('cerrarMenu');
+  private contenido = viewChild.required<ElementRef<HTMLElement>>('contenidoAdmin');
 
   readonly grupos: GrupoNavegacion[] = [
     {
@@ -112,9 +116,25 @@ export class AdminShellComponent {
 
     effect(() => {
       this.info();
+      if (untracked(this.menuMovil)) this.enfocarTrasRender(this.contenido().nativeElement);
       this.menuMovil.set(false);
       this.panel.set(null);
     });
+  }
+
+  abrirMenuMovil(): void {
+    this.panel.set(null);
+    this.menuMovil.set(true);
+    this.enfocarTrasRender(this.botonCerrarMenu().nativeElement);
+  }
+
+  cerrarMenuMovil(): void {
+    this.menuMovil.set(false);
+    this.enfocarTrasRender(this.botonAbrirMenu().nativeElement);
+  }
+
+  enfocarContenido(): void {
+    this.contenido().nativeElement.focus();
   }
 
   alternarColapso(): void {
@@ -150,7 +170,20 @@ export class AdminShellComponent {
   @HostListener('document:keydown.escape')
   cerrarConEscape(): void {
     this.panel.set(null);
-    this.menuMovil.set(false);
+    if (this.menuMovil()) this.cerrarMenuMovil();
+  }
+
+  @HostListener('window:resize')
+  cerrarAlCambiarAEscritorio(): void {
+    if (this.menuMovil() && !window.matchMedia('(max-width: 960px)').matches) {
+      this.menuMovil.set(false);
+      this.enfocarTrasRender(this.contenido().nativeElement);
+    }
+  }
+
+  private enfocarTrasRender(elemento: HTMLElement): void {
+    // Espera a que se quite inert o se muestre el menú.
+    afterNextRender(() => elemento.focus(), { injector: this.injector });
   }
 
   private leerRuta(): InfoRuta {

@@ -94,6 +94,7 @@ export class SolicitudComponent {
   }
 
   readonly pideMonto = computed(() => (this.producto()?.montoMaximo ?? 0) > 0);
+  readonly esCifra = Number.isFinite;
 
   readonly montoMinimo = computed(() => {
     const producto = this.producto();
@@ -109,7 +110,7 @@ export class SolicitudComponent {
   // monto, plazo e ingresos son campos del formulario (no signals), por eso estos dos son métodos
   cuotaEstimada(): number {
     const producto = this.producto();
-    if (!producto || !this.pideMonto() || this.plazoMeses === 0) return 0;
+    if (!producto || !this.pideMonto() || this.plazoMeses === 0 || !this.esCifra(producto.tasaDesde)) return 0;
 
     const tasa = producto.tasaDesde / 100 / 12;
     if (tasa === 0) return Math.round(this.monto / this.plazoMeses);

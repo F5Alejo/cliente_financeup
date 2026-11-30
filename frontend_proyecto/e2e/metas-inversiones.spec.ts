@@ -207,6 +207,7 @@ test.describe('Metas', () => {
   });
 
   test('muestra la meta y el avance guardados en el MID', async ({ page }) => {
+    await expect(page.getByRole('main')).toHaveCount(1);
     const meta = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: META.nombre }) });
     await expect(meta).toContainText('20 %');
     await expect(meta).toContainText('$ 200.000');
@@ -290,6 +291,7 @@ test.describe('Metas', () => {
 test.describe('Inversiones', () => {
   test('con la gráfica vacía muestra el aviso de que no hay historial', async ({ page }) => {
     await abrirInversiones(page, true);
+    await expect(page.getByRole('main')).toHaveCount(1);
     await expect(page.locator('.tarjeta-banda__cifra app-cifra-animada [aria-hidden="true"]'))
       .toHaveText('$ 1.050.000');
     await expect(page.getByText('Aún no hay historial guardado de tus inversiones para graficar.')).toBeVisible();

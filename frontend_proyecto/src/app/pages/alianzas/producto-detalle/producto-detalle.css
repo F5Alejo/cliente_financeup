@@ -446,7 +446,7 @@ app-banda-seccion {
 
 .campo input[type="range"] {
   width: 100%;
-  min-height: 32px;
+  min-height: 44px;
   accent-color: var(--verde);
 }
 
@@ -542,7 +542,7 @@ app-banda-seccion {
 }
 
 .apoyo__enlace {
-  min-height: 32px;
+  min-height: 44px;
   padding: 0;
   border: 0;
   background: none;

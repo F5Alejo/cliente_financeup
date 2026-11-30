@@ -52,6 +52,7 @@
   display: flex;
   align-items: center;
   min-width: 0;
+  min-height: 44px;
 }
 
 .marca-completa {
@@ -88,7 +89,7 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  height: 40px;
+  min-height: 44px;
   padding: 0 10px;
   margin-bottom: 2px;
   border: 0;
@@ -243,7 +244,8 @@
   border-bottom: 1px solid var(--ui-border);
 }
 
-.menu-movil {
+.menu-movil,
+.cerrar-menu {
   display: none;
 }
 
@@ -276,22 +278,19 @@
 }
 
 .busqueda-global {
-  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   flex-shrink: 1;
-  width: 300px;
-  min-width: 160px;
+  width: 320px;
 }
 
-.busqueda-global app-icon {
-  position: absolute;
-  top: 11px;
-  left: 12px;
-  color: #98a2b3;
-  pointer-events: none;
+.busqueda-global label {
+  white-space: nowrap;
 }
 
 .busqueda-global .input {
-  padding-left: 36px;
+  min-width: 0;
   background: #f9fafb;
 }
 
@@ -304,6 +303,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: 44px;
   padding: 4px 8px 4px 4px;
   border: 0;
   border-radius: 999px;
@@ -363,7 +363,7 @@
   align-items: center;
   gap: 10px;
   width: calc(100% - 12px);
-  height: 38px;
+  min-height: 44px;
   padding: 0 10px;
   margin: 0 6px;
   border: 0;
@@ -399,11 +399,15 @@
     position: fixed;
     inset: 0 auto 0 0;
     width: 264px;
+    height: 100dvh;
+    visibility: hidden;
     transform: translateX(-100%);
     transition: transform 0.2s ease;
   }
 
-  .sidebar.abierto {
+  .sidebar.abierto,
+  .colapsado .sidebar.abierto {
+    visibility: visible;
     transform: translateX(0);
     box-shadow: 0 24px 48px -12px rgba(16, 24, 40, 0.35);
   }
@@ -460,7 +464,8 @@
     background: rgba(16, 24, 40, 0.45);
   }
 
-  .menu-movil {
+  .menu-movil,
+  .cerrar-menu {
     display: inline-flex;
   }
 

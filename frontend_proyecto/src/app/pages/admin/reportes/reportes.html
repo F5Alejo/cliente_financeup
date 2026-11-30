@@ -31,7 +31,7 @@
   <div class="filtro-derecha">
     @if (usaPeriodo()) {
       <div class="field campo-periodo">
-        <label for="rep-periodo" class="sr-only">Periodo</label>
+        <label for="rep-periodo">Periodo</label>
         <select id="rep-periodo" class="input" [ngModel]="periodo()" (ngModelChange)="periodo.set(+$event)">
           @for (p of periodos; track p.valor) {
             <option [ngValue]="p.valor">{{ p.etiqueta }}</option>
