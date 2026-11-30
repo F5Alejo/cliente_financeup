@@ -269,8 +269,8 @@
   color: color-mix(in srgb, var(--ink) var(--opacidad-manifiesto), var(--primario));
 }
 
-:host-context(.inicio-movimiento-pausado) .hero-acciones *,
-:host-context(.inicio-movimiento-pausado) .enlace-modulo app-icon {
+:host-context(.sin-movimiento) .hero-acciones *,
+:host-context(.sin-movimiento) .enlace-modulo app-icon {
   transition: none;
 }
 

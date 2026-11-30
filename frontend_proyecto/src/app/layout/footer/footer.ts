@@ -1,7 +1,9 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { LogoComponent } from '../../shared/components/logo/logo';
+import { IconComponent } from '../../shared/components/icon/icon';
+import { MovimientoService } from '../../shared/movimiento/movimiento.service';
 
 interface FooterColumn {
   title: string;
@@ -11,12 +13,13 @@ interface FooterColumn {
 @Component({
   selector: 'app-footer',
   standalone: true,
-  imports: [CommonModule, RouterLink, LogoComponent],
+  imports: [CommonModule, RouterLink, LogoComponent, IconComponent],
   templateUrl: './footer.html',
   styleUrl: './footer.css'
 })
 export class FooterComponent {
   currentYear = new Date().getFullYear();
+  readonly movimiento = inject(MovimientoService);
 
   columns: FooterColumn[] = [
     {

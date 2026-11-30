@@ -102,7 +102,7 @@ test('el manifiesto se ilumina al desplazarse y la pausa se conserva al recargar
   await pausa.focus();
   await pausa.press('Space');
   await expect(pausa).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('html')).toHaveClass(/inicio-movimiento-pausado/);
+  await expect(page.locator('html')).toHaveClass(/sin-movimiento/);
   await expect(primeraPalabra).not.toHaveAttribute('style', /--opacidad-manifiesto/);
 
   await page.reload();
@@ -117,7 +117,30 @@ test('el manifiesto se ilumina al desplazarse y la pausa se conserva al recargar
   await page.getByRole('link', { name: 'Entrar', exact: true }).click();
   await expect(page).toHaveURL(/#\/login$/);
   await expect(pausa).toHaveCount(0);
-  await expect(page.locator('html')).not.toHaveClass(/inicio-movimiento-pausado/);
+  // La pausa es global: sigue activa fuera de la home.
+  await expect(page.locator('html')).toHaveClass(/sin-movimiento/);
+});
+
+test('la pausa del pie se conserva al ir de Inicio a Educación y al recargar', async ({ page }) => {
+  await page.goto('/#/home');
+  const pausaPie = page.getByRole('contentinfo').getByRole('button', { name: 'Pausar animaciones' });
+  await expect(pausaPie).toHaveAttribute('aria-pressed', 'false');
+  await pausaPie.click();
+  await expect(pausaPie).toHaveAttribute('aria-pressed', 'true');
+  // El botón de la home refleja la misma pausa.
+  await expect(page.getByRole('button', { name: 'Pausar movimiento' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  await page.goto('/#/educacion');
+  await expect(page.locator('html')).toHaveClass(/sin-movimiento/);
+  await expect(pausaPie).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(pausaPie).toHaveAttribute('aria-pressed', 'true');
+
+  await pausaPie.click();
+  await expect(page.locator('html')).not.toHaveClass(/sin-movimiento/);
 });
 
 test('el titular y el manifiesto se ven completos con movimiento reducido', async ({ page }) => {
