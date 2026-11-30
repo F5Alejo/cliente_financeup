@@ -63,6 +63,7 @@
 <button
   type="button"
   class="pausa"
+  [class.pausa--oculta]="enPie()"
   [attr.aria-pressed]="movimientoPausado()"
   (click)="alternarMovimiento()"
 >
@@ -292,3 +293,6 @@
     </div>
   </div>
 </section>
+
+<!-- Al verse el final de la home aparece el pie, que trae su propio botón de pausa. -->
+<div class="fin-inicio" aria-hidden="true"></div>

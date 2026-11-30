@@ -6,6 +6,7 @@ import {
   effect,
   ElementRef,
   inject,
+  signal,
   untracked,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -56,9 +57,12 @@ export class HomeComponent {
   private readonly movimiento = inject(MovimientoService);
   private animaciones?: gsap.MatchMedia;
   private dibujada = false;
+  private readonly destruir = inject(DestroyRef);
 
   /** La pausa es global (MovimientoService); este botón y el del pie la comparten. */
   readonly movimientoPausado = this.movimiento.pausado;
+  /** Con el pie a la vista, el botón flotante se esconde para no tapar el del pie. */
+  readonly enPie = signal(false);
   readonly manifiesto = 'Entender tu dinero empieza por mirar lo que haces con él.'.split(' ');
 
   constructor(
@@ -68,13 +72,14 @@ export class HomeComponent {
     afterNextRender(() => {
       this.dibujada = true;
       this.aplicarPausa(true);
+      this.vigilarPie();
     });
     // La pausa puede cambiar desde aquí o desde el pie.
     effect(() => {
       this.movimiento.pausado();
       if (this.dibujada) untracked(() => this.aplicarPausa());
     });
-    inject(DestroyRef).onDestroy(() => this.animaciones?.revert());
+    this.destruir.onDestroy(() => this.animaciones?.revert());
     if (this.educacion.escuelas().length === 0) this.educacion.cargarCatalogo();
     if (this.alianzas.ofertas().length === 0) this.alianzas.cargarOfertas();
   }
@@ -168,6 +173,14 @@ export class HomeComponent {
 
   alternarMovimiento(): void {
     this.movimiento.alternar();
+  }
+
+  private vigilarPie(): void {
+    const fin = this.raiz.nativeElement.querySelector('.fin-inicio');
+    if (!fin || typeof IntersectionObserver !== 'function') return;
+    const observador = new IntersectionObserver(([entrada]) => this.enPie.set(entrada.isIntersecting));
+    observador.observe(fin);
+    this.destruir.onDestroy(() => observador.disconnect());
   }
 
   private aplicarPausa(revelarTitular = false): void {
