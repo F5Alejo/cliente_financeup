@@ -15,7 +15,7 @@
   width: 100%;
   max-width: 480px;
   max-height: calc(100vh - 40px);
-  background: #ffffff;
+  background: var(--surface);
   border-radius: 16px;
   box-shadow: 0 24px 48px -12px rgba(16, 24, 40, 0.28);
   outline: none;
@@ -45,29 +45,33 @@
   margin: 0;
   font-size: 17px;
   font-weight: 600;
-  color: #101828;
+  color: var(--ink);
 }
 
 .modal-subtitulo {
   margin: 4px 0 0;
   font-size: 13.5px;
   line-height: 1.5;
-  color: #667085;
+  color: var(--ink-soft);
 }
 
 .modal-cerrar {
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
   padding: 6px;
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: #667085;
+  color: var(--ink-soft);
   cursor: pointer;
 }
 
 .modal-cerrar:hover {
-  background: #f2f4f7;
-  color: #101828;
+  background: var(--surface-sunk);
+  color: var(--ink);
 }
 
 .modal-cuerpo {
@@ -93,7 +97,7 @@
 }
 
 .modal-cerrar:focus-visible {
-  outline: 2px solid #0f8c3b;
+  outline: 2px solid var(--anillo-foco);
   outline-offset: 2px;
 }
 

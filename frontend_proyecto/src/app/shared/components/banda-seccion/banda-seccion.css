@@ -68,12 +68,12 @@
 .banda__inner {
   max-width: var(--banda-max, var(--page-max));
   margin: 0 auto;
-  padding: clamp(2.75rem, 2rem + 3vw, 4.75rem) var(--banda-gutter, var(--page-gutter))
-    clamp(3rem, 2rem + 3.5vw, 5.25rem);
+  padding-block: var(--banda-padding-bloque, clamp(2.75rem, 2rem + 3vw, 4.75rem) clamp(3rem, 2rem + 3.5vw, 5.25rem));
+  padding-inline: var(--banda-gutter, var(--page-gutter));
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, var(--banda-lado, 0.75fr));
   align-items: var(--banda-alinear, end);
-  gap: clamp(1.5rem, 4vw, 3.5rem);
+  gap: var(--banda-separacion, clamp(1.5rem, 4vw, 3.5rem));
 }
 
 /* Sin columna derecha, el texto toma todo el ancho */

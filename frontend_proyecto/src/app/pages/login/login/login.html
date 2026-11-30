@@ -49,9 +49,7 @@
           <a class="acceso-enlace" routerLink="/recuperar-contrasena">¿Olvidaste tu contraseña?</a>
         </div>
 
-        <button type="submit" class="acceso-boton" [disabled]="cargando()">
-          {{ cargando() ? 'Verificando…' : 'Continuar' }}
-        </button>
+        <app-boton class="acceso-boton" tipo="submit" [ancho]="true" [cargando]="cargando()">Continuar</app-boton>
       </form>
 
       <p class="acceso-pie">¿Aún no tienes cuenta? <a class="acceso-enlace" routerLink="/register">Crea una</a></p>
@@ -74,9 +72,7 @@
             maxlength="6" autocomplete="one-time-code" placeholder="000000" required [(ngModel)]="codigo">
         </div>
 
-        <button type="submit" class="acceso-boton" [disabled]="cargando()">
-          {{ cargando() ? 'Verificando…' : 'Verificar y entrar' }}
-        </button>
+        <app-boton class="acceso-boton" tipo="submit" [ancho]="true" [cargando]="cargando()">Verificar y entrar</app-boton>
       </form>
 
       <div class="acceso-fila">

@@ -6,8 +6,8 @@
   <app-finanzas-menu banda-antes />
 
   <dl class="banda-cifras">
-    <div><dt>Llevas ahorrado</dt><dd class="cifra">{{ totalAhorrado | moneda }}</dd></div>
-    <div><dt>Metas cumplidas</dt><dd class="cifra">{{ metasAlcanzadas }} de {{ totalMetas }}</dd></div>
+    <div><dt>Llevas ahorrado</dt><dd class="cifra">@if (cargaInicial()) { <app-esqueleto ancho="4ch" alto="1lh" /> } @else { <app-cifra-animada [valor]="totalAhorrado" /> }</dd></div>
+    <div><dt>Metas cumplidas</dt><dd class="cifra">@if (cargaInicial()) { <app-esqueleto ancho="4ch" alto="1lh" /> } @else { {{ metasAlcanzadas }} de {{ totalMetas }} }</dd></div>
     @if (aporteMensualTotal > 0) {
       <div><dt>Para llegar a tiempo, aparta al mes</dt><dd class="cifra">{{ aporteMensualTotal | moneda }}</dd></div>
     }
@@ -15,16 +15,21 @@
 
   <div banda-lado class="tarjeta-banda resumen">
     <p class="tarjeta-banda__etiqueta">Entre todas tus metas</p>
-    <p class="tarjeta-banda__cifra cifra">{{ pctGeneral }} %</p>
-    <app-medidor
-      [valor]="totalAhorrado"
-      [maximo]="totalObjetivo"
-      sobre="oscuro"
-      etiqueta="Avance de todas las metas juntas" />
-    <p class="resumen__nota">
-      <span class="cifra">{{ totalAhorrado | moneda }}</span> de <span class="cifra">{{ totalObjetivo | moneda }}</span>
-    </p>
-    <button type="button" class="boton-lima resumen__crear" (click)="toggleFormularioMeta()" [attr.aria-expanded]="mostrarFormularioMeta()">
+    <p class="tarjeta-banda__cifra cifra">@if (cargaInicial()) { <app-esqueleto ancho="5ch" alto="1lh" /> } @else { {{ pctGeneral }} % }</p>
+    @if (cargaInicial()) {
+      <app-esqueleto alto="var(--esp-2)" />
+      <app-esqueleto class="resumen__nota" alto="1lh" ancho="75%" />
+    } @else {
+      <app-medidor
+        [valor]="totalAhorrado"
+        [maximo]="totalObjetivo"
+        sobre="oscuro"
+        etiqueta="Avance de todas las metas juntas" />
+      <p class="resumen__nota">
+        <span class="cifra">{{ totalAhorrado | moneda }}</span> de <span class="cifra">{{ totalObjetivo | moneda }}</span>
+      </p>
+    }
+    <button type="button" class="boton-lima resumen__crear" [disabled]="guardandoMeta()" (click)="toggleFormularioMeta()" [attr.aria-expanded]="mostrarFormularioMeta()">
       <app-icon [nombre]="mostrarFormularioMeta() ? 'x' : 'plus'" [tamano]="18" />
       {{ mostrarFormularioMeta() ? 'Cerrar' : 'Nueva meta' }}
     </button>
@@ -32,13 +37,19 @@
 </app-banda-seccion>
 
 <main class="panel">
+  @if (error()) {
+    <app-estado-vacio titulo="No pudimos cargar tus metas." [texto]="error()" icono="target">
+      <app-boton variante="secundario" (accion)="recargar()">Intentar de nuevo</app-boton>
+    </app-estado-vacio>
+  }
+
   @if (mostrarFormularioMeta()) {
     <form class="bloque nueva" (ngSubmit)="guardarNuevaMeta()" aria-labelledby="nueva-titulo">
       <h2 id="nueva-titulo">Nueva meta</h2>
       <div class="nueva__campos">
         <label class="campo">
           <span>¿Para qué ahorras?</span>
-          <input type="text" placeholder="Fondo universitario" [(ngModel)]="nombreNuevaMeta" name="nombreMeta" required />
+          <input id="nombre-nueva-meta" type="text" placeholder="Fondo universitario" [(ngModel)]="nombreNuevaMeta" name="nombreMeta" required />
         </label>
         <label class="campo">
           <span>¿Cuánto necesitas?</span>
@@ -61,22 +72,21 @@
             Ponle fecha y te decimos cuánto apartar cada mes.
           }
         </p>
-        <app-boton tipo="submit">Guardar meta</app-boton>
+        <app-boton tipo="submit" [cargando]="guardandoMeta()">Guardar meta</app-boton>
       </div>
     </form>
   }
 
   <div class="barra">
-    <div class="filtros" role="tablist" aria-label="Qué metas ver">
+    <div class="filtros" role="group" aria-label="Qué metas ver">
       @for (f of filtros; track f.id) {
         <button
           type="button"
-          role="tab"
           class="filtro"
           [class.filtro--activo]="filtro() === f.id"
-          [attr.aria-selected]="filtro() === f.id"
-          (click)="filtro.set(f.id)">
-          {{ f.etiqueta }} <span class="filtro__conteo cifra">{{ conteo(f.id) }}</span>
+          [attr.aria-pressed]="filtro() === f.id"
+          (click)="cambiarFiltro(f.id)">
+          {{ f.etiqueta }} @if (!cargaInicial()) { <span class="filtro__conteo cifra">{{ conteo(f.id) }}</span> }
         </button>
       }
     </div>
@@ -86,17 +96,41 @@
     </app-boton>
   </div>
 
-  @if (metas.length) {
+  @if (cargaInicial()) {
+    <span class="visualmente-oculto" role="status">Cargando…</span>
+    <ul class="metas" aria-busy="true">
+      @for (tarjeta of [1, 2, 3]; track tarjeta) {
+        <li class="meta" aria-hidden="true">
+          <div class="meta__cabeza">
+            <app-esqueleto forma="circulo" alto="40px" ancho="40px" />
+            <app-esqueleto alto="1.1rem" ancho="80%" />
+            <app-esqueleto ancho="3rem" alto="1.25rem" />
+          </div>
+          <app-esqueleto alto="var(--medidor-alto, 22px)" />
+          <app-esqueleto class="meta__monto-carga" ancho="65%" alto="1lh" />
+          <div class="meta__datos">
+            @for (dato of [1, 2]; track dato) {
+              <div>
+                <app-esqueleto class="meta__etiqueta-carga" ancho="65%" alto="1lh" />
+                <app-esqueleto ancho="80%" alto="1lh" />
+              </div>
+            }
+          </div>
+          <app-esqueleto forma="bloque" alto="44px" ancho="7rem" />
+        </li>
+      }
+    </ul>
+  } @else if (metas.length) {
     <ul class="metas" role="list">
       @for (meta of metas; track meta.id) {
         <li class="meta" [class.meta--cumplida]="meta.cumplida">
           <div class="meta__cabeza">
             <span class="meta__icono"><app-icon [nombre]="meta.icono" [tamano]="20" /></span>
-            <h3 class="meta__nombre">{{ meta.nombre }}</h3>
+            <h3 class="meta__nombre" [id]="'meta-titulo-' + meta.id" tabindex="-1">{{ meta.nombre }}</h3>
             <span class="meta__pct cifra">{{ meta.porcentaje }} %</span>
           </div>
 
-          <app-medidor [valor]="meta.actual" [maximo]="meta.objetivo" [etiqueta]="'Avance de ' + meta.nombre" />
+          <app-medidor [valor]="meta.actual" [maximo]="meta.objetivo" [etiqueta]="'Avance de ' + meta.nombre" [animar]="true" />
 
           <p class="meta__montos">
             <strong class="cifra">{{ meta.actual | moneda }}</strong>
@@ -104,8 +138,9 @@
           </p>
 
           @if (meta.cumplida) {
-            <p class="meta__estado meta__estado--logro">
-              <app-icon nombre="check-circle" [tamano]="16" /> Meta cumplida
+            <p class="meta__estado"
+              [class.meta__estado--nuevo]="metaRecienCumplida() === meta.id">
+              <app-icon nombre="check-circle" [tamano]="16" /> Cumplida
             </p>
           } @else {
             <dl class="meta__datos">
@@ -121,11 +156,15 @@
               <div class="abono" role="group" [attr.aria-label]="'Abonar a ' + meta.nombre">
                 <div class="abono__rapidos">
                   @for (monto of abonosRapidos; track monto) {
-                    <button type="button" class="chip cifra" (click)="abonar(meta, monto)" [attr.aria-label]="'Abonar ' + (monto | moneda)">+{{ corto(monto) }}</button>
+                    <app-boton class="cifra" variante="suave" tamano="sm"
+                      [cargando]="abonoPendiente()?.rapido === monto" [deshabilitado]="!!abonoPendiente()"
+                      (accion)="abonar(meta, monto, true)" [etiqueta]="'Abonar ' + (monto | moneda)">
+                      <app-icon nombre="plus" [tamano]="16" /> {{ monto | moneda }}
+                    </app-boton>
                   }
                 </div>
                 <div class="abono__libre">
-                  <label class="visualmente-oculto" [for]="'abono-' + meta.id">Otro monto</label>
+                  <label [for]="'abono-' + meta.id">Otro monto</label>
                   <input
                     [id]="'abono-' + meta.id"
                     type="number"
@@ -137,14 +176,14 @@
                     [name]="'abono-' + meta.id"
                     (keydown.enter)="abonar(meta, montoAbono)"
                     (keydown.escape)="cancelarAbono()" />
-                  <app-boton (accion)="abonar(meta, montoAbono)">Abonar</app-boton>
-                  <button type="button" class="boton-icono" (click)="cancelarAbono()" aria-label="Cancelar abono">
+                  <app-boton [cargando]="abonoPendiente()?.rapido === null" [deshabilitado]="!!abonoPendiente()" (accion)="abonar(meta, montoAbono)">Abonar</app-boton>
+                  <button type="button" class="boton-icono" [disabled]="!!abonoPendiente()" (click)="cancelarAbono()" aria-label="Cancelar abono">
                     <app-icon nombre="x" [tamano]="18" />
                   </button>
                 </div>
               </div>
             } @else {
-              <app-boton class="meta__abonar" variante="suave" (accion)="abrirAbono(meta.id)">
+              <app-boton class="meta__abonar" variante="suave" [deshabilitado]="!!abonoPendiente()" (accion)="abrirAbono(meta.id)">
                 <app-icon nombre="plus" [tamano]="16" /> Abonar
               </app-boton>
             }
@@ -152,20 +191,18 @@
         </li>
       }
     </ul>
-  } @else {
-    <div class="vacio">
-      <app-icon nombre="target" [tamano]="28" />
-      <p>
-        @switch (filtro()) {
-          @case ('cumplidas') { Todavía no cumples ninguna meta. La primera está cerca. }
-          @case ('curso') { No tienes metas en curso. }
-          @default { Aún no tienes metas. }
-        }
-      </p>
-      @if (filtro() !== 'cumplidas') {
-        <app-boton (accion)="mostrarFormularioMeta.set(true)">Crear una meta</app-boton>
-      }
-    </div>
+  } @else if (!error()) {
+    @if (!totalMetas) {
+      <app-estado-vacio titulo="Aún no tienes metas de ahorro." icono="target">
+        <app-boton (accion)="abrirFormularioMeta()">Crear una meta</app-boton>
+      </app-estado-vacio>
+    } @else {
+      <app-estado-vacio
+        [titulo]="filtro() === 'cumplidas' ? 'Aún no has cumplido ninguna meta.' : 'No tienes metas en curso.'"
+        icono="target">
+        <app-boton variante="secundario" (accion)="cambiarFiltro('todas')">Ver todas las metas</app-boton>
+      </app-estado-vacio>
+    }
   }
 
   <app-curso-banner

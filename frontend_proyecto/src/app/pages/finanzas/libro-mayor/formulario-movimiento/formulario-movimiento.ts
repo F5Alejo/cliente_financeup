@@ -1,3 +1,4 @@
+import { BotonComponent } from '../../../../shared/components/ui/boton/boton';
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
 import { FormField, FormRoot, form, maxLength, required, validate } from '@angular/forms/signals';
 import { ModalComponent } from '../../../../shared/components/modal/modal';
@@ -42,7 +43,7 @@ function hoy(): string {
  */
 @Component({
   selector: 'app-formulario-movimiento',
-  imports: [FormField, FormRoot, ModalComponent, MonedaPipe],
+  imports: [BotonComponent, FormField, FormRoot, ModalComponent, MonedaPipe],
   templateUrl: './formulario-movimiento.html',
   styleUrl: './formulario-movimiento.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,6 +51,7 @@ function hoy(): string {
 export class FormularioMovimientoComponent {
   /** Si llega, el formulario edita ese movimiento; si no, crea uno nuevo. */
   movimiento = input<Movimiento>();
+  guardando = input(false);
   guardar = output<DatosMovimiento>();
   cerrar = output<void>();
 
@@ -80,6 +82,7 @@ export class FormularioMovimientoComponent {
     {
       submission: {
         action: async () => {
+          if (this.guardando()) return;
           const m = this.modelo();
           this.guardar.emit({
             tipo: m.tipo,

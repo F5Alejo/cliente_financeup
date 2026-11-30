@@ -406,3 +406,7 @@ app-banda-seccion {
     grid-column: 2;
   }
 }
+
+.clase__btn--esqueleto {
+  cursor: default;
+}

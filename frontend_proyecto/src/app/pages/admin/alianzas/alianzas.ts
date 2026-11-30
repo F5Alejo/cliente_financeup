@@ -5,14 +5,13 @@ import { AlianzasService, DatosOferta, FamiliaProducto, Oferta, Solicitud } from
 import { AuthService } from '../../../services/auth';
 import { mensajeDeError } from '../../../services/api';
 import { MonedaPipe } from '../../../pipes/moneda.pipe';
-import { EstadoVacioComponent } from '../../../shared/components/estado-vacio/estado-vacio';
 import { IconComponent } from '../../../shared/components/icon/icon';
 import { KpiComponent } from '../../../shared/components/kpi/kpi';
 import { ModalComponent } from '../../../shared/components/modal/modal';
-import { PaginacionComponent } from '../../../shared/components/paginacion/paginacion';
 import { AccionMenu, RowMenuComponent } from '../../../shared/components/row-menu/row-menu';
+import { CeldaTablaDirective, ColumnaTabla, TablaAdminComponent } from '../../../shared/components/tabla-admin/tabla-admin';
 import { ToastService } from '../../../shared/services/toast';
-import { crearPaginador, enlazarConShell, normalizarTexto } from '../../../shared/utils/lista';
+import { enlazarConShell } from '../../../shared/utils/lista';
 
 type Vista = 'ofertas' | 'solicitudes';
 
@@ -33,7 +32,7 @@ const MENSAJES_ERROR: Record<CampoConError, string> = {
 
 @Component({
   selector: 'app-admin-alianzas',
-  imports: [FormsModule, ReactiveFormsModule, MonedaPipe, IconComponent, KpiComponent, ModalComponent, PaginacionComponent, EstadoVacioComponent, RowMenuComponent],
+  imports: [FormsModule, ReactiveFormsModule, MonedaPipe, IconComponent, KpiComponent, ModalComponent, RowMenuComponent, TablaAdminComponent, CeldaTablaDirective],
   templateUrl: './alianzas.html',
   styleUrl: './alianzas.css',
 })
@@ -43,9 +42,31 @@ export class AdminAlianzasComponent {
   private fb = inject(FormBuilder).nonNullable;
 
   readonly familias: FamiliaProducto[] = ['Créditos', 'Tarjetas', 'Ahorro', 'Comercios'];
-  readonly esqueletos = [1, 2, 3, 4];
   /** Aprobar o rechazar solicitudes pide el permiso alianzas.aprobar */
   readonly puedeAprobar = inject(AuthService).puede('alianzas.aprobar');
+  readonly columnasOfertas: ColumnaTabla<Oferta>[] = [
+    { clave: 'aliado', titulo: 'Aliado', ordenable: true, valor: (o) => o.aliado },
+    { clave: 'familia', titulo: 'Familia', ordenable: true, valor: (o) => o.familia },
+    { clave: 'descripcion', titulo: 'Descripción' },
+    { clave: 'estado', titulo: 'Estado', ordenable: true, valor: (o) => o.destacada ? 'Destacada' : 'Publicada' },
+    { clave: 'usuarios', titulo: 'Usuarios', ordenable: true, derecha: true, valor: (o) => o.usuarios },
+    { clave: 'acciones', titulo: 'Acciones', acciones: true },
+  ];
+  readonly columnasSolicitudes: ColumnaTabla<Solicitud>[] = [
+    { clave: 'radicado', titulo: 'Radicado', ordenable: true, valor: (s) => s.radicado },
+    { clave: 'solicitante', titulo: 'Solicitante', ordenable: true, valor: (s) => s.nombre },
+    { clave: 'producto', titulo: 'Producto', ordenable: true, valor: (s) => s.producto },
+    { clave: 'monto', titulo: 'Monto', ordenable: true, derecha: true, valor: (s) => s.monto },
+    { clave: 'fecha', titulo: 'Fecha', valor: (s) => s.fecha },
+    { clave: 'estado', titulo: 'Estado', ordenable: true, valor: (s) => s.estado },
+  ];
+  readonly columnasRevision: ColumnaTabla<Solicitud>[] = this.puedeAprobar
+    ? [...this.columnasSolicitudes, { clave: 'acciones', titulo: 'Acciones', acciones: true }]
+    : this.columnasSolicitudes;
+  readonly identificarOferta = (o: Oferta) => o.id;
+  readonly identificarSolicitud = (s: Solicitud) => s.radicado;
+  readonly buscarOferta = (o: Oferta) => `${o.aliado} ${o.descripcion} ${o.categoria}`;
+  readonly buscarSolicitud = (s: Solicitud) => `${s.radicado} ${s.nombre} ${s.correo} ${s.producto} ${s.aliado}`;
   readonly accionesSolicitud: AccionMenu[] = [
     { id: 'aprobado', etiqueta: 'Aprobar', icono: 'check-circle' },
     { id: 'rechazado', etiqueta: 'Rechazar', icono: 'ban', peligro: true },
@@ -56,6 +77,9 @@ export class AdminAlianzasComponent {
   solicitudes = this.alianzasService.solicitudes;
   aliados = this.alianzasService.aliados;
   cargando = this.alianzasService.cargando;
+  error = this.alianzasService.error;
+  cargandoSolicitudes = this.alianzasService.cargandoSolicitudesAdmin;
+  errorSolicitudes = this.alianzasService.errorSolicitudesAdmin;
   enviando = signal(false);
   vista = signal<Vista>('ofertas');
   busqueda = signal('');
@@ -85,59 +109,43 @@ export class AdminAlianzasComponent {
   enEstudio = computed(() => this.solicitudes().filter((s) => s.estado === 'En estudio').length);
   usuariosTotales = computed(() => this.ofertas().reduce((suma, o) => suma + o.usuarios, 0));
 
-  filtradas = computed(() => {
-    const texto = normalizarTexto(this.busqueda().trim());
+  filtroAdicional = computed(() => {
     const familia = this.filtroFamilia();
-    return this.ofertas().filter(
-      (o) =>
-        (!texto || normalizarTexto(`${o.aliado} ${o.descripcion} ${o.categoria}`).includes(texto)) &&
-        (!familia || o.familia === familia)
-    );
+    return familia ? (o: Oferta) => o.familia === familia : null;
   });
 
-  paginador = crearPaginador(() => this.filtradas().length);
-  filas = computed(() =>
-    this.paginador.recortar(this.filtradas()).map((oferta) => ({
-      oferta,
-      acciones: [
-        { id: 'editar', etiqueta: 'Editar', icono: 'pencil' },
-        {
-          id: 'destacar',
-          etiqueta: oferta.destacada ? 'Quitar de destacadas' : 'Marcar como destacada',
-          icono: 'shield-check',
-        },
-        { id: 'eliminar', etiqueta: 'Retirar de la vitrina', icono: 'trash', peligro: true, separador: true },
-      ] as AccionMenu[],
-    }))
-  );
+  accionesDe(oferta: Oferta): AccionMenu[] {
+    return [
+      { id: 'editar', etiqueta: 'Editar', icono: 'pencil' },
+      {
+        id: 'destacar',
+        etiqueta: oferta.destacada ? 'Quitar de destacadas' : 'Marcar como destacada',
+        icono: 'shield-check',
+      },
+      { id: 'eliminar', etiqueta: 'Retirar de la vitrina', icono: 'trash', peligro: true, separador: true },
+    ];
+  }
 
   constructor() {
-    this.alianzasService.cargarOfertas();
-    this.alianzasService.cargarSolicitudesAdmin();
-    this.alianzasService.cargarAliados();
+    this.cargarOfertas();
+    this.cargarSolicitudes();
 
     enlazarConShell(
       (texto) => {
         this.vista.set('ofertas');
-        this.filtrar(this.busqueda, texto);
+        this.busqueda.set(texto);
       },
       () => this.abrirFormulario()
     );
   }
 
-  filtrar<T>(senal: { set(valor: T): void }, valor: T): void {
-    senal.set(valor);
-    this.paginador.reiniciar();
+  cargarOfertas(): void {
+    this.alianzasService.cargarOfertas();
+    this.alianzasService.cargarAliados();
   }
 
-  hayFiltros(): boolean {
-    return !!(this.busqueda().trim() || this.filtroFamilia());
-  }
-
-  limpiarFiltros(): void {
-    this.busqueda.set('');
-    this.filtroFamilia.set('');
-    this.paginador.reiniciar();
+  cargarSolicitudes(): void {
+    this.alianzasService.cargarSolicitudesAdmin();
   }
 
   alElegirAccion(id: string, oferta: Oferta): void {

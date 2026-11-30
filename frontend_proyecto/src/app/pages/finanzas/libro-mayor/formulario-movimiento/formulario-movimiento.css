@@ -212,6 +212,9 @@
 }
 
 /* ----- Botones del pie ----- */
+app-boton {
+  --boton-radio: var(--r-pill);
+}
 .mov-boton {
   min-height: 44px;
   padding: 0 var(--esp-5);
@@ -223,20 +226,6 @@
   transition:
     background-color var(--dur-rapida) var(--curva),
     border-color var(--dur-rapida) var(--curva);
-}
-
-.mov-boton-principal {
-  border: 0;
-  background: var(--primario);
-  color: var(--texto-sobre-primario);
-}
-
-.mov-boton-principal:hover {
-  background: var(--primario-hover);
-}
-
-.mov-boton-principal:active {
-  background: var(--primario-activo);
 }
 
 .mov-boton-linea {
@@ -255,7 +244,8 @@
     grid-template-columns: 1fr;
   }
 
-  .mov-boton {
+  .mov-boton,
+  app-boton {
     width: 100%;
   }
 }

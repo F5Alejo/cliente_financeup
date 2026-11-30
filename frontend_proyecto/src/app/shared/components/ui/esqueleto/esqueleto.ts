@@ -1,5 +1,4 @@
 import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
 
 /**
  * Bloque gris que ocupa el sitio del contenido mientras carga.
@@ -9,7 +8,7 @@ import { CommonModule } from '@angular/common';
 @Component({
   selector: 'app-esqueleto',
   standalone: true,
-  imports: [CommonModule],
+  host: { 'aria-hidden': 'true' },
   templateUrl: './esqueleto.html',
   styleUrl: './esqueleto.css',
 })
@@ -19,4 +18,8 @@ export class EsqueletoComponent {
   @Input() lineas = 1;
   @Input() alto = '';
   @Input() ancho = '';
+
+  get barras(): undefined[] {
+    return Array.from({ length: this.forma === 'texto' ? this.lineas : 1 });
+  }
 }

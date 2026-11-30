@@ -1,3 +1,4 @@
+import { BotonComponent } from '../../../shared/components/ui/boton/boton';
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -8,10 +9,11 @@ import { ToastService } from '../../../shared/services/toast';
 import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
 import { IconComponent } from '../../../shared/components/icon/icon';
 import { MedidorComponent } from '../../../shared/graficas/medidor';
+import { EsqueletoComponent } from '../../../shared/components/ui/esqueleto/esqueleto';
 
 @Component({
   selector: 'app-ver-pqr',
-  imports: [CommonModule, FormsModule, BandaSeccionComponent, IconComponent, MedidorComponent],
+  imports: [EsqueletoComponent, BotonComponent, CommonModule, FormsModule, BandaSeccionComponent, IconComponent, MedidorComponent],
   templateUrl: './ver-pqr.html',
   styleUrl: './ver-pqr.css',
 })
@@ -86,6 +88,7 @@ export class VerPqrComponent {
   }
 
   responder(): void {
+    if (this.enviando()) return;
     const pqr = this.pqr();
     const texto = this.mensaje.trim();
     if (!pqr || !texto) return;

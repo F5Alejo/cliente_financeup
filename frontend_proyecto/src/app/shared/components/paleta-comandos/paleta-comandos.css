@@ -1,0 +1,55 @@
+.paleta-etiqueta {
+  display: block;
+  margin-bottom: var(--esp-2);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.paleta-campo {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--esp-2) var(--esp-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.paleta-lista {
+  display: grid;
+  gap: var(--esp-1);
+  margin: var(--esp-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paleta-opcion {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  min-height: 44px;
+  padding: var(--esp-2) var(--esp-3);
+  border-radius: var(--r-md);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.paleta-opcion app-icon {
+  color: var(--brand-strong);
+}
+
+.paleta-opcion:hover,
+.paleta-opcion[aria-selected='true'] {
+  background-color: var(--brand-wash);
+}
+
+.paleta-opcion[aria-selected='true'] {
+  outline: 2px solid var(--anillo-foco);
+  outline-offset: -2px;
+}
+
+.paleta-vacia {
+  margin: var(--esp-3) 0 0;
+  color: var(--ink-soft);
+}

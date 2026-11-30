@@ -3,11 +3,12 @@
 }
 
 .sk-w80 { width: 80px; }
+.sk-w120 { width: 120px; }
 .sk-w160 { width: 160px; }
 .sk-full { width: 100%; height: 40px; }
 .sk-right { margin-left: auto; }
 
-.riesgo-card {
+.reparto-card {
   margin-bottom: 20px;
 }
 

@@ -121,7 +121,7 @@ if ($existe -eq '1') {
 }
 
 # Scripts que se agregaron despues: no borran nada y se pueden correr varias veces
-foreach ($archivo in @('05_permisos.sql', '06_codigos_correo.sql')) {
+foreach ($archivo in @('05_permisos.sql', '06_codigos_correo.sql', '07_admin_correo_proyecto.sql', '08_nombres_categorias.sql', '09_correos_minuscula.sql')) {
     psql -d financeup -v ON_ERROR_STOP=1 -q -f "$Crud\sql\$archivo" *> $null
     if ($LASTEXITCODE -ne 0) { Aviso "No se pudo aplicar $archivo. Correlo a mano: psql -d financeup -f $Crud\sql\$archivo" }
 }
@@ -139,9 +139,17 @@ if (-not (Test-Path "$Front\node_modules")) {
 # ------------------------------------------------------------
 New-Item -ItemType Directory -Force $Logs | Out-Null
 
+# Se prueban las dos direcciones de "localhost": Go escucha en 127.0.0.1 (IPv4),
+# pero Angular (Node) escucha solo en ::1 (IPv6) en Windows.
 function PuertoResponde($puerto) {
-    $cliente = New-Object System.Net.Sockets.TcpClient
-    try { $cliente.ConnectAsync('127.0.0.1', $puerto).Wait(300) -and $cliente.Connected } catch { $false } finally { $cliente.Close() }
+    foreach ($direccion in '127.0.0.1', '::1') {
+        $familia = if ($direccion -eq '::1') { 'InterNetworkV6' } else { 'InterNetwork' }
+        $cliente = New-Object System.Net.Sockets.TcpClient ([System.Net.Sockets.AddressFamily]::$familia)
+        try {
+            if ($cliente.ConnectAsync($direccion, $puerto).Wait(300) -and $cliente.Connected) { return $true }
+        } catch { } finally { $cliente.Close() }
+    }
+    return $false
 }
 
 # Espera a que un puerto responda (la primera vez Go compila y tarda)

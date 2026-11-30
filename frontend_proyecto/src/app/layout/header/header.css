@@ -52,6 +52,9 @@
 
 .nav-link {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   border-radius: var(--r-md);
   padding: 0.45rem 0.8rem;
   color: var(--ink-body);
@@ -66,13 +69,17 @@
   position: absolute;
   left: 0.85rem;
   right: 0.85rem;
-  bottom: -0.45rem;
+  bottom: var(--esp-1);
   height: 2px;
   border-radius: 2px;
   background: var(--brand-strong);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 0.25s var(--ease-out);
+  transition: none;
+}
+
+.nav-link:focus-visible {
+  outline-offset: -2px;
 }
 
 .nav-link:hover {
@@ -84,8 +91,21 @@
   font-weight: 600;
 }
 
-.nav-link.active::after {
+.nav-link.active::after,
+.nav-link:focus-visible::after {
   transform: scaleX(1);
+}
+
+@media (hover: hover) {
+  .nav-link:hover::after {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nav-link::after {
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
 }
 
 .auth-actions {
@@ -125,6 +145,42 @@
   background: var(--brand-hover);
 }
 
+.header-cuenta {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.boton-paleta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-2);
+  min-height: 44px;
+  min-width: 44px;
+  padding-inline: var(--esp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.boton-paleta:hover {
+  background: var(--surface-sunk);
+}
+
+.boton-paleta kbd {
+  padding: var(--esp-1);
+  border-radius: var(--r-sm);
+  background: var(--surface-sunk);
+  color: var(--ink-body);
+  font-size: 0.75rem;
+}
+
 .perfil-menu {
   position: relative;
   padding-left: 0.75rem;
@@ -133,6 +189,7 @@
 
 .perfil-boton {
   display: flex;
+  min-height: 44px;
   align-items: center;
   gap: 0.55rem;
   border: none;
@@ -284,12 +341,13 @@
   }
 
   .auth-actions,
-  .perfil-menu {
+  .header-cuenta {
     grid-area: cuenta;
   }
 
-  /* Oculto a la vista pero no al lector de pantalla: es el nombre accesible del botón. */
-  .perfil-nombre {
+  /* Conserva los nombres de los botones cuando solo caben sus iconos. */
+  .perfil-nombre,
+  .boton-paleta span {
     position: absolute;
     width: 1px;
     height: 1px;

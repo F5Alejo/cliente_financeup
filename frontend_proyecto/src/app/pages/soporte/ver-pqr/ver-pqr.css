@@ -210,7 +210,11 @@
   margin-top: 8px;
 }
 
-.btn-enviar,
+.pqr-actions app-boton {
+  --boton-alto: var(--esp-12);
+  --boton-radio: var(--r-pill);
+}
+
 .btn-secundario {
   min-height: 48px;
   padding: 0 26px;
@@ -219,21 +223,6 @@
   font-weight: 700;
   cursor: pointer;
   transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease;
-}
-
-.btn-enviar {
-  border: 0;
-  background: var(--brand-hover);
-  color: #ffffff;
-}
-
-.btn-enviar:hover:not(:disabled) {
-  background: var(--brand-deep);
-}
-
-.btn-enviar:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
 }
 
 .btn-secundario {
@@ -246,7 +235,6 @@
   border-color: var(--ink-soft);
 }
 
-.btn-enviar:focus-visible,
 .btn-secundario:focus-visible {
   outline: 2px solid var(--brand-strong);
   outline-offset: 2px;

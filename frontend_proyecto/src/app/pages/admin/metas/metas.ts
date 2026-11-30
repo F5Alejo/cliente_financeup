@@ -1,41 +1,35 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Meta, MetasService } from '../../../services/metas';
+import { FormsModule } from '@angular/forms';
+import { FinanzasAdminService, MetaAdmin } from '../../../services/finanzas-admin';
 import { MonedaPipe } from '../../../pipes/moneda.pipe';
 import { EstadoVacioComponent } from '../../../shared/components/estado-vacio/estado-vacio';
 import { IconComponent } from '../../../shared/components/icon/icon';
 import { KpiComponent } from '../../../shared/components/kpi/kpi';
-import { ModalComponent } from '../../../shared/components/modal/modal';
 import { PaginacionComponent } from '../../../shared/components/paginacion/paginacion';
-import { AccionMenu, RowMenuComponent } from '../../../shared/components/row-menu/row-menu';
-import { ActividadAdminService } from '../../../shared/services/actividad-admin';
-import { ToastService } from '../../../shared/services/toast';
-import { crearPaginador, enlazarConShell, normalizarTexto, simularCarga } from '../../../shared/utils/lista';
+import { crearPaginador, enlazarConShell, normalizarTexto } from '../../../shared/utils/lista';
 
 type Pestana = '' | 'cumplidas' | 'progreso';
-type Columna = 'nombre' | 'actual' | 'objetivo' | 'porcentaje';
+type Columna = 'nombre' | 'usuario' | 'actual' | 'objetivo' | 'porcentaje';
 
-interface ModalMeta {
-  tipo: 'formulario' | 'eliminar';
-  meta: Meta | null;
+/** Meta con el avance ya calculado para la tabla */
+interface FilaMeta extends MetaAdmin {
+  porcentaje: number;
+  cumplida: boolean;
+  faltante: number;
 }
 
-const MENSAJES_ERROR: Record<string, string> = {
-  nombre: 'Escribe el nombre de la meta.',
-  objetivo: 'Ingresa un monto objetivo mayor a 0.',
-};
-
+/**
+ * Metas de ahorro de todos los usuarios (GET /admin/finanzas).
+ * Es solo lectura: cada usuario crea y abona sus metas desde Finanzas.
+ */
 @Component({
   selector: 'app-admin-metas',
-  imports: [FormsModule, ReactiveFormsModule, MonedaPipe, IconComponent, KpiComponent, ModalComponent, PaginacionComponent, EstadoVacioComponent, RowMenuComponent],
+  imports: [FormsModule, MonedaPipe, IconComponent, KpiComponent, PaginacionComponent, EstadoVacioComponent],
   templateUrl: './metas.html',
   styleUrl: './metas.css',
 })
 export class AdminMetasComponent {
-  private metasService = inject(MetasService);
-  private toastService = inject(ToastService);
-  private actividad = inject(ActividadAdminService);
-  private fb = inject(FormBuilder).nonNullable;
+  private finanzasAdmin = inject(FinanzasAdminService);
 
   readonly esqueletos = [1, 2, 3, 4];
   readonly pestanas: { valor: Pestana; etiqueta: string }[] = [
@@ -44,28 +38,27 @@ export class AdminMetasComponent {
     { valor: 'progreso', etiqueta: 'En progreso' },
   ];
 
-  metas = signal<Meta[]>([...this.metasService.metas]);
-  cargando = simularCarga();
+  cargando = this.finanzasAdmin.cargando;
+  error = this.finanzasAdmin.error;
   busqueda = signal('');
   pestana = signal<Pestana>('');
   orden = signal<{ columna: Columna; ascendente: boolean } | null>(null);
-  modal = signal<ModalMeta | null>(null);
-  errorModal = signal('');
 
-  formulario = this.fb.group({
-    nombre: ['', Validators.required],
-    actual: [0, Validators.min(0)],
-    objetivo: [null as number | null, [Validators.required, Validators.min(1)]],
-  });
+  metas = computed<FilaMeta[]>(() =>
+    this.finanzasAdmin.metas().map((m) => {
+      const porcentaje = m.objetivo > 0 ? Math.min(100, Math.round((m.actual / m.objetivo) * 100)) : 0;
+      return { ...m, porcentaje, cumplida: m.objetivo > 0 && m.actual >= m.objetivo, faltante: Math.max(0, m.objetivo - m.actual) };
+    })
+  );
 
   total = computed(() => this.metas().length);
   cumplidas = computed(() => this.metas().filter((m) => m.cumplida).length);
   totalAhorrado = computed(() => this.metas().reduce((suma, m) => suma + m.actual, 0));
-  totalFaltante = computed(() => this.metas().reduce((suma, m) => suma + this.faltante(m), 0));
+  totalFaltante = computed(() => this.metas().reduce((suma, m) => suma + m.faltante, 0));
 
   private base = computed(() => {
     const texto = normalizarTexto(this.busqueda().trim());
-    return this.metas().filter((m) => !texto || normalizarTexto(m.nombre).includes(texto));
+    return this.metas().filter((m) => !texto || normalizarTexto(`${m.nombre} ${m.usuario}`).includes(texto));
   });
 
   conteos = computed<Record<string, number>>(() => ({
@@ -91,29 +84,25 @@ export class AdminMetasComponent {
   });
 
   paginador = crearPaginador(() => this.filtradas().length);
-  filas = computed(() =>
-    this.paginador.recortar(this.filtradas()).map((meta) => ({
-      meta,
-      acciones: [
-        { id: 'editar', etiqueta: 'Editar', icono: 'pencil' },
-        { id: 'eliminar', etiqueta: 'Eliminar', icono: 'trash', peligro: true, separador: true },
-      ] as AccionMenu[],
-    }))
-  );
+  filas = computed(() => this.paginador.recortar(this.filtradas()));
 
   constructor() {
-    enlazarConShell(
-      (texto) => this.filtrar(this.busqueda, texto),
-      () => this.abrirFormulario()
-    );
+    this.finanzasAdmin.cargar();
+    enlazarConShell((texto) => this.filtrar(this.busqueda, texto));
   }
 
-  faltante(meta: Meta): number {
-    return Math.max(0, meta.objetivo - meta.actual);
+  recargar(): void {
+    this.finanzasAdmin.cargar();
   }
 
   filtrar<T>(senal: { set(valor: T): void }, valor: T): void {
     senal.set(valor);
+    this.paginador.reiniciar();
+  }
+
+  limpiarFiltros(): void {
+    this.busqueda.set('');
+    this.pestana.set('');
     this.paginador.reiniciar();
   }
 
@@ -131,74 +120,5 @@ export class AdminMetasComponent {
   ariaOrden(columna: Columna): 'ascending' | 'descending' | 'none' {
     const actual = this.orden();
     return actual?.columna === columna ? (actual.ascendente ? 'ascending' : 'descending') : 'none';
-  }
-
-  alElegirAccion(id: string, meta: Meta): void {
-    if (id === 'editar') this.abrirFormulario(meta);
-    if (id === 'eliminar') this.modal.set({ tipo: 'eliminar', meta });
-  }
-
-  abrirFormulario(meta: Meta | null = null): void {
-    this.errorModal.set('');
-    this.formulario.reset({ nombre: meta?.nombre ?? '', actual: meta?.actual ?? 0, objetivo: meta?.objetivo ?? null });
-    this.modal.set({ tipo: 'formulario', meta });
-  }
-
-  cerrarModal(): void {
-    this.modal.set(null);
-  }
-
-  errorDe(campo: 'nombre' | 'objetivo'): string {
-    const control = this.formulario.controls[campo];
-    return control.touched && control.invalid ? MENSAJES_ERROR[campo] : '';
-  }
-
-  guardar(): void {
-    if (this.formulario.invalid || !this.formulario.controls.nombre.value.trim()) {
-      this.formulario.markAllAsTouched();
-      this.errorModal.set('Revisa los campos marcados.');
-      return;
-    }
-
-    const valores = this.formulario.getRawValue();
-    const nombre = valores.nombre.trim();
-    const actual = Number(valores.actual) || 0;
-    const objetivo = Number(valores.objetivo);
-
-    const edicion = this.modal()?.meta;
-    if (edicion) {
-      this.metasService.editarMeta(edicion.id, {
-        nombre,
-        actual,
-        objetivo,
-        porcentaje: Math.min(100, Math.round((actual / objetivo) * 100)),
-        cumplida: actual >= objetivo,
-      });
-      console.log('[Admin Metas] Meta actualizada:', { id: edicion.id, nombre, actual, objetivo });
-      this.actividad.registrar('Metas', 'Meta actualizada', nombre);
-      this.toastService.success('Meta actualizada correctamente.');
-    } else {
-      this.metasService.agregarMeta({ nombre, icono: 'target', actual, objetivo });
-      console.log('[Admin Metas] Meta creada:', { nombre, actual, objetivo });
-      this.actividad.registrar('Metas', 'Meta creada', nombre);
-      this.toastService.success('Meta agregada correctamente.');
-    }
-    this.cerrarModal();
-    this.refrescar();
-  }
-
-  confirmarEliminacion(): void {
-    const meta = this.modal()?.meta;
-    if (!meta) return;
-
-    this.metasService.eliminarMeta(meta.id);
-    this.actividad.registrar('Metas', 'Meta eliminada', meta.nombre);
-    this.toastService.success(`Meta «${meta.nombre}» eliminada.`);
-    this.cerrarModal();
-    this.refrescar();
-  }
-
-  private refrescar(): void {
-    this.metas.set([...this.metasService.metas]);
   }
 }

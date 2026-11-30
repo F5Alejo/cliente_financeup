@@ -1,24 +1,19 @@
 <div class="page-head">
   <div>
     <h1 class="page-title">Inversiones</h1>
-    <p class="page-sub">Administra las inversiones que ven los usuarios en su portafolio.</p>
-  </div>
-  <div class="page-actions">
-    <button type="button" class="btn btn-primary" (click)="abrirFormulario()">
-      <app-icon nombre="plus" [tamano]="16" /> Nueva inversión
-    </button>
+    <p class="page-sub">Inversiones que registraron los usuarios. Solo lectura: cada usuario maneja las suyas desde Finanzas.</p>
   </div>
 </div>
 
 <section class="kpi-grid" aria-label="Resumen de inversiones">
-  <app-kpi etiqueta="Total invertido" [valor]="totalInvertido() | moneda" icono="wallet" [pie]="inversiones().length + ' posiciones'" [cargando]="cargando()" />
+  <app-kpi etiqueta="Total invertido" [valor]="totalInvertido() | moneda" icono="wallet" [pie]="inversiones().length + ' posiciones · ' + totalUsuarios() + ' usuarios'" [cargando]="cargando()" />
   <app-kpi
     etiqueta="Rendimiento total"
     [valor]="totalRendimiento() | moneda"
     icono="trending-up"
     [negativo]="totalRendimiento() < 0"
     [tono]="totalRendimiento() < 0 ? 'warning' : ''"
-    pie="acumulado en el portafolio"
+    pie="acumulado entre todos"
     [cargando]="cargando()" />
   <app-kpi
     etiqueta="Rentabilidad"
@@ -30,45 +25,47 @@
     [cargando]="cargando()" />
 </section>
 
-<article class="card riesgo-card">
-  <div class="card-head">
-    <div>
-      <h2 class="card-title">Distribución por nivel de riesgo</h2>
-      <p class="card-hint">Participación de cada nivel en el total invertido.</p>
+@if (cargando() || porUsuario().length > 0) {
+  <article class="card reparto-card">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title">Quiénes invierten más</h2>
+        <p class="card-hint">Parte de cada usuario en el total invertido.</p>
+      </div>
     </div>
-  </div>
-  <div class="card-body">
-    @if (cargando()) {
-      <span class="skeleton sk-full"></span>
-    } @else {
-      <ul class="bars distribucion">
-        @for (item of distribucion(); track item.riesgo) {
-          <li class="bar-row">
-            <div class="bar-info">
-              <span class="cell-strong">Riesgo {{ item.riesgo.toLowerCase() }}</span>
-              <span class="cell-sub">{{ item.valor | moneda }} · {{ item.pct }}%</span>
-            </div>
-            <div class="progress" role="img" [attr.aria-label]="'Riesgo ' + item.riesgo + ': ' + item.pct + '%'">
-              <span class="progress-fill" [class]="'progress-fill ' + claseBarra[item.riesgo]" [style.width.%]="item.pct"></span>
-            </div>
-          </li>
-        }
-      </ul>
-    }
-  </div>
-</article>
+    <div class="card-body">
+      @if (cargando()) {
+        <span class="skeleton sk-full"></span>
+      } @else {
+        <ul class="bars">
+          @for (item of porUsuario(); track item.usuario) {
+            <li class="bar-row">
+              <div class="bar-info">
+                <span class="cell-strong">{{ item.usuario }}</span>
+                <span class="cell-sub">{{ item.valor | moneda }} · {{ item.pct }}%</span>
+              </div>
+              <div class="progress" role="img" [attr.aria-label]="item.usuario + ': ' + item.pct + '% del total'">
+                <span class="progress-fill" [style.width.%]="item.pct"></span>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  </article>
+}
 
 <section class="card" aria-label="Listado de inversiones">
   <div class="toolbar">
     <div class="search">
       <app-icon nombre="search" [tamano]="16" />
-      <input type="search" class="input" placeholder="Buscar por nombre" aria-label="Buscar inversiones" [ngModel]="busqueda()" (ngModelChange)="filtrar(busqueda, $event)" />
+      <input type="search" class="input" placeholder="Buscar por inversión o usuario" aria-label="Buscar inversiones" [ngModel]="busqueda()" (ngModelChange)="filtrar(busqueda, $event)" />
     </div>
   </div>
 
-  <div class="tabs" role="tablist" aria-label="Filtrar por nivel de riesgo">
+  <div class="tabs" role="tablist" aria-label="Filtrar por resultado">
     @for (p of pestanas; track p.etiqueta) {
-      <button type="button" role="tab" class="tab" [attr.aria-selected]="filtroRiesgo() === p.valor" (click)="filtrar(filtroRiesgo, p.valor)">
+      <button type="button" role="tab" class="tab" [attr.aria-selected]="pestana() === p.valor" (click)="filtrar(pestana, p.valor)">
         {{ p.etiqueta }} <span class="count">{{ conteos()[p.valor] }}</span>
       </button>
     }
@@ -76,16 +73,14 @@
 
   <div class="table-wrap">
     <table class="table">
-      <caption class="sr-only">Inversiones del portafolio</caption>
+      <caption class="sr-only">Inversiones de los usuarios</caption>
       <thead>
         <tr>
-          <th scope="col" [attr.aria-sort]="ariaOrden('nombre')"><button type="button" class="th-sort" (click)="ordenarPor('nombre')">Nombre <span class="flecha">{{ flecha('nombre') }}</span></button></th>
+          <th scope="col" [attr.aria-sort]="ariaOrden('nombre')"><button type="button" class="th-sort" (click)="ordenarPor('nombre')">Inversión <span class="flecha">{{ flecha('nombre') }}</span></button></th>
+          <th scope="col" class="hide-md" [attr.aria-sort]="ariaOrden('usuario')"><button type="button" class="th-sort" (click)="ordenarPor('usuario')">Usuario <span class="flecha">{{ flecha('usuario') }}</span></button></th>
           <th scope="col" class="num" [attr.aria-sort]="ariaOrden('monto')"><button type="button" class="th-sort" (click)="ordenarPor('monto')">Monto <span class="flecha">{{ flecha('monto') }}</span></button></th>
           <th scope="col" class="num hide-md" [attr.aria-sort]="ariaOrden('rendimiento')"><button type="button" class="th-sort" (click)="ordenarPor('rendimiento')">Rendimiento <span class="flecha">{{ flecha('rendimiento') }}</span></button></th>
-          <th scope="col" class="num" [attr.aria-sort]="ariaOrden('rendimientoPct')"><button type="button" class="th-sort" (click)="ordenarPor('rendimientoPct')">Rend. % <span class="flecha">{{ flecha('rendimientoPct') }}</span></button></th>
-          <th scope="col" class="hide-md" [attr.aria-sort]="ariaOrden('riesgo')"><button type="button" class="th-sort" (click)="ordenarPor('riesgo')">Riesgo <span class="flecha">{{ flecha('riesgo') }}</span></button></th>
-          <th scope="col" class="hide-lg" [attr.aria-sort]="ariaOrden('duracion')"><button type="button" class="th-sort" (click)="ordenarPor('duracion')">Duración <span class="flecha">{{ flecha('duracion') }}</span></button></th>
-          <th scope="col" class="col-actions"><span class="sr-only">Acciones</span></th>
+          <th scope="col" class="num" [attr.aria-sort]="ariaOrden('porcentaje')"><button type="button" class="th-sort" (click)="ordenarPor('porcentaje')">Rend. % <span class="flecha">{{ flecha('porcentaje') }}</span></button></th>
         </tr>
       </thead>
       <tbody>
@@ -93,41 +88,41 @@
           @for (n of esqueletos; track n) {
             <tr aria-hidden="true">
               <td><span class="skeleton sk-w160"></span></td>
+              <td class="hide-md"><span class="skeleton sk-w120"></span></td>
               <td class="num"><span class="skeleton sk-w80 sk-right"></span></td>
               <td class="num hide-md"><span class="skeleton sk-w80 sk-right"></span></td>
               <td class="num"><span class="skeleton sk-w80 sk-right"></span></td>
-              <td class="hide-md"><span class="skeleton sk-w80"></span></td>
-              <td class="hide-lg"><span class="skeleton sk-w80"></span></td>
-              <td></td>
             </tr>
           }
         } @else {
-          @for (fila of filas(); track fila.inversion.id) {
-            @let inv = fila.inversion;
+          @for (inv of filas(); track inv.id) {
             <tr>
               <td>
                 <span class="cell-strong">{{ inv.nombre }}</span>
-                <span class="cell-sub solo-movil">Riesgo {{ inv.riesgo.toLowerCase() }} · {{ inv.duracion }}</span>
+                <span class="cell-sub solo-movil">{{ inv.usuario }}</span>
               </td>
+              <td class="hide-md">{{ inv.usuario }}</td>
               <td class="num">{{ inv.monto | moneda }}</td>
               <td class="num hide-md" [class.positive]="inv.rendimiento >= 0" [class.negative]="inv.rendimiento < 0">{{ inv.rendimiento | moneda }}</td>
-              <td class="num" [class.positive]="inv.rendimiento >= 0" [class.negative]="inv.rendimiento < 0">{{ porcentaje(inv) }}%</td>
-              <td class="hide-md"><span [class]="'badge ' + claseRiesgo[inv.riesgo]">{{ inv.riesgo }}</span></td>
-              <td class="hide-lg">{{ inv.duracion }}</td>
-              <td class="col-actions">
-                <app-row-menu [acciones]="fila.acciones" [etiqueta]="'Acciones de ' + inv.nombre" (seleccion)="alElegirAccion($event, inv)" />
-              </td>
+              <td class="num" [class.positive]="inv.rendimiento >= 0" [class.negative]="inv.rendimiento < 0">{{ inv.porcentaje }}%</td>
             </tr>
           }
         }
       </tbody>
     </table>
 
-    @if (!cargando() && filtradas().length === 0) {
-      <app-estado-vacio titulo="No hay inversiones que coincidan con estos filtros." texto="Ajusta la búsqueda o registra una nueva inversión.">
-        <button type="button" class="btn btn-secondary" (click)="filtrar(busqueda, ''); filtrar(filtroRiesgo, '')">Limpiar filtros</button>
-        <button type="button" class="btn btn-primary" (click)="abrirFormulario()">Nueva inversión</button>
+    @if (!cargando() && error()) {
+      <app-estado-vacio titulo="No pudimos cargar las inversiones." [texto]="error()">
+        <button type="button" class="btn btn-secondary" (click)="recargar()">Intentar de nuevo</button>
       </app-estado-vacio>
+    } @else if (!cargando() && filtradas().length === 0) {
+      @if (busqueda() || pestana()) {
+        <app-estado-vacio titulo="No hay inversiones que coincidan con estos filtros." texto="Ajusta la búsqueda o quita el filtro.">
+          <button type="button" class="btn btn-secondary" (click)="limpiarFiltros()">Limpiar filtros</button>
+        </app-estado-vacio>
+      } @else {
+        <app-estado-vacio titulo="Todavía no hay inversiones." texto="Aparecen aquí cuando los usuarios registran inversiones en Finanzas." />
+      }
     }
   </div>
 
@@ -142,60 +137,3 @@
       (cambiar)="paginador.cambiar($event)" />
   }
 </section>
-
-@if (modal(); as m) {
-  @if (m.tipo === 'formulario') {
-    <app-modal
-      [titulo]="m.inversion ? 'Editar inversión' : 'Nueva inversión'"
-      subtitulo="Los cambios se reflejan en el portafolio de los usuarios."
-      ancho="lg"
-      [fondoFijo]="true"
-      (cerrar)="cerrarModal()">
-      <form id="form-inversion" class="form-grid" [formGroup]="formulario" novalidate (ngSubmit)="guardar()">
-        <div class="field full">
-          <label for="inv-nombre">Nombre</label>
-          <input id="inv-nombre" class="input" type="text" formControlName="nombre" placeholder="Ej. Bonos del Gobierno" autocomplete="off" />
-          @if (errorDe('nombre')) { <span class="field-error">{{ errorDe('nombre') }}</span> }
-        </div>
-        <div class="field">
-          <label for="inv-monto">Monto invertido (COP)</label>
-          <input id="inv-monto" class="input" type="number" min="1" formControlName="monto" placeholder="0" />
-          @if (errorDe('monto')) { <span class="field-error">{{ errorDe('monto') }}</span> }
-        </div>
-        <div class="field">
-          <label for="inv-rend">Rendimiento (COP)</label>
-          <input id="inv-rend" class="input" type="number" formControlName="rendimiento" />
-          <span class="field-hint">Usa un valor negativo si hay pérdida.</span>
-        </div>
-        <div class="field">
-          <label for="inv-riesgo">Nivel de riesgo</label>
-          <select id="inv-riesgo" class="input" formControlName="riesgo">
-            @for (riesgo of riesgos; track riesgo) {
-              <option [value]="riesgo">{{ riesgo }}</option>
-            }
-          </select>
-        </div>
-        <div class="field">
-          <label for="inv-duracion">Duración</label>
-          <input id="inv-duracion" class="input" type="text" formControlName="duracion" placeholder="Ej. 1 año" autocomplete="off" />
-          @if (errorDe('duracion')) { <span class="field-error">{{ errorDe('duracion') }}</span> }
-        </div>
-      </form>
-      @if (errorModal()) {
-        <p class="form-error" role="alert">{{ errorModal() }}</p>
-      }
-      <button pie type="button" class="btn btn-secondary" (click)="cerrarModal()">Cancelar</button>
-      <button pie type="submit" form="form-inversion" class="btn btn-primary">{{ m.inversion ? 'Guardar cambios' : 'Agregar inversión' }}</button>
-    </app-modal>
-  } @else if (m.inversion; as inv) {
-    <app-modal
-      titulo="Eliminar inversión"
-      [subtitulo]="'Se eliminará «' + inv.nombre + '». Esta acción no se puede deshacer y dejará de verse para los usuarios.'"
-      ancho="sm"
-      [alertdialog]="true"
-      (cerrar)="cerrarModal()">
-      <button pie type="button" class="btn btn-secondary" (click)="cerrarModal()">Cancelar</button>
-      <button pie type="button" class="btn btn-danger" (click)="confirmarEliminacion()">Eliminar inversión</button>
-    </app-modal>
-  }
-}

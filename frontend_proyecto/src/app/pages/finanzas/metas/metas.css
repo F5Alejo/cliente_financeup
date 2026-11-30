@@ -59,7 +59,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 16px;
   border: 0;
   border-radius: var(--r-pill);
@@ -165,6 +165,7 @@
   color: var(--ink-soft);
 }
 
+.meta__monto-carga,
 .meta__montos strong {
   font-size: 1.05rem;
   color: var(--ink);
@@ -184,6 +185,7 @@
   gap: 2px;
 }
 
+.meta__etiqueta-carga,
 .meta__datos dt {
   font-size: 0.8rem;
   color: var(--ink-soft);
@@ -199,15 +201,29 @@
 }
 
 .meta__estado {
-  display: flex;
+  display: inline-flex;
+  align-self: flex-start;
   align-items: center;
-  gap: 6px;
+  gap: var(--esp-2);
   margin: auto 0 0;
+  padding: var(--esp-1) var(--esp-3);
+  border-radius: var(--r-pill);
+  background: var(--brand-wash-strong);
+  color: var(--verde-800);
   font-weight: 600;
 }
 
-.meta__estado--logro {
-  color: var(--brand-strong);
+@media (prefers-reduced-motion: no-preference) {
+  .meta__estado--nuevo {
+    transform: translateY(0);
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+
+  @starting-style {
+    .meta__estado--nuevo {
+      transform: translateY(var(--esp-1));
+    }
+  }
 }
 
 .meta__abonar {
@@ -228,27 +244,8 @@
   gap: 8px;
 }
 
-.chip {
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-pill);
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.chip:hover {
-  border-color: var(--brand-strong);
-  color: var(--brand-strong);
-}
-
-.chip:focus-visible {
-  outline: 2px solid var(--brand-strong);
-  outline-offset: 2px;
+.abono__rapidos app-boton {
+  --boton-radio: var(--r-pill);
 }
 
 .abono__libre {
@@ -267,4 +264,10 @@
   .meta {
     padding: 18px;
   }
+}
+
+.abono__libre label {
+  grid-column: 1 / -1;
+  color: var(--ink-body);
+  font-size: var(--texto-sm);
 }

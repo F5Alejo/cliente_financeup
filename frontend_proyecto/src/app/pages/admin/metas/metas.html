@@ -1,12 +1,7 @@
 <div class="page-head">
   <div>
     <h1 class="page-title">Metas</h1>
-    <p class="page-sub">Administra las metas de ahorro que ven los usuarios.</p>
-  </div>
-  <div class="page-actions">
-    <button type="button" class="btn btn-primary" (click)="abrirFormulario()">
-      <app-icon nombre="plus" [tamano]="16" /> Nueva meta
-    </button>
+    <p class="page-sub">Metas de ahorro de los usuarios. Solo lectura: cada usuario crea y abona las suyas desde Finanzas.</p>
   </div>
 </div>
 
@@ -21,7 +16,7 @@
   <div class="toolbar">
     <div class="search">
       <app-icon nombre="search" [tamano]="16" />
-      <input type="search" class="input" placeholder="Buscar por nombre" aria-label="Buscar metas" [ngModel]="busqueda()" (ngModelChange)="filtrar(busqueda, $event)" />
+      <input type="search" class="input" placeholder="Buscar por meta o usuario" aria-label="Buscar metas" [ngModel]="busqueda()" (ngModelChange)="filtrar(busqueda, $event)" />
     </div>
   </div>
 
@@ -39,11 +34,11 @@
       <thead>
         <tr>
           <th scope="col" [attr.aria-sort]="ariaOrden('nombre')"><button type="button" class="th-sort" (click)="ordenarPor('nombre')">Meta <span class="flecha">{{ flecha('nombre') }}</span></button></th>
+          <th scope="col" class="hide-md" [attr.aria-sort]="ariaOrden('usuario')"><button type="button" class="th-sort" (click)="ordenarPor('usuario')">Usuario <span class="flecha">{{ flecha('usuario') }}</span></button></th>
           <th scope="col" class="num hide-md" [attr.aria-sort]="ariaOrden('actual')"><button type="button" class="th-sort" (click)="ordenarPor('actual')">Ahorrado <span class="flecha">{{ flecha('actual') }}</span></button></th>
           <th scope="col" class="num hide-lg" [attr.aria-sort]="ariaOrden('objetivo')"><button type="button" class="th-sort" (click)="ordenarPor('objetivo')">Objetivo <span class="flecha">{{ flecha('objetivo') }}</span></button></th>
           <th scope="col" [attr.aria-sort]="ariaOrden('porcentaje')"><button type="button" class="th-sort" (click)="ordenarPor('porcentaje')">Progreso <span class="flecha">{{ flecha('porcentaje') }}</span></button></th>
           <th scope="col" class="hide-md">Estado</th>
-          <th scope="col" class="col-actions"><span class="sr-only">Acciones</span></th>
         </tr>
       </thead>
       <tbody>
@@ -51,26 +46,26 @@
           @for (n of esqueletos; track n) {
             <tr aria-hidden="true">
               <td><span class="skeleton sk-w160"></span></td>
+              <td class="hide-md"><span class="skeleton sk-w120"></span></td>
               <td class="num hide-md"><span class="skeleton sk-w80 sk-right"></span></td>
               <td class="num hide-lg"><span class="skeleton sk-w80 sk-right"></span></td>
               <td><span class="skeleton sk-w120"></span></td>
               <td class="hide-md"><span class="skeleton sk-w80"></span></td>
-              <td></td>
             </tr>
           }
         } @else {
-          @for (fila of filas(); track fila.meta.id) {
-            @let m = fila.meta;
+          @for (m of filas(); track m.id) {
             <tr>
               <td>
                 <div class="person">
                   <span class="kpi-icon neutral" aria-hidden="true"><app-icon nombre="target" [tamano]="16" /></span>
                   <div>
                     <span class="cell-strong">{{ m.nombre }}</span>
-                    <span class="cell-sub">Falta {{ faltante(m) | moneda }}</span>
+                    <span class="cell-sub">Falta {{ m.faltante | moneda }}</span>
                   </div>
                 </div>
               </td>
+              <td class="hide-md">{{ m.usuario }}</td>
               <td class="num hide-md">{{ m.actual | moneda }}</td>
               <td class="num hide-lg">{{ m.objetivo | moneda }}</td>
               <td>
@@ -84,20 +79,24 @@
               <td class="hide-md">
                 <span [class]="'badge ' + (m.cumplida ? 'badge-activo' : 'badge-suspendido')">{{ m.cumplida ? 'Cumplida' : 'En progreso' }}</span>
               </td>
-              <td class="col-actions">
-                <app-row-menu [acciones]="fila.acciones" [etiqueta]="'Acciones de ' + m.nombre" (seleccion)="alElegirAccion($event, m)" />
-              </td>
             </tr>
           }
         }
       </tbody>
     </table>
 
-    @if (!cargando() && filtradas().length === 0) {
-      <app-estado-vacio titulo="No hay metas que coincidan con estos filtros." texto="Ajusta la búsqueda o crea una nueva meta.">
-        <button type="button" class="btn btn-secondary" (click)="filtrar(busqueda, ''); filtrar(pestana, '')">Limpiar filtros</button>
-        <button type="button" class="btn btn-primary" (click)="abrirFormulario()">Nueva meta</button>
+    @if (!cargando() && error()) {
+      <app-estado-vacio titulo="No pudimos cargar las metas." [texto]="error()">
+        <button type="button" class="btn btn-secondary" (click)="recargar()">Intentar de nuevo</button>
       </app-estado-vacio>
+    } @else if (!cargando() && filtradas().length === 0) {
+      @if (busqueda() || pestana()) {
+        <app-estado-vacio titulo="No hay metas que coincidan con estos filtros." texto="Ajusta la búsqueda o quita el filtro.">
+          <button type="button" class="btn btn-secondary" (click)="limpiarFiltros()">Limpiar filtros</button>
+        </app-estado-vacio>
+      } @else {
+        <app-estado-vacio titulo="Todavía no hay metas." texto="Aparecen aquí cuando los usuarios crean metas de ahorro en Finanzas." />
+      }
     }
   </div>
 
@@ -112,45 +111,3 @@
       (cambiar)="paginador.cambiar($event)" />
   }
 </section>
-
-@if (modal(); as m) {
-  @if (m.tipo === 'formulario') {
-    <app-modal
-      [titulo]="m.meta ? 'Editar meta' : 'Nueva meta'"
-      subtitulo="Los cambios se reflejan en las metas de los usuarios."
-      [fondoFijo]="true"
-      (cerrar)="cerrarModal()">
-      <form id="form-meta" class="form-grid" [formGroup]="formulario" novalidate (ngSubmit)="guardar()">
-        <div class="field full">
-          <label for="meta-nombre">Nombre de la meta</label>
-          <input id="meta-nombre" class="input" type="text" formControlName="nombre" placeholder="Ej. Vacaciones" autocomplete="off" />
-          @if (errorDe('nombre')) { <span class="field-error">{{ errorDe('nombre') }}</span> }
-        </div>
-        <div class="field">
-          <label for="meta-actual">Monto ahorrado (COP)</label>
-          <input id="meta-actual" class="input" type="number" min="0" formControlName="actual" />
-        </div>
-        <div class="field">
-          <label for="meta-objetivo">Monto objetivo (COP)</label>
-          <input id="meta-objetivo" class="input" type="number" min="1" formControlName="objetivo" placeholder="0" />
-          @if (errorDe('objetivo')) { <span class="field-error">{{ errorDe('objetivo') }}</span> }
-        </div>
-      </form>
-      @if (errorModal()) {
-        <p class="form-error" role="alert">{{ errorModal() }}</p>
-      }
-      <button pie type="button" class="btn btn-secondary" (click)="cerrarModal()">Cancelar</button>
-      <button pie type="submit" form="form-meta" class="btn btn-primary">{{ m.meta ? 'Guardar cambios' : 'Agregar meta' }}</button>
-    </app-modal>
-  } @else if (m.meta; as meta) {
-    <app-modal
-      titulo="Eliminar meta"
-      [subtitulo]="'Se eliminará «' + meta.nombre + '». Esta acción no se puede deshacer y dejará de verse para los usuarios.'"
-      ancho="sm"
-      [alertdialog]="true"
-      (cerrar)="cerrarModal()">
-      <button pie type="button" class="btn btn-secondary" (click)="cerrarModal()">Cancelar</button>
-      <button pie type="button" class="btn btn-danger" (click)="confirmarEliminacion()">Eliminar meta</button>
-    </app-modal>
-  }
-}

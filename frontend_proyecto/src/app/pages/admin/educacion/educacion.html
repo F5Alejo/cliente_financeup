@@ -18,91 +18,64 @@
 </section>
 
 <section class="card" aria-label="Listado de cursos">
-  <div class="toolbar">
-    <div class="search">
-      <app-icon nombre="search" [tamano]="16" />
-      <input type="search" class="input" placeholder="Buscar por curso o escuela" aria-label="Buscar cursos" [ngModel]="busqueda()" (ngModelChange)="filtrar(busqueda, $event)" />
+  <app-tabla-admin
+    #tabla
+    idTabla="cursos"
+    titulo="Cursos de la plataforma"
+    unidad="cursos"
+    [datos]="filas()"
+    [columnas]="columnas"
+    [identificar]="identificar"
+    [buscar]="buscarCurso"
+    etiquetaBusqueda="Buscar por curso o escuela"
+    [(busqueda)]="busqueda"
+    [filtroExterno]="filtroAdicional()"
+    (limpiarExternos)="limpiarFiltrosAdicionales()"
+    [cargando]="cargando()"
+    [error]="error()"
+    tituloError="No pudimos cargar los cursos."
+    (reintentar)="cargar()"
+    tituloVacio="Aún no hay cursos publicados.">
+    <div tabla-controles class="field">
+      <label for="cursos-escuela">Filtrar por escuela</label>
+      <select id="cursos-escuela" class="input" [ngModel]="filtroEscuela()" (ngModelChange)="filtroEscuela.set($event)">
+        <option [ngValue]="0">Todas las escuelas</option>
+        @for (escuela of escuelas(); track escuela.id) {
+          <option [ngValue]="escuela.id">{{ escuela.nombre }}</option>
+        }
+      </select>
     </div>
-    <select class="input select" aria-label="Filtrar por escuela" [ngModel]="filtroEscuela()" (ngModelChange)="filtrar(filtroEscuela, $event)">
-      <option [ngValue]="0">Todas las escuelas</option>
-      @for (escuela of escuelas(); track escuela.id) {
-        <option [ngValue]="escuela.id">{{ escuela.nombre }}</option>
-      }
-    </select>
-    <select class="input select" aria-label="Filtrar por nivel" [ngModel]="filtroNivel()" (ngModelChange)="filtrar(filtroNivel, $event)">
-      <option value="">Todos los niveles</option>
-      @for (nivel of niveles; track nivel) {
-        <option [value]="nivel">{{ nivel }}</option>
-      }
-    </select>
-  </div>
 
-  <div class="table-wrap">
-    <table class="table">
-      <caption class="sr-only">Cursos de la plataforma</caption>
-      <thead>
-        <tr>
-          <th scope="col">Curso</th>
-          <th scope="col" class="hide-md">Nivel</th>
-          <th scope="col" class="hide-md">Formato</th>
-          <th scope="col" class="hide-lg">Duración</th>
-          <th scope="col" class="num hide-lg">Estudiantes</th>
-          <th scope="col" class="col-actions"><span class="sr-only">Acciones</span></th>
-        </tr>
-      </thead>
-      <tbody>
-        @if (cargando()) {
-          @for (n of esqueletos; track n) {
-            <tr aria-hidden="true">
-              <td><span class="skeleton sk-w160"></span></td>
-              <td class="hide-md"><span class="skeleton sk-w80"></span></td>
-              <td class="hide-md"><span class="skeleton sk-w80"></span></td>
-              <td class="hide-lg"><span class="skeleton sk-w80"></span></td>
-              <td class="num hide-lg"><span class="skeleton sk-w80 sk-right"></span></td>
-              <td></td>
-            </tr>
-          }
-        } @else {
-          @for (item of visibles(); track item.fila.curso.id) {
-            @let f = item.fila;
-            <tr>
-              <td>
-                <span class="cell-strong">{{ f.curso.titulo }}</span>
-                <span class="cell-sub">{{ f.escuela }}</span>
-              </td>
-              <td class="hide-md"><span [class]="'badge plain ' + claseNivel[f.curso.nivel]">{{ f.curso.nivel }}</span></td>
-              <td class="hide-md">{{ f.curso.formato }}</td>
-              <td class="hide-lg">{{ f.curso.duracion || '—' }}</td>
-              <td class="num hide-lg">{{ f.curso.estudiantes.toLocaleString('es-CO') }}</td>
-              <td class="col-actions">
-                <app-row-menu [acciones]="item.acciones" [etiqueta]="'Acciones del curso ' + f.curso.titulo" (seleccion)="alElegirAccion($event, f)" />
-              </td>
-            </tr>
-          }
+    <div tabla-controles class="field">
+      <label for="cursos-nivel">Filtrar por nivel</label>
+      <select id="cursos-nivel" class="input" [ngModel]="filtroNivel()" (ngModelChange)="filtroNivel.set($event)">
+        <option value="">Todos los niveles</option>
+        @for (nivel of niveles; track nivel) {
+          <option [value]="nivel">{{ nivel }}</option>
         }
-      </tbody>
-    </table>
+      </select>
+    </div>
 
-    @if (!cargando() && filtradas().length === 0) {
-      <app-estado-vacio titulo="No hay cursos que coincidan con estos filtros." texto="Ajusta la búsqueda o publica un nuevo curso.">
-        @if (hayFiltros()) {
-          <button type="button" class="btn btn-secondary" (click)="limpiarFiltros()">Limpiar filtros</button>
-        }
-        <button type="button" class="btn btn-primary" (click)="abrirFormulario()">Nuevo curso</button>
-      </app-estado-vacio>
-    }
-  </div>
+    <ng-template [appCeldaTabla]="tabla" columna="curso" let-f>
+      <span class="cell-strong">{{ f.curso.titulo }}</span>
+      <span class="cell-sub">{{ f.escuela }}</span>
+    </ng-template>
 
-  @if (!cargando() && filtradas().length > 0) {
-    <app-paginacion
-      [desde]="paginador.rango().desde"
-      [hasta]="paginador.rango().hasta"
-      [total]="filtradas().length"
-      [pagina]="paginador.paginaActual()"
-      [totalPaginas]="paginador.totalPaginas()"
-      unidad="cursos"
-      (cambiar)="paginador.cambiar($event)" />
-  }
+    <ng-template [appCeldaTabla]="tabla" columna="nivel" let-f>
+      <span [class]="'badge plain ' + claseNivel[f.curso.nivel]">{{ f.curso.nivel }}</span>
+    </ng-template>
+
+    <ng-template [appCeldaTabla]="tabla" columna="estudiantes" let-f>
+      {{ f.curso.estudiantes.toLocaleString('es-CO') }}
+    </ng-template>
+
+    <ng-template [appCeldaTabla]="tabla" columna="acciones" let-f>
+      <app-row-menu [acciones]="accionesCurso" [etiqueta]="'Acciones del curso ' + f.curso.titulo"
+        (seleccion)="alElegirAccion($event, f)" />
+    </ng-template>
+
+    <button tabla-accion-vacia type="button" class="btn btn-primary" (click)="abrirFormulario()">Nuevo curso</button>
+  </app-tabla-admin>
 </section>
 
 @if (modal(); as m) {

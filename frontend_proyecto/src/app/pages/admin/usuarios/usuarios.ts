@@ -1,8 +1,8 @@
-import { Component, WritableSignal, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { mensajeDeError } from '../../../services/api';
-import { AuthService, EstadoUsuario } from '../../../services/auth';
+import { AuthService } from '../../../services/auth';
 import { RolesService } from '../../../services/roles';
 import {
   ETIQUETA_ACCION,
@@ -17,13 +17,13 @@ import {
 import { IconComponent } from '../../../shared/components/icon/icon';
 import { ModalComponent } from '../../../shared/components/modal/modal';
 import { AccionMenu, RowMenuComponent } from '../../../shared/components/row-menu/row-menu';
+import { CeldaTablaDirective, ColumnaTabla, FiltroTabla, TablaAdminComponent } from '../../../shared/components/tabla-admin/tabla-admin';
 import { ToastService } from '../../../shared/services/toast';
 import { diasDesde, formatearFecha, formatearFechaHora, parsearFecha, tiempoRelativo } from '../../../shared/utils/fechas';
 import { exportarCsv, exportarExcel } from '../../../shared/utils/exportar';
 import { enlazarConShell } from '../../../shared/utils/lista';
 
 type TipoModal = 'perfil' | 'actividad' | 'rol' | 'bloquear' | 'reset' | 'formulario';
-type FiltroEstado = EstadoUsuario | '';
 type FiltroRegistro = '' | '7' | '30' | '90' | 'rango';
 type FiltroActividad = '' | 'reciente7' | 'reciente30' | 'inactivo30' | 'nunca';
 
@@ -38,7 +38,6 @@ interface EventoActividad {
   detalle?: string;
 }
 
-const TAMANO_PAGINA = 8;
 const MENSAJES_ERROR: Record<string, string> = {
   nombre: `Mínimo ${NOMBRE_MIN_CARACTERES} caracteres.`,
   apellido: `Mínimo ${NOMBRE_MIN_CARACTERES} caracteres.`,
@@ -46,12 +45,9 @@ const MENSAJES_ERROR: Record<string, string> = {
   password: 'Mínimo 8 caracteres, con mayúscula, minúscula y número.',
 };
 
-const normalizar = (texto: string): string =>
-  texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
-
 @Component({
   selector: 'app-admin-usuarios',
-  imports: [FormsModule, ReactiveFormsModule, IconComponent, ModalComponent, RowMenuComponent],
+  imports: [FormsModule, ReactiveFormsModule, IconComponent, ModalComponent, RowMenuComponent, TablaAdminComponent, CeldaTablaDirective],
   templateUrl: './usuarios.html',
   styleUrl: './usuarios.css',
 })
@@ -85,17 +81,27 @@ export class AdminUsuariosComponent {
   });
   /** El rol de una cuenta nueva: el Administrador elige; los demás solo pueden crear usuarios normales. */
   rolesParaCrear = computed(() => (this.esAdministrador ? this.roles() : this.roles().filter((r) => r.valor === ROL_USUARIO)));
-  readonly pestanas: { valor: FiltroEstado; etiqueta: string }[] = [
-    { valor: '', etiqueta: 'Todos' },
-    { valor: 'activo', etiqueta: 'Activos' },
-    { valor: 'bloqueado', etiqueta: 'Bloqueados' },
-    { valor: 'suspendido', etiqueta: 'Suspendidos' },
+  readonly columnas: ColumnaTabla<UsuarioLista>[] = [
+    { clave: 'nombre', titulo: 'Nombre', ordenable: true, valor: (u) => this.nombreCompleto(u) },
+    { clave: 'email', titulo: 'Correo', ordenable: true, valor: (u) => u.email },
+    { clave: 'rol', titulo: 'Rol', ordenable: true, valor: (u) => u.nombreRol },
+    { clave: 'estado', titulo: 'Estado', ordenable: true, valor: (u) => ETIQUETA_ESTADO[u.estado ?? 'activo'] },
+    { clave: 'acceso', titulo: 'Último acceso', ordenable: true, valor: (u) => u.ultimoAcceso },
+    { clave: 'registro', titulo: 'Fecha de registro', ordenable: true, valor: (u) => u.fechaRegistro },
+    { clave: 'acciones', titulo: 'Acciones', acciones: true },
   ];
+  readonly filtrosEstado: FiltroTabla<UsuarioLista>[] = [
+    { etiqueta: 'Todos' },
+    { etiqueta: 'Activos', coincide: (u) => u.estado === 'activo' },
+    { etiqueta: 'Bloqueados', coincide: (u) => u.estado === 'bloqueado' },
+    { etiqueta: 'Suspendidos', coincide: (u) => u.estado === 'suspendido' },
+  ];
+  readonly identificar = (u: UsuarioLista) => u.email;
+  readonly buscarUsuario = (u: UsuarioLista) => `${this.nombreCompleto(u)} ${u.email} ${u.documento ?? ''}`;
   readonly accionesExportar: AccionMenu[] = [
     { id: 'excel', etiqueta: 'Excel (.xlsx)', icono: 'file-text' },
     { id: 'csv', etiqueta: 'CSV (.csv)', icono: 'file-text' },
   ];
-  readonly esqueletos = [1, 2, 3, 4, 5, 6];
   readonly etiquetaEstado = ETIQUETA_ESTADO;
   readonly motivoMin = MOTIVO_MIN_CARACTERES;
   readonly adminEmail = this.authService.obtenerUsuario()?.email ?? '';
@@ -105,18 +111,14 @@ export class AdminUsuariosComponent {
   errorCarga = this.usuariosService.error;
   /** Mientras el MID responde una acción, el botón del modal queda deshabilitado. */
   enviando = signal(false);
-  /** El esqueleto solo sale en la primera carga; al recargar tras una acción la tabla se queda. */
-  mostrarEsqueleto = computed(() => this.cargando() && this.usuarios().length === 0);
 
   busqueda = signal('');
   filtroRol = signal('');
-  filtroEstado = signal<FiltroEstado>('');
   filtroRegistro = signal<FiltroRegistro>('');
   fechaDesde = signal('');
   fechaHasta = signal('');
   filtroActividad = signal<FiltroActividad>('');
   avanzados = signal(false);
-  pagina = signal(1);
 
   modal = signal<EstadoModal | null>(null);
   motivo = signal('');
@@ -135,71 +137,33 @@ export class AdminUsuariosComponent {
   filtrosAvanzadosActivos = computed(
     () => (this.filtroRegistro() ? 1 : 0) + (this.filtroActividad() ? 1 : 0)
   );
-  hayFiltros = computed(
-    () => !!(this.busqueda().trim() || this.filtroRol() || this.filtroEstado() || this.filtrosAvanzadosActivos())
-  );
-
-  private baseFiltrada = computed(() => {
-    const texto = normalizar(this.busqueda().trim());
+  filtroAdicional = computed(() => {
     const rol = this.filtroRol();
     const registro = this.filtroRegistro();
     const actividad = this.filtroActividad();
+    if (!rol && !registro && !actividad) return null;
+
     const desde = this.fechaDesde() ? parsearFecha(this.fechaDesde()).getTime() : null;
     const hasta = this.fechaHasta() ? parsearFecha(this.fechaHasta()).getTime() + 86_399_999 : null;
+    return (u: UsuarioLista) => {
+      if (rol && u.nombreRol !== rol) return false;
 
-    return this.usuarios()
-      .filter((u) => {
-        if (texto && !normalizar(`${this.nombreCompleto(u)} ${u.email} ${u.documento ?? ''}`).includes(texto)) return false;
-        if (rol && u.nombreRol !== rol) return false;
-
-        if (registro && u.fechaRegistro) {
-          if (registro === 'rango') {
-            const fecha = parsearFecha(u.fechaRegistro).getTime();
-            if ((desde !== null && fecha < desde) || (hasta !== null && fecha > hasta)) return false;
-          } else if (diasDesde(u.fechaRegistro) > Number(registro)) {
-            return false;
-          }
+      if (registro && u.fechaRegistro) {
+        if (registro === 'rango') {
+          const fecha = parsearFecha(u.fechaRegistro).getTime();
+          if ((desde !== null && fecha < desde) || (hasta !== null && fecha > hasta)) return false;
+        } else if (diasDesde(u.fechaRegistro) > Number(registro)) {
+          return false;
         }
+      }
 
-        if (actividad) {
-          const acceso = u.ultimoAcceso;
-          if (actividad === 'nunca' && acceso) return false;
-          if (actividad === 'reciente7' && !(acceso && diasDesde(acceso) <= 7)) return false;
-          if (actividad === 'reciente30' && !(acceso && diasDesde(acceso) <= 30)) return false;
-          if (actividad === 'inactivo30' && !(acceso && diasDesde(acceso) > 30)) return false;
-        }
-        return true;
-      })
-      .sort((a, b) => this.nombreCompleto(a).localeCompare(this.nombreCompleto(b), 'es'));
-  });
-
-  conteos = computed<Record<string, number>>(() => {
-    const base = this.baseFiltrada();
-    return {
-      '': base.length,
-      activo: base.filter((u) => u.estado === 'activo').length,
-      bloqueado: base.filter((u) => u.estado === 'bloqueado').length,
-      suspendido: base.filter((u) => u.estado === 'suspendido').length,
+      const acceso = u.ultimoAcceso;
+      if (actividad === 'nunca') return !acceso;
+      if (actividad === 'reciente7') return !!acceso && diasDesde(acceso) <= 7;
+      if (actividad === 'reciente30') return !!acceso && diasDesde(acceso) <= 30;
+      if (actividad === 'inactivo30') return !!acceso && diasDesde(acceso) > 30;
+      return true;
     };
-  });
-
-  filtrados = computed(() => {
-    const estado = this.filtroEstado();
-    return estado ? this.baseFiltrada().filter((u) => u.estado === estado) : this.baseFiltrada();
-  });
-
-  totalPaginas = computed(() => Math.max(1, Math.ceil(this.filtrados().length / TAMANO_PAGINA)));
-  paginaActual = computed(() => Math.min(this.pagina(), this.totalPaginas()));
-  rango = computed(() => {
-    const inicio = (this.paginaActual() - 1) * TAMANO_PAGINA;
-    return { desde: inicio + 1, hasta: Math.min(inicio + TAMANO_PAGINA, this.filtrados().length) };
-  });
-
-  filas = computed(() => {
-    const inicio = (this.paginaActual() - 1) * TAMANO_PAGINA;
-    return this.filtrados()
-      .slice(inicio, inicio + TAMANO_PAGINA)
-      .map((usuario) => ({ usuario, acciones: this.accionesDe(usuario) }));
   });
 
   eventosActividad = computed<EventoActividad[]>(() => {
@@ -228,10 +192,7 @@ export class AdminUsuariosComponent {
       this.rolesService.cargar();
     }
     enlazarConShell(
-      (termino) => {
-        this.busqueda.set(termino);
-        this.pagina.set(1);
-      },
+      (termino) => this.busqueda.set(termino),
       () => {
         if (this.puedeCrear) this.abrirModal('formulario');
       }
@@ -276,24 +237,12 @@ export class AdminUsuariosComponent {
     return formatearFechaHora(valor);
   }
 
-  filtrar<T>(senal: WritableSignal<T>, valor: T): void {
-    senal.set(valor);
-    this.pagina.set(1);
-  }
-
-  limpiarFiltros(): void {
-    this.busqueda.set('');
+  limpiarFiltrosAdicionales(): void {
     this.filtroRol.set('');
-    this.filtroEstado.set('');
     this.filtroRegistro.set('');
     this.fechaDesde.set('');
     this.fechaHasta.set('');
     this.filtroActividad.set('');
-    this.pagina.set(1);
-  }
-
-  cambiarPagina(delta: number): void {
-    this.pagina.set(Math.min(Math.max(1, this.paginaActual() + delta), this.totalPaginas()));
   }
 
   accionesDe(usuario: UsuarioLista): AccionMenu[] {
@@ -452,8 +401,8 @@ export class AdminUsuariosComponent {
     );
   }
 
-  exportar(formato: string): void {
-    const filas = this.filtrados().map((u) => ({
+  exportar(formato: string, usuarios: readonly UsuarioLista[]): void {
+    const filas = usuarios.map((u) => ({
       Nombre: this.nombreCompleto(u),
       Correo: u.email,
       Documento: u.documento ?? '',

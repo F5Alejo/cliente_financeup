@@ -18,7 +18,7 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  height: 38px;
+  height: 44px;
   padding: 0 10px;
   border: 0;
   border-radius: 8px;
@@ -33,7 +33,10 @@
 .menu-item:hover:not(:disabled),
 .menu-item:focus-visible {
   background: #f2f4f7;
-  outline: none;
+}
+
+.menu-item:focus-visible {
+  outline-offset: -2px;
 }
 
 .menu-item:disabled {
@@ -42,12 +45,12 @@
 }
 
 .menu-item-peligro {
-  color: #d92d20;
+  color: var(--negative);
 }
 
 .menu-item-peligro:hover:not(:disabled),
 .menu-item-peligro:focus-visible {
-  background: #fef3f2;
+  background: var(--negative-wash);
 }
 
 .menu-separador {

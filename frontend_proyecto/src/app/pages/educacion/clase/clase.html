@@ -2,162 +2,169 @@
   <div class="sala sala--vacia" role="alert">
     <h1>No pudimos abrir esta clase</h1>
     <p>{{ errorCarga() }}</p>
-    <button type="button" class="btn btn--play" (click)="volverAlCurso()">
+    <app-boton (accion)="cargar()">Intentar de nuevo</app-boton>
+    <app-boton variante="secundario" (accion)="volverAlCurso()">
       Ver el temario
-    </button>
+    </app-boton>
   </div>
 } @else if (curso() && clase() && leccion()) {
   @let curso = this.curso()!;
   @let clase = this.clase()!;
   @let leccion = this.leccion()!;
-    <div class="sala">
+  <app-banda-seccion [titulo]="clase.titulo">
+    <a banda-antes class="banda-volver" [routerLink]="['/educacion/curso', curso.id]">
+      <app-icon nombre="chevron-left" />
+      {{ curso.titulo }}
+    </a>
 
-      <!-- Barra superior -->
-      <header class="barra">
-        <button type="button" class="barra__volver" (click)="volverAlCurso()">
-          <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
-            <path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2"
-                  stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-          {{ curso.titulo }}
-        </button>
+    <div banda-lado class="tarjeta-banda progreso">
+      <p class="tarjeta-banda__etiqueta">Avance del curso</p>
+      <p class="progreso__cifra cifra">{{ curso.progreso }} %</p>
+      <app-medidor [valor]="curso.progreso" [maximo]="100" sobre="oscuro" etiqueta="Avance del curso" />
+      <p class="tarjeta-banda__etiqueta">Clase {{ indice() + 1 }} de {{ curso.lecciones.length }}</p>
+    </div>
+  </app-banda-seccion>
 
-        <span class="barra__conteo">
-          Clase {{ indice() + 1 }} de {{ curso.lecciones.length }} ·
-          {{ curso.progreso }}% del curso
-        </span>
-      </header>
+  <div class="sala">
+    <div class="sala__grid">
+      <div>
 
-      <div class="sala__grid">
-        <main class="escenario">
+        <!-- Reproductor / lectura -->
+        @if (esVideo()) {
+          <div class="player" [style.backgroundImage]="'url(' + curso.imagen + ')'">
+            <span class="player__scrim"></span>
 
-          <!-- Reproductor / lectura -->
-          @if (esVideo()) {
-            <div class="player" [style.backgroundImage]="'url(' + curso.imagen + ')'">
-              <span class="player__scrim"></span>
+            <button
+              type="button"
+              class="player__play"
+              [attr.aria-label]="reproduciendo() ? 'Pausar clase' : 'Reproducir clase'"
+              (click)="alternarPlay()"
+            >
+              <app-icon [nombre]="reproduciendo() ? 'pause' : 'play'" [tamano]="30" />
+            </button>
 
-              <button
-                type="button"
-                class="player__play"
-                [attr.aria-label]="reproduciendo() ? 'Pausar clase' : 'Reproducir clase'"
-                (click)="alternarPlay()"
-              >
-                @if (reproduciendo()) {
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M9 5h2.5v14H9zM14.5 5H17v14h-2.5z" fill="currentColor" />
-                  </svg>
-                } @else {
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M8 5.5v13l11-6.5-11-6.5z" fill="currentColor" />
-                  </svg>
-                }
-              </button>
-
-              <div class="player__pie">
-                <span class="player__tiempo">{{ tiempoActual() }}</span>
-                <div class="player__pista">
-                  <i [style.width.%]="avance()"></i>
-                </div>
-                <span class="player__tiempo">{{ tiempoTotal() }}</span>
+            <div class="player__pie">
+              <span class="player__tiempo">{{ tiempoActual() }}</span>
+              <div class="player__pista">
+                <i [style.width.%]="avance()"></i>
               </div>
+              <span class="player__tiempo">{{ tiempoTotal() }}</span>
             </div>
-          } @else {
-            <article class="lectura">
-              <h2 class="lectura__titulo">{{ clase.titulo }}</h2>
-              <p class="lectura__tipo">{{ clase.tipo }} · {{ clase.duracionMin }} min</p>
-              <p class="lectura__cuerpo">{{ clase.contenido || clase.resumen }}</p>
-              <p class="lectura__nota">
-                Cuando termines de leer, marca la clase para que quede en tu progreso.
-              </p>
-            </article>
+          </div>
+        } @else {
+          <article class="lectura">
+            <p class="lectura__tipo">{{ clase.tipo }} · {{ clase.duracionMin }} min</p>
+            <p class="lectura__cuerpo">{{ clase.contenido || clase.resumen }}</p>
+            <p class="lectura__nota">
+              Cuando termines de leer, marca la clase para que quede en tu progreso.
+            </p>
+          </article>
+        }
+
+        <!-- Ficha de la clase -->
+        <div class="detalle">
+          @if (esVideo() || (clase.contenido && clase.contenido !== clase.resumen)) {
+            <p class="detalle__resumen">{{ clase.resumen }}</p>
           }
 
-          <!-- Ficha de la clase -->
-          <div class="detalle">
-            <h1 class="detalle__titulo">{{ clase.titulo }}</h1>
-            <p class="detalle__resumen">{{ clase.resumen }}</p>
-
-            <div class="detalle__profe">
-              <span class="avatar" aria-hidden="true">{{ curso.instructor.iniciales }}</span>
-              <div>
-                <p class="detalle__nombre">{{ curso.instructor.nombre }}</p>
-                <p class="detalle__cargo">{{ curso.instructor.cargo }}</p>
-              </div>
+          <div class="detalle__profe">
+            <span class="avatar" aria-hidden="true">{{ curso.instructor.iniciales }}</span>
+            <div>
+              <p class="detalle__nombre">{{ curso.instructor.nombre }}</p>
+              <p class="detalle__cargo">{{ curso.instructor.cargo }}</p>
             </div>
           </div>
+        </div>
 
-          <!-- Acciones -->
-          <div class="acciones">
-            @if (anterior(); as prev) {
-              <button type="button" class="btn btn--ghost" (click)="irA(prev)">
-                Clase anterior
+        <!-- Acciones -->
+        <div class="acciones">
+          @if (anterior(); as prev) {
+            <app-boton variante="secundario" (accion)="irA(prev)">Clase anterior</app-boton>
+          }
+
+          @if (leccion.completada) {
+            <span class="hecha">
+              <app-icon nombre="check" [tamano]="17" />
+              Clase vista
+            </span>
+          }
+
+          <app-boton class="acciones__continuar" (accion)="completarYSeguir()" [cargando]="guardando()">
+            @if (siguiente()) {
+              {{ leccion.completada ? 'Siguiente clase' : 'Marcar vista y continuar' }}
+            } @else {
+              {{ curso.certificado ? 'Terminar y ver certificado' : 'Terminar el curso' }}
+            }
+          </app-boton>
+        </div>
+      </div>
+
+      <!-- Lista de clases -->
+      <aside class="indice">
+        <div class="indice__head">
+          <h2>Contenido del curso</h2>
+          <span>{{ leccionesHechas() }}/{{ curso.lecciones.length }}</span>
+        </div>
+
+        <ol class="indice__lista" role="list">
+          @for (item of curso.lecciones; track item.id; let i = $index) {
+            <li>
+              <button
+                type="button"
+                class="item"
+                [attr.aria-current]="item.id === leccion.id ? 'page' : null"
+                [class.item--hecha]="item.completada"
+                (click)="irA(item)"
+              >
+                <span class="item__marca">
+                  @if (item.completada) {
+                    <app-icon nombre="check" [tamano]="13" />
+                  } @else {
+                    <span aria-hidden="true">{{ i + 1 }}</span>
+                  }
+                </span>
+                <span class="item__texto">
+                  {{ item.titulo }}
+                  @if (item.completada) {
+                    <span class="visualmente-oculto">Vista</span>
+                  }
+                </span>
+                <span class="item__dur">{{ item.duracionMin }}m</span>
               </button>
-            }
+            </li>
+          }
+        </ol>
 
-            @if (leccion.completada) {
-              <span class="hecha">
-                <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
-                  <path d="M4 12.5l5 5 11-11" fill="none" stroke="currentColor"
-                        stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-                Clase vista
-              </span>
-            }
-
-            <button type="button" class="btn btn--play" (click)="completarYSeguir()" [disabled]="guardando()">
-              @if (guardando()) {
-                Guardando…
-              } @else if (siguiente()) {
-                {{ leccion.completada ? 'Siguiente clase' : 'Marcar vista y continuar' }}
-              } @else {
-                {{ curso.certificado ? 'Terminar y ver certificado' : 'Terminar el curso' }}
-              }
-            </button>
-          </div>
-        </main>
-
-        <!-- Lista de clases -->
-        <aside class="indice">
-          <div class="indice__head">
-            <h2>Contenido del curso</h2>
-            <span>{{ leccionesHechas() }}/{{ curso.lecciones.length }}</span>
-          </div>
-
-          <ol class="indice__lista">
-            @for (item of curso.lecciones; track item.id; let i = $index) {
-              <li>
-                <button
-                  type="button"
-                  class="item"
-                  [class.item--activa]="item.id === leccion.id"
-                  [class.item--hecha]="item.completada"
-                  (click)="irA(item)"
-                >
-                  <span class="item__marca" aria-hidden="true">
-                    @if (item.completada) {
-                      <svg viewBox="0 0 24 24" class="icon">
-                        <path d="M4 12.5l5 5 11-11" fill="none" stroke="currentColor"
-                              stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
-                      </svg>
-                    } @else {
-                      {{ i + 1 }}
-                    }
-                  </span>
-                  <span class="item__texto">{{ item.titulo }}</span>
-                  <span class="item__dur">{{ item.duracionMin }}m</span>
-                </button>
-              </li>
-            }
-          </ol>
-
-          <button type="button" class="btn btn--texto" (click)="volverAlCatalogo()">
-            Salir al catálogo
-          </button>
-        </aside>
+        <app-boton variante="texto" class="indice__salir" (accion)="volverAlCatalogo()">Salir al catálogo</app-boton>
+      </aside>
+    </div>
+  </div>
+} @else if (cargando()) {
+  <span class="visualmente-oculto" role="status">Cargando…</span>
+  <div aria-busy="true">
+    <app-banda-seccion titulo="Clase" [cargando]="true">
+      <div class="banda-volver" banda-antes aria-hidden="true">
+        <app-esqueleto alto="1lh" ancho="10rem" />
+      </div>
+      <div banda-lado class="tarjeta-banda progreso" aria-hidden="true">
+        <app-esqueleto [lineas]="2" />
+        <app-esqueleto alto="var(--esp-2)" />
+        <app-esqueleto ancho="40%" />
+      </div>
+    </app-banda-seccion>
+    <div class="sala" aria-hidden="true">
+      <div class="sala__grid">
+        <div>
+          <app-esqueleto class="player player--esqueleto" forma="bloque" alto="100%" />
+          <div class="detalle"><app-esqueleto forma="titulo" /><app-esqueleto [lineas]="3" /></div>
+        </div>
+        <div class="indice">
+          <app-esqueleto forma="titulo" />
+          @for (fila of [1, 2, 3]; track fila) {
+            <app-esqueleto forma="bloque" alto="48px" />
+          }
+        </div>
       </div>
     </div>
-} @else {
-  <div class="sala sala--vacia" aria-live="polite">
-    <p>Cargando la clase…</p>
   </div>
 }
