@@ -127,8 +127,12 @@ test('las tarjetas de metas reservan el espacio hasta que responde el MID', asyn
 
 test('el panel de Finanzas muestra la carga y después los datos de los módulos', async ({ page }) => {
   await simularMetas(page, true);
+  let responderMovimientos!: () => void;
+  const esperaMovimientos = new Promise<void>((resolver) => {
+    responderMovimientos = resolver;
+  });
   await page.route(`**/v1/movimientos/usuario/${USUARIO_PRUEBA.id}`, async (ruta) => {
-    await demorarMid();
+    await esperaMovimientos;
     await ruta.fulfill({ json: [{ id: 1, tipo: 'ingreso', valor: 50_000, categoria: 'Salario',
       concepto: 'Pago de prueba', fecha: '2026-11-20' }] });
   });
@@ -138,8 +142,12 @@ test('el panel de Finanzas muestra la carga y después los datos de los módulos
       rendimiento_total: 50_000, rendimiento_porcentaje: 5 } });
   });
 
-  await page.goto('/#/finanzas');
-  await expect(page.locator('.bloque--flujo[aria-busy="true"] app-esqueleto').first()).toBeVisible();
+  try {
+    await page.goto('/#/finanzas');
+    await expect(page.locator('.bloque--flujo[aria-busy="true"] app-esqueleto').first()).toBeVisible();
+  } finally {
+    responderMovimientos();
+  }
   await expect(page.getByText('Pago de prueba')).toBeVisible();
   await expect(page.getByText(META.nombre)).toBeVisible();
   const portafolio = page.getByRole('region', { name: 'Portafolio' });

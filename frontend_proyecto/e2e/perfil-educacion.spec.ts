@@ -57,7 +57,7 @@ async function verificarBanda(page: Page, titulo: string) {
   expect(anchos.pagina).toBeLessThanOrEqual(anchos.ventana);
 }
 
-async function simularCurso(page: Page, completado: boolean) {
+async function simularCurso(page: Page, completado: boolean, esperarClase = demorarMid) {
   let progreso = completado ? 100 : 50;
   await page.route('**/v1/cursos', async (ruta) => {
     await demorarMid();
@@ -78,7 +78,7 @@ async function simularCurso(page: Page, completado: boolean) {
 
   for (const [indice, leccion] of LECCIONES.entries()) {
     await page.route(`**/v1/clase/${leccion.id}`, async (ruta) => {
-      await demorarMid();
+      await esperarClase();
       return ruta.fulfill({
         json: {
           ...leccion,
@@ -210,9 +210,17 @@ test('certificado muestra la banda y deja solo el diploma al imprimir', async ({
 });
 
 test('clase muestra el avance en la banda y conserva el reproductor y el temario', async ({ page }) => {
-  await simularCurso(page, false);
-  await page.goto(`${RUTA_CURSO}/clase/${LECCIONES[0].id}`);
-  await expect(page.locator('[aria-busy="true"] .sala .player')).toBeVisible();
+  let responderClase!: () => void;
+  const esperaClase = new Promise<void>((resolver) => {
+    responderClase = resolver;
+  });
+  await simularCurso(page, false, () => esperaClase);
+  try {
+    await page.goto(`${RUTA_CURSO}/clase/${LECCIONES[0].id}`);
+    await expect(page.locator('[aria-busy="true"] .sala .player')).toBeVisible();
+  } finally {
+    responderClase();
+  }
   await verificarBanda(page, LECCIONES[0].titulo);
   await expect(page.locator('app-banda-seccion').getByRole('link', { name: CURSO.titulo })).toHaveAttribute('href', /\/educacion\/curso\/7$/);
   const avance = page.getByRole('meter', { name: 'Avance del curso' });

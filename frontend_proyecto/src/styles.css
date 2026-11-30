@@ -311,6 +311,10 @@ html {
   scroll-behavior: smooth;
 }
 
+html.inicio-movimiento-pausado {
+  scroll-behavior: auto;
+}
+
 body {
   display: block;
   font-family: var(--fuente-texto);
