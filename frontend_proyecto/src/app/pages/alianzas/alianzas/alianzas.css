@@ -31,7 +31,7 @@ app-banda-seccion {
 .vitrina {
   max-width: 1240px;
   margin: 0 auto;
-  padding: 8px clamp(18px, 4vw, 48px) 96px;
+  padding: var(--esp-6) var(--page-gutter) var(--section-space);
 }
 
 .familias {
@@ -39,25 +39,23 @@ app-banda-seccion {
   gap: 4px;
   flex-wrap: wrap;
   margin-bottom: 28px;
-  border-bottom: 1px solid var(--linea);
 }
 
 .familia {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-height: 56px;
-  padding: 0 18px;
-  margin-bottom: -1px;
-  background: none;
-  border: none;
-  border-bottom: 3px solid transparent;
+  min-height: 44px;
+  padding: 0 var(--esp-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
   font-family: inherit;
   font-size: 15.5px;
   font-weight: 700;
   color: var(--texto-2);
   cursor: pointer;
-  transition: color 0.2s ease, border-color 0.2s ease;
+  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease;
 }
 
 .familia:hover {
@@ -66,7 +64,8 @@ app-banda-seccion {
 
 .familia--on {
   color: var(--verde-hondo);
-  border-bottom-color: var(--verde);
+  background: var(--brand-wash);
+  border-color: var(--brand-strong);
 }
 
 .familia__n {
@@ -104,7 +103,7 @@ app-banda-seccion {
 }
 
 .tag {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 16px;
   border-radius: var(--r-pill);
   background: var(--papel);
@@ -114,7 +113,7 @@ app-banda-seccion {
   font-weight: 600;
   color: var(--texto);
   cursor: pointer;
-  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+  transition: border-color var(--dur-fast) ease;
 }
 
 .tag:hover {
@@ -128,7 +127,7 @@ app-banda-seccion {
 }
 
 .limpiar {
-  min-height: 40px;
+  min-height: 44px;
   background: none;
   border: none;
   padding: 0;
@@ -146,45 +145,55 @@ app-banda-seccion {
   color: var(--texto-2);
 }
 
-/* Fila de producto */
+/* Las condiciones y las acciones quedan a la misma altura entre tarjetas. */
 .lista {
   display: grid;
-  gap: 14px;
-  margin-bottom: 56px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--esp-4);
+  row-gap: 0;
+  margin-bottom: var(--esp-12);
 }
 
 .producto {
   display: grid;
-  grid-template-columns: 208px minmax(0, 1fr) 268px;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  min-width: 0;
+  margin-bottom: var(--esp-4);
   overflow: hidden;
-  background: var(--papel);
+  background-color: var(--papel);
   border: 1px solid var(--linea);
   border-radius: var(--r-lg);
   transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
 }
 
-.producto:hover {
+.producto:hover,
+.producto:focus-within {
   border-color: var(--linea-fuerte);
-  box-shadow: 0 12px 28px -14px rgba(15, 61, 34, 0.22);
+  box-shadow: var(--shadow-md);
 }
 
 .producto__id {
-  padding: 24px;
-  border-right: 1px solid var(--linea);
+  padding: var(--esp-6) var(--esp-5) var(--esp-2);
 }
 
-/* Foto del producto a sangre; el logo del aliado se monta sobre su borde */
 .producto__foto {
   display: block;
-  width: calc(100% + 48px);
+  width: calc(100% + 2 * var(--esp-5));
   max-width: none;
   height: auto;
-  aspect-ratio: 5 / 3;
-  margin: -24px -24px 0;
+  aspect-ratio: 3 / 1;
+  margin: calc(-1 * var(--esp-6)) calc(-1 * var(--esp-5)) 0;
   object-fit: cover;
 }
 
 .producto__foto + .marca {
+  position: relative;
+  margin-top: calc(-1 * var(--esp-6));
+  box-shadow: 0 0 0 3px var(--papel);
+}
+
+.marca {
   position: relative;
   margin-top: -23px;
   box-shadow: 0 0 0 3px var(--papel);
@@ -228,7 +237,7 @@ app-banda-seccion {
 }
 
 .producto__cuerpo {
-  padding: 24px;
+  padding: var(--esp-4) var(--esp-5);
 }
 
 .producto__promesa {
@@ -281,42 +290,47 @@ app-banda-seccion {
 .producto__ficha {
   display: flex;
   flex-direction: column;
-  border-left: 1px solid var(--linea);
-  background: var(--gray-50);
+  border-top: 1px solid var(--line);
 }
 
 .ficha {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: 0;
-  flex: 1;
+  padding: var(--esp-3) var(--esp-2) 0;
 }
 
 .ficha > div {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 12px 20px;
-  border-bottom: 1px solid var(--linea);
+  padding-inline: var(--esp-2);
+  text-align: center;
 }
 
-.ficha dt {
-  font-size: 13px;
-  letter-spacing: 0;
-  color: var(--texto-2);
+.ficha__tasa { grid-column: 1; }
+.ficha__plazo { grid-column: 2; }
+.ficha__monto { grid-column: 3; }
+
+.ficha dt,
+.producto__respuesta {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
 }
 
 .ficha dd {
-  margin: 0;
-  font-size: 14.5px;
+  margin: var(--esp-1) 0 0;
+  font-size: clamp(0.9rem, 1.35vw, 1.05rem);
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.producto__respuesta {
+  margin: var(--esp-3) var(--esp-5) 0;
 }
 
 .producto__acciones {
   display: grid;
-  gap: 8px;
-  padding: 16px 20px;
+  gap: var(--esp-2);
+  margin-top: auto;
+  padding: var(--esp-4) var(--esp-5);
 }
 
 /* Botones */
@@ -384,6 +398,7 @@ app-banda-seccion {
 
 /* Sin resultados */
 .sin-datos {
+  grid-column: 1 / -1;
   padding: 56px 30px;
   border-radius: var(--r-lg);
   background: var(--papel);
@@ -467,57 +482,22 @@ app-banda-seccion {
 }
 
 /* Responsive */
-@media (max-width: 1080px) {
-  .producto {
-    grid-template-columns: 1fr;
-  }
-
-  .producto__id {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    flex-wrap: wrap;
-    padding: 18px 22px;
-    border-right: none;
-    border-bottom: 1px solid var(--linea);
-  }
-
-  .marca {
-    margin-bottom: 0;
-  }
-
-  .producto__familia {
-    width: 100%;
-  }
-
-  .producto__ficha {
-    border-left: none;
-    border-top: 1px solid var(--linea);
-  }
-
-  .ficha {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .ficha > div:nth-child(odd) {
-    border-right: 1px solid var(--linea);
-  }
+@media (max-width: 1100px) {
+  .lista { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@media (max-width: 560px) {
-  .ficha {
-    grid-template-columns: 1fr;
-  }
+@media (max-width: 700px) {
+  .lista { grid-template-columns: minmax(0, 1fr); }
+}
 
-  .ficha > div:nth-child(odd) {
-    border-right: none;
-  }
+@media (prefers-reduced-motion: reduce) {
+  .btn:active, .btn--enlace:hover .icon { transform: none; }
 }
 
 /* Mis solicitudes */
 .mis-solicitudes {
-  margin: 0 0 36px;
+  margin: 0 0 var(--esp-8);
+  scroll-margin-top: calc(2 * var(--esp-16));
 }
 
 .mis-solicitudes__radicado {
@@ -542,7 +522,7 @@ app-banda-seccion {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-left: 8px;
+  margin: var(--esp-2) var(--esp-2) 0 0;
   padding: 2px 10px;
   border-radius: var(--r-pill);
   background: var(--brand-wash);

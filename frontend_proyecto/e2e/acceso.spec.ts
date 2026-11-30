@@ -115,6 +115,10 @@ test('login: el usuario sin la política aceptada la acepta antes de entrar', as
   await page.route('**/v1/login/verificar', (ruta) =>
     ruta.fulfill({ json: { ...SESION, rol: 'user', debe_aceptar_politica: true } }),
   );
+  // Al llegar a Inicio, el token de prueba solo sirve para el MID simulado.
+  await page.route('**/v1/cursos', (ruta) => ruta.fulfill({ json: [] }));
+  await page.route('**/v1/progreso-educativo/7', (ruta) => ruta.fulfill({ json: { modulos: [] } }));
+  await page.route('**/v1/ofertas', (ruta) => ruta.fulfill({ json: [] }));
   let cuerpo: Record<string, unknown> = {};
   await page.route('**/v1/perfil/7/politica', async (ruta) => {
     cuerpo = ruta.request().postDataJSON();

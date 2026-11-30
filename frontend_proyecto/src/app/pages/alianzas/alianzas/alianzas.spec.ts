@@ -37,4 +37,42 @@ describe('AlianzasComponent', () => {
     expect(raiz.textContent).toContain('No pudimos cargar los productos');
     http.verify();
   });
+
+  it.each([
+    { tasas: [15, 8, 12], ganadora: 'Producto 2' },
+    { tasas: [8, 8, 12], ganadora: null },
+    { tasas: [15, null, 8], ganadora: null },
+    { tasas: [15, 0, 8], ganadora: 'Producto 2' },
+    { tasas: [15, 9, 3], ganadora: 'Producto 2', ahorroUltimo: true },
+  ])('marca la tasa ganadora para $tasas solo si los datos permiten compararla', async ({ tasas, ganadora, ahorroUltimo }) => {
+    TestBed.configureTestingModule({
+      imports: [AlianzasComponent],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(AlianzasComponent);
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(`${API_URL}/ofertas`).flush(tasas.map((tasa, i) => ({
+      id: i + 1,
+      slug: `producto-${i + 1}`,
+      aliado: 'Aliado',
+      categoria: 'Crédito',
+      promesa: `Producto ${i + 1}`,
+      descripcion: 'Consulta las condiciones.',
+      familia: ahorroUltimo && i === tasas.length - 1 ? 'ahorro' : i === 0 ? 'tarjetas' : 'creditos',
+      tasa_desde: tasa,
+      monto_maximo: 1000000,
+      plazo_maximo: 12,
+    })));
+    await fixture.whenStable();
+
+    const raiz: HTMLElement = fixture.nativeElement;
+    const marcas = raiz.querySelectorAll('.producto .mejor');
+    expect(marcas).toHaveLength(ganadora ? 1 : 0);
+    if (ganadora) {
+      expect(marcas[0].textContent).toContain('Menor tasa');
+      expect(marcas[0].closest('article')?.querySelector('h2')?.textContent).toBe(ganadora);
+    }
+    expect(raiz.querySelectorAll('.ficha__tasa')).toHaveLength(tasas.filter((tasa) => tasa !== null).length);
+    http.verify();
+  });
 });

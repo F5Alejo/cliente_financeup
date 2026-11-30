@@ -1,11 +1,11 @@
 import { Component, computed, inject, OnDestroy, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ToastService } from '../../../shared/services/toast';
 
 import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
 import { IconComponent, NombreIcono } from '../../../shared/components/icon/icon';
 import { PreguntasFrecuentesService } from '../../../services/preguntas-frecuentes';
+import { CONTACTO } from '../contacto';
 
 interface CategoriaAyuda {
   icono: NombreIcono;
@@ -30,7 +30,7 @@ interface CanalAtencion {
   titulo: string;
   descripcion: string;
   disponibilidad: string;
-  tiempoRespuesta: string;
+  tiempoRespuesta?: string;
   estado: 'en-linea' | 'proximamente' | 'segun-horario';
   horarioAtencion?: {
     inicio: number;
@@ -54,7 +54,7 @@ interface SupportBlock {
 
 @Component({
   selector: 'app-centro-ayuda',
-  imports: [FormsModule, BandaSeccionComponent, IconComponent],
+  imports: [RouterLink, BandaSeccionComponent, IconComponent],
   templateUrl: './centro-ayuda.html',
   styleUrl: './centro-ayuda.css',
 })
@@ -68,7 +68,6 @@ export class CentroAyudaConponent implements OnDestroy {
   }
 
   // Encabezado
-  title: string = '¿En qué podemos ayudarte?';
   subtitle: string =
     'Encuentra respuestas rápidas, revisa tus solicitudes o habla directamente con un asesor.';
   searchPlaceholder: string = 'Buscar en preguntas frecuentes...';
@@ -82,9 +81,9 @@ export class CentroAyudaConponent implements OnDestroy {
 
   // Datos del encabezado: los mismos horarios y plazos que publican los canales de abajo
   readonly indicadores = [
-    { valor: '48 h hábiles', etiqueta: 'Respuesta a una PQR' },
-    { valor: '7 a.m. – 9 p.m.', etiqueta: 'Línea de ayuda, lunes a sábado' },
-    { valor: '6 a.m. – 6 p.m.', etiqueta: 'WhatsApp, todos los días' },
+    { valor: CONTACTO.respuestaPqr, etiqueta: 'Respuesta a una PQR' },
+    { valor: CONTACTO.horarioLinea, etiqueta: 'Línea de ayuda, lunes a sábado' },
+    { valor: CONTACTO.horarioWhatsapp, etiqueta: 'WhatsApp, todos los días' },
   ];
 
   // Categorías de ayuda: una tarjeta por cada categoría de preguntas frecuentes de la base
@@ -131,8 +130,7 @@ export class CentroAyudaConponent implements OnDestroy {
       icono: 'message-circle',
       titulo: 'Chat con un asesor',
       descripcion: '¿Necesitas ayuda personalizada? Chatea con uno de nuestros asesores.',
-      disponibilidad: 'Lunes a sábado, 7:00 a.m. – 9:00 p.m.',
-      tiempoRespuesta: 'Responde en ~3 minutos',
+      disponibilidad: `${CONTACTO.diasLinea}, ${CONTACTO.horarioLinea}`,
       estado: 'proximamente',
       buttonLabel: 'Iniciar chat',
       accion: 'chat',
@@ -143,7 +141,7 @@ export class CentroAyudaConponent implements OnDestroy {
       titulo: 'Radicar una PQR',
       descripcion: '¿Tienes un problema? Envía un ticket y haz seguimiento a tu caso.',
       disponibilidad: 'Disponible 24/7',
-      tiempoRespuesta: 'Respuesta en 48 horas hábiles',
+      tiempoRespuesta: CONTACTO.respuestaPqr,
       estado: 'en-linea',
       buttonLabel: 'Crear PQR',
       accion: 'pqr',
@@ -153,8 +151,7 @@ export class CentroAyudaConponent implements OnDestroy {
       icono: 'phone',
       titulo: 'WhatsApp FinanceUp',
       descripcion: 'Escríbenos desde tu celular y retoma la conversación cuando quieras.',
-      disponibilidad: 'Todos los días, 6:00 a.m. – 6:00 p.m.',
-      tiempoRespuesta: 'Responde en ~10 minutos',
+      disponibilidad: `${CONTACTO.diasWhatsapp}, ${CONTACTO.horarioWhatsapp}`,
       estado: 'segun-horario',
       horarioAtencion: {
         inicio: 6,
@@ -173,7 +170,7 @@ export class CentroAyudaConponent implements OnDestroy {
       titulo: 'Soporte general',
       horario: 'Lunes a viernes, 8:00 a.m. – 10:00 p.m.',
       contacts: [
-        { label: 'Número de soporte', value: '+57 300 735 7662' },
+        { label: 'Número de soporte', value: CONTACTO.telefono },
         { label: 'Correo electrónico', value: 'soporte@financeup.com' },
       ],
     },
@@ -186,12 +183,6 @@ export class CentroAyudaConponent implements OnDestroy {
       ],
     },
   ];
-
-  abrirCategoria(categoria: CategoriaAyuda): void {
-    this.router.navigate(['/linea-ayuda'], {
-      queryParams: { categoria: categoria.categoriaFaq },
-    });
-  }
 
   buscarPreguntasFrecuentes(): void {
     const termino = this.busqueda().trim();

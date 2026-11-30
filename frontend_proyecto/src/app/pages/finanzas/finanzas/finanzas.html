@@ -1,21 +1,24 @@
 <app-banda-seccion
-  [titulo]="primerNombre ? 'Hola, ' + primerNombre + '.' : 'Hola.'"
-  acento="Así va tu plata."
-  [serie]="saldoAcumulado"
-  idTitulo="finanzas-titulo">
+  [titulo]="primerNombre ? 'Hola, ' + primerNombre + '. Así van tus' : 'Así van tus'"
+  acento="finanzas."
+  [serie]="hayFlujo ? saldoAcumulado : null"
+  idTitulo="finanzas-titulo"
+>
   <app-finanzas-menu banda-antes />
 
   <div class="buscador-finanzas">
-    <label class="banda-buscador">
+    <label class="banda-buscador-etiqueta" for="buscar-finanzas">Buscar en tus finanzas</label>
+    <div class="banda-buscador">
       <app-icon nombre="search" [tamano]="20" />
-      <span class="visualmente-oculto">Buscar en tus finanzas</span>
       <input
+        id="buscar-finanzas"
         type="search"
         placeholder="Busca una meta, inversión o movimiento"
         [value]="terminoBusqueda()"
         (input)="terminoBusqueda.set($any($event.target).value)"
-        (keydown.escape)="limpiarBusqueda()" />
-    </label>
+        (keydown.escape)="limpiarBusqueda()"
+      />
+    </div>
     @if (terminoBusqueda().trim()) {
       <ul class="buscador-finanzas__lista" role="list" aria-live="polite">
         @for (r of resultadosBusqueda; track r.tipo + r.nombre) {
@@ -34,25 +37,43 @@
   </div>
 
   <div banda-lado class="saldo">
-    <p class="saldo__etiqueta">Te queda en {{ mesActual }}</p>
-    <p class="saldo__cifra" [class.saldo__cifra--negativa]="disponible < 0">@if (cargandoMovimientos) { <app-esqueleto ancho="5ch" alto="1lh" /> } @else { {{ disponible | moneda }} }</p>
+    @if (cargandoMovimientos || hayMovimientosDelMes) {
+      <p class="saldo__etiqueta">Te queda en {{ mesActual }}</p>
+      <p class="saldo__cifra" [class.saldo__cifra--negativa]="disponible < 0">
+        @if (cargandoMovimientos) {
+          <app-esqueleto ancho="5ch" alto="1lh" />
+        } @else {
+          {{ disponible | moneda }}
+        }
+      </p>
+    } @else {
+      <p class="saldo__etiqueta">Aún no tienes movimientos en {{ mesActual }}.</p>
+    }
     @if (cargandoMovimientos) {
       <app-esqueleto [lineas]="2" />
       <div class="saldo__horizonte">
         <app-esqueleto forma="bloque" alto="var(--horizonte-alto)" ancho="var(--horizonte-ancho)" />
         <app-esqueleto alto="1lh" ancho="15ch" />
       </div>
-    } @else {
-      <p class="saldo__estado" [attr.data-estado]="salud.estado">
-        <app-icon [nombre]="salud.icono" [tamano]="18" />
-        <span><strong>{{ salud.titulo }}.</strong> {{ salud.mensaje }}</span>
-      </p>
+    } @else if (hayFlujo) {
+      @if (hayMovimientosDelMes) {
+        <p class="saldo__estado" [attr.data-estado]="salud.estado">
+          <app-icon [nombre]="salud.icono" [tamano]="18" />
+          <span
+            ><strong>{{ salud.titulo }}.</strong> {{ salud.mensaje }}</span
+          >
+        </p>
+      }
       <div class="saldo__horizonte">
         <app-horizonte
           [serie]="disponiblePorMes"
           sobre="oscuro"
-          etiqueta="Lo que te quedó en cada uno de los últimos seis meses" />
-        <span>Promedio de 6 meses: <strong class="cifra">{{ promedioDisponible | moneda }}</strong></span>
+          etiqueta="Lo que te quedó en cada uno de los últimos seis meses"
+        />
+        <span
+          >Promedio de 6 meses:
+          <strong class="cifra">{{ promedioDisponible | moneda }}</strong></span
+        >
       </div>
     }
   </div>
@@ -61,7 +82,7 @@
 @if (cargandoMovimientos || cargandoMetas || cargandoInversiones) {
   <span class="visualmente-oculto" role="status">Cargando…</span>
 }
-<main class="panel">
+<div class="panel">
   @if (error) {
     <app-estado-vacio titulo="No pudimos cargar tus finanzas." [texto]="error" icono="bar-chart">
       <app-boton variante="secundario" (accion)="recargar()">Intentar de nuevo</app-boton>
@@ -69,10 +90,17 @@
   }
 
   <!-- Flujo de 6 meses + cómo voy este mes -->
-  <section class="bloque bloque--flujo" aria-labelledby="flujo-titulo" [attr.aria-busy]="cargandoMovimientos ? 'true' : null">
+  <section
+    appTarjetaFoco
+    class="bloque bloque--flujo"
+    aria-labelledby="flujo-titulo"
+    [attr.aria-busy]="cargandoMovimientos ? 'true' : null"
+  >
     <div class="bloque__cabeza">
-      <h2 id="flujo-titulo">Lo que entra y lo que sale</h2>
-      <a class="enlace" routerLink="/libro-mayor">Libro Mayor <app-icon nombre="chevron-right" [tamano]="16" /></a>
+      <h2 id="flujo-titulo">Resumen del mes</h2>
+      <a class="enlace" routerLink="/libro-mayor"
+        >Libro Mayor <app-icon nombre="chevron-right" [tamano]="16"
+      /></a>
     </div>
     <div class="flujo">
       @if (cargandoMovimientos) {
@@ -82,68 +110,99 @@
             <div class="flujo__dato"><app-esqueleto [lineas]="2" /></div>
           }
         </div>
-      } @else {
-        <app-columnas
-          class="flujo__grafica"
-          [etiquetas]="etiquetasMeses"
-          [series]="seriesFlujo"
-          titulo="Ingresos y gastos de los últimos seis meses" />
+      } @else if (hayFlujo) {
+        <div class="flujo__grafica">
+          <p class="bloque__lectura">
+            Compara lo que entró y lo que salió en los últimos seis meses.
+          </p>
+          <app-columnas
+            [etiquetas]="etiquetasMeses"
+            [series]="seriesFlujo"
+            titulo="Ingresos y gastos de los últimos seis meses"
+          />
+        </div>
 
         <dl class="flujo__mes">
           @for (c of comparaciones; track c.etiqueta) {
             <div class="flujo__dato">
               <dt>{{ c.etiqueta }} este mes</dt>
               <dd>
-                <span class="flujo__valor cifra">{{ c.valor | moneda }}</span>
+                <span class="flujo__valor cifra" [class.mov__valor--ingreso]="c.subirEsBueno"
+                  >{{ c.subirEsBueno ? '+' : '−' }}{{ c.valor | moneda }}</span
+                >
                 @if (c.variacion !== null && c.variacion !== 0) {
                   <span
                     class="flujo__cambio"
-                    [class.flujo__cambio--bien]="(c.variacion > 0) === c.subirEsBueno"
-                    [class.flujo__cambio--mal]="(c.variacion > 0) !== c.subirEsBueno">
-                    <app-icon [nombre]="c.variacion > 0 ? 'arrow-up-right' : 'arrow-down-right'" [tamano]="14" />
-                    {{ c.variacion > 0 ? c.variacion : -c.variacion }} % {{ c.variacion > 0 ? 'más' : 'menos' }} que el mes pasado
+                    [class.flujo__cambio--bien]="c.variacion > 0 === c.subirEsBueno"
+                    [class.flujo__cambio--mal]="c.variacion > 0 !== c.subirEsBueno"
+                  >
+                    <app-icon
+                      [nombre]="c.variacion > 0 ? 'arrow-up-right' : 'arrow-down-right'"
+                      [tamano]="14"
+                    />
+                    {{ c.variacion > 0 ? c.variacion : -c.variacion }} %
+                    {{ c.variacion > 0 ? 'más' : 'menos' }} que el mes pasado
                   </span>
                 }
               </dd>
             </div>
           }
-          <div class="flujo__dato">
-            <dt>Guardas</dt>
-            <dd>
-              <span class="flujo__valor cifra">{{ ahorroPct }} %</span>
-              <span class="flujo__nota">de lo que entra. La meta sana es 20 %.</span>
-            </dd>
-            <app-medidor [valor]="ahorroPct" [maximo]="20" etiqueta="Ahorro frente a la meta del 20 %" />
-          </div>
+          @if (mes.ingresos > 0) {
+            <div class="flujo__dato">
+              <dt>Guardas</dt>
+              <dd>
+                <span class="flujo__valor cifra">{{ ahorroPct }} %</span>
+                <span class="flujo__nota">de lo que entra. La meta sana es 20 %.</span>
+                <app-medidor
+                  [valor]="ahorroPct"
+                  [maximo]="20"
+                  etiqueta="Ahorro frente a la meta del 20 %"
+                />
+              </dd>
+            </div>
+          }
         </dl>
+      } @else {
+        <p class="vacio">Aún no tienes movimientos en los últimos seis meses.</p>
       }
     </div>
   </section>
 
   <!-- En qué se va la plata -->
-  @if (cargandoMovimientos || gastosDelMes.length) {
-    <section class="bloque bloque--gastos" aria-labelledby="gastos-titulo" [attr.aria-busy]="cargandoMovimientos ? 'true' : null">
-      <div class="bloque__cabeza">
-        <h2 id="gastos-titulo">¿En qué se va tu plata?</h2>
-      </div>
-      @if (cargandoMovimientos) {
-        <app-esqueleto [lineas]="3" />
-      } @else {
-        @if (mayorGasto) {
-          <p class="bloque__lectura">
-            <strong>{{ mayorGasto.etiqueta }}</strong> se lleva el {{ pctMayorGasto }} % de lo que gastaste en {{ mesActual }}.
-          </p>
-        }
-        <app-barra-partes [datos]="gastosDelMes" [titulo]="'Gastos por categoría en ' + mesActual" />
-      }
-    </section>
-  }
+  <section
+    appTarjetaFoco
+    class="bloque bloque--gastos"
+    aria-labelledby="gastos-titulo"
+    [attr.aria-busy]="cargandoMovimientos ? 'true' : null"
+  >
+    <div class="bloque__cabeza">
+      <h2 id="gastos-titulo">Gastos por categoría</h2>
+    </div>
+    @if (cargandoMovimientos) {
+      <app-esqueleto [lineas]="3" />
+    } @else if (mayorGasto) {
+      <p class="bloque__lectura">
+        <strong>{{ mayorGasto.etiqueta }}</strong> se lleva el {{ pctMayorGasto }} % de lo que
+        gastaste en {{ mesActual }}.
+      </p>
+      <app-barra-partes [datos]="gastosDelMes" [titulo]="'Gastos por categoría en ' + mesActual" />
+    } @else {
+      <p class="vacio">Aún no tienes gastos este mes.</p>
+    }
+  </section>
 
   <!-- Metas -->
-  <section class="bloque bloque--metas" aria-labelledby="metas-titulo" [attr.aria-busy]="cargandoMetas ? 'true' : null">
+  <section
+    appTarjetaFoco
+    class="bloque bloque--metas"
+    aria-labelledby="metas-titulo"
+    [attr.aria-busy]="cargandoMetas ? 'true' : null"
+  >
     <div class="bloque__cabeza">
-      <h2 id="metas-titulo">Tus metas</h2>
-      <a class="enlace" routerLink="/metas">Todas <app-icon nombre="chevron-right" [tamano]="16" /></a>
+      <h2 id="metas-titulo">Metas más cercanas</h2>
+      <a class="enlace" routerLink="/metas"
+        >Todas <app-icon nombre="chevron-right" [tamano]="16"
+      /></a>
     </div>
     @if (cargandoMetas) {
       <ul class="metas" aria-hidden="true">
@@ -159,31 +218,95 @@
               <span class="meta__nombre">{{ meta.nombre }}</span>
               <span class="meta__pct cifra">{{ meta.porcentaje }} %</span>
             </div>
-            <app-medidor [valor]="meta.actual" [maximo]="meta.objetivo" [etiqueta]="'Avance de ' + meta.nombre" />
-            <p class="meta__montos"><span class="cifra">{{ meta.actual | moneda }}</span> de <span class="cifra">{{ meta.objetivo | moneda }}</span></p>
+            <app-medidor
+              [valor]="meta.actual"
+              [maximo]="meta.objetivo"
+              [plano]="true"
+              [etiqueta]="'Avance de ' + meta.nombre"
+            />
+            <p class="meta__montos">
+              <span class="cifra">{{ meta.actual | moneda }}</span> de
+              <span class="cifra">{{ meta.objetivo | moneda }}</span>
+            </p>
           </li>
         }
       </ul>
-      @if (metasCumplidas > 0) {
-        <p class="metas__cumplidas">
-          <app-icon nombre="check-circle" [tamano]="16" />
-          {{ metasCumplidas === 1 ? 'Ya cumpliste 1 meta.' : 'Ya cumpliste ' + metasCumplidas + ' metas.' }}
-        </p>
-      }
     } @else {
-      <p class="vacio">No tienes metas en curso. <a routerLink="/metas">Crea la primera</a>.</p>
+      <p class="vacio">No tienes metas en curso. <a routerLink="/metas">Ver tus metas</a>.</p>
+    }
+    @if (metasCumplidas > 0) {
+      <p class="metas__cumplidas">
+        <app-icon nombre="check-circle" [tamano]="16" />
+        {{
+          metasCumplidas === 1
+            ? 'Ya cumpliste 1 meta.'
+            : 'Ya cumpliste ' + metasCumplidas + ' metas.'
+        }}
+      </p>
     }
   </section>
 
-  <!-- Movimientos recientes -->
-  <section class="bloque bloque--movimientos" aria-labelledby="movs-titulo" [attr.aria-busy]="cargandoMovimientos ? 'true' : null">
+  <!-- Inversiones -->
+  <section
+    appTarjetaFoco
+    class="bloque bloque--inversion"
+    aria-labelledby="inv-titulo"
+    [attr.aria-busy]="cargandoInversiones ? 'true' : null"
+  >
     <div class="bloque__cabeza">
-      <h2 id="movs-titulo">Movimientos recientes</h2>
-      <a class="enlace" routerLink="/libro-mayor">Ver todos <app-icon nombre="chevron-right" [tamano]="16" /></a>
+      <h2 id="inv-titulo">Portafolio</h2>
+      <a class="enlace" routerLink="/inversiones"
+        >Inversiones <app-icon nombre="chevron-right" [tamano]="16"
+      /></a>
+    </div>
+    @if (cargandoInversiones) {
+      <app-esqueleto forma="bloque" alto="180px" />
+    } @else if (!hayInversiones) {
+      <p class="vacio">Aún no tienes inversiones.</p>
+    } @else {
+      <dl class="portafolio-valor">
+        <dt>Valor actual</dt>
+        <dd class="cifra">{{ valorPortafolio | moneda }}</dd>
+      </dl>
+      @if (crecimiento.length > 1) {
+        @let cambio = crecimientoPct;
+        <p class="bloque__lectura">
+          @if (cambio === null) {
+            Evolución del valor del portafolio en los últimos seis meses.
+          } @else if (cambio === 0) {
+            El valor se mantiene frente al inicio del periodo.
+          } @else {
+            El valor es {{ cambio > 0 ? cambio : -cambio }} %
+            {{ cambio > 0 ? 'mayor' : 'menor' }} que al inicio del periodo.
+          }
+        </p>
+        <app-grafica-linea
+          [puntos]="crecimiento"
+          titulo="Valor del portafolio en los últimos seis meses"
+          [alto]="180"
+        />
+      } @else {
+        <p class="vacio">Aún no hay historial para graficar.</p>
+      }
+    }
+  </section>
+
+  <!-- Últimos movimientos -->
+  <section
+    appTarjetaFoco
+    class="bloque bloque--movimientos"
+    aria-labelledby="movs-titulo"
+    [attr.aria-busy]="cargandoMovimientos ? 'true' : null"
+  >
+    <div class="bloque__cabeza">
+      <h2 id="movs-titulo">Últimos movimientos</h2>
+      <a class="enlace" routerLink="/libro-mayor"
+        >Ver todos <app-icon nombre="chevron-right" [tamano]="16"
+      /></a>
     </div>
     @if (cargandoMovimientos) {
       <ul class="movs" aria-hidden="true">
-        @for (fila of [1, 2, 3]; track fila) {
+        @for (fila of [1, 2, 3, 4, 5]; track fila) {
           <li class="mov">
             <app-esqueleto forma="circulo" alto="40px" ancho="40px" />
             <app-esqueleto class="mov__texto" [lineas]="2" />
@@ -209,37 +332,19 @@
         }
       </ul>
     } @else {
-      <p class="vacio">Aún no tienes movimientos. <a routerLink="/libro-mayor">Registra el primero</a>.</p>
+      <p class="vacio">
+        Aún no tienes movimientos. <a routerLink="/libro-mayor">Registra el primero</a>.
+      </p>
     }
   </section>
-
-  <!-- Inversiones -->
-  @if (cargandoInversiones || totalInvertido > 0) {
-    <section class="bloque bloque--inversion" aria-labelledby="inv-titulo" [attr.aria-busy]="cargandoInversiones ? 'true' : null">
-      <div class="bloque__cabeza">
-        <h2 id="inv-titulo">Tu portafolio</h2>
-        <a class="enlace" routerLink="/inversiones">Inversiones <app-icon nombre="chevron-right" [tamano]="16" /></a>
-      </div>
-      @if (cargandoInversiones) {
-        <app-esqueleto forma="bloque" alto="180px" />
-      } @else if (crecimiento.length > 1) {
-        <p class="bloque__lectura">
-          Vale <strong class="cifra">{{ valorPortafolio | moneda }}</strong>,
-          {{ crecimientoPct >= 0 ? 'un ' + crecimientoPct + ' % más' : 'un ' + -crecimientoPct + ' % menos' }} que hace seis meses.
-        </p>
-        <app-grafica-linea [puntos]="crecimiento" titulo="Valor del portafolio en los últimos seis meses" [alto]="180" />
-      } @else {
-        <p class="bloque__lectura">Vale <strong class="cifra">{{ valorPortafolio | moneda }}</strong>. Aún no hay historial para graficar.</p>
-      }
-    </section>
-  }
 
   <div class="panel__curso">
     <app-curso-banner
       texto="Reparte tu sueldo en tres bolsillos y deja de improvisar cada mes, ¿cómo se hace?"
-      cursoId="presupuesto-50-30-20" />
+      cursoId="presupuesto-50-30-20"
+    />
     <a class="enlace" [routerLink]="['/educacion']" [queryParams]="{ escuela: escuelaRecomendada }">
       Más cursos para ti <app-icon nombre="chevron-right" [tamano]="16" />
     </a>
   </div>
-</main>
+</div>

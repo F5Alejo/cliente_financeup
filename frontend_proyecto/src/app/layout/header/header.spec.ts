@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 
+import { vi } from 'vitest';
 import { HeaderComponent } from './header';
 
 describe('Header', () => {
@@ -21,5 +22,23 @@ describe('Header', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('oculta el botón y desactiva el atajo en las rutas de Admin', async () => {
+    vi.spyOn(component.authService, 'estaAutenticado').mockReturnValue(true);
+    const router = TestBed.inject(Router);
+    const raiz: HTMLElement = fixture.nativeElement;
+
+    await router.navigateByUrl('/educacion');
+    await fixture.whenStable();
+    expect(raiz.querySelector('.boton-paleta')).not.toBeNull();
+
+    await router.navigateByUrl('/admin/finanzas?filtro=actual');
+    await fixture.whenStable();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
+    await fixture.whenStable();
+
+    expect(raiz.querySelector('.boton-paleta')).toBeNull();
+    expect(raiz.querySelector('app-paleta-comandos')).toBeNull();
   });
 });

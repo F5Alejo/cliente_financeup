@@ -1,24 +1,23 @@
 import { Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Curso, EscuelaCursos, OpcionFiltro } from './educacion.model';
 import { EducacionService } from '../../../services/educacion';
 import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
 import { IconComponent } from '../../../shared/components/icon/icon';
 import { MedidorComponent } from '../../../shared/graficas/medidor';
+import { TarjetaFocoDirective } from '../../../shared/directivas/tarjeta-foco';
 import { EsqueletoComponent } from '../../../shared/components/ui/esqueleto/esqueleto';
 
 @Component({
   selector: 'app-educacion',
   standalone: true,
-  imports: [EsqueletoComponent, CommonModule, FormsModule, BandaSeccionComponent, IconComponent, MedidorComponent],
+  imports: [EsqueletoComponent, FormsModule, RouterLink, BandaSeccionComponent, IconComponent, MedidorComponent, TarjetaFocoDirective],
   templateUrl: './educacion.html',
   styleUrls: ['./educacion.css'],
 })
 export class EducacionComponent implements OnInit {
   private educacionService = inject(EducacionService);
-  private router = inject(Router);
   private route = inject(ActivatedRoute);
 
   readonly cargando = this.educacionService.cargando;
@@ -42,19 +41,19 @@ export class EducacionComponent implements OnInit {
   }
 
   constructor() {
-    // Cuando llega el avance, se pide el detalle del curso a medias para la banda "continuar"
-    effect(() => {
+    effect((alLimpiar) => {
       const curso = this.educacionService.cursoEnProgreso();
-      if (!curso) {
-        this.cursoEnProgreso.set(null);
-        return;
-      }
-      untracked(() =>
+      this.cursoEnProgreso.set(null);
+      if (!curso) return;
+
+      // El catálogo trae el porcentaje; el detalle indica qué clases faltan.
+      const consulta = untracked(() =>
         this.educacionService.cargarCurso(curso.id).subscribe({
-          next: (detalle) => this.cursoEnProgreso.set(detalle),
+          next: (detalle) => this.cursoEnProgreso.set({ ...detalle, progreso: curso.progreso }),
           error: () => this.cursoEnProgreso.set(null),
-        })
+        }),
       );
+      alLimpiar(() => consulta.unsubscribe());
     });
   }
 
@@ -142,9 +141,11 @@ export class EducacionComponent implements OnInit {
     this.escuelasFiltradas().reduce((total, e) => total + e.cursos.length, 0)
   );
 
-  // ---------------------------------------------------------------------
-  // BANDA "CONTINÚA DONDE QUEDASTE"
-  // ---------------------------------------------------------------------
+  readonly siguienteLeccion = computed(() => {
+    const curso = this.cursoEnProgreso();
+    const leccion = curso && this.educacionService.siguienteLeccion(curso);
+    return leccion && !leccion.completada ? leccion : null;
+  });
 
   // ---------------------------------------------------------------------
   // AVANCE (cifras de la banda y horizonte)
@@ -170,29 +171,4 @@ export class EducacionComponent implements OnInit {
     return this.educacionService.minutosRestantes(curso);
   }
 
-  siguienteLeccionTitulo(curso: Curso): string {
-    return this.educacionService.siguienteLeccion(curso)?.titulo ?? '';
-  }
-
-  siguienteLeccionNumero(curso: Curso): number {
-    const siguiente = this.educacionService.siguienteLeccion(curso);
-    return siguiente ? curso.lecciones.indexOf(siguiente) + 1 : 1;
-  }
-
-  // ---------------------------------------------------------------------
-  // NAVEGACIÓN
-  // ---------------------------------------------------------------------
-
-  abrirCurso(curso: Curso): void {
-    this.router.navigate(['/educacion/curso', curso.id]);
-  }
-
-  reanudar(curso: Curso): void {
-    const leccion = this.educacionService.siguienteLeccion(curso);
-    if (!leccion) {
-      this.abrirCurso(curso);
-      return;
-    }
-    this.router.navigate(['/educacion/curso', curso.id, 'clase', leccion.id]);
-  }
 }

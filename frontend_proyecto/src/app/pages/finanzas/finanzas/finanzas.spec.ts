@@ -38,4 +38,18 @@ describe('Finanzas', () => {
     await fixture.whenStable();
     expect(raiz.querySelector('.bloque--flujo[aria-busy="true"]')).toBeNull();
   });
+
+  it('conserva las cinco tarjetas y muestra un estado vacío en cada una', () => {
+    const raiz: HTMLElement = fixture.nativeElement;
+    const tarjetas = Array.from(raiz.querySelectorAll('.panel > section.tarjeta-foco'));
+    expect(tarjetas.map((tarjeta) => tarjeta.querySelector('h2')?.textContent)).toEqual([
+      'Resumen del mes',
+      'Gastos por categoría',
+      'Metas más cercanas',
+      'Portafolio',
+      'Últimos movimientos',
+    ]);
+    expect(tarjetas.every((tarjeta) => tarjeta.querySelector('.vacio'))).toBe(true);
+    expect(raiz.querySelector('app-columnas')).toBeNull();
+  });
 });

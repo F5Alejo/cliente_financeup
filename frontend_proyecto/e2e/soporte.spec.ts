@@ -57,6 +57,7 @@ async function sinScrollHorizontal(page: Page) {
 }
 
 const PANTALLAS = [
+  { nombre: 'centro de ayuda', ruta: '/#/centro-ayuda', sesion: false },
   { nombre: 'línea de ayuda', ruta: '/#/linea-ayuda', sesion: false },
   { nombre: 'habla con nosotros', ruta: '/#/habla-con-nosotros', sesion: false },
   { nombre: 'nueva PQR', ruta: '/#/nuevo-pqr', sesion: true },
@@ -77,6 +78,20 @@ for (const pantalla of PANTALLAS) {
     await sinScrollHorizontal(page);
   });
 }
+
+test('centro de ayuda: el enlace de una categoría funciona con el teclado', async ({ page }) => {
+  await page.goto('/#/centro-ayuda');
+  await expect(page.locator('app-banda-seccion .banda__acento')).toHaveText('ayudarte?');
+  await expect(page.getByRole('button', { name: 'Acciones rápidas' })).toHaveCount(0);
+  await page.keyboard.press('Control+k');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  const cuenta = page.getByRole('link', { name: 'Ver artículos de Cuenta y acceso' });
+  await cuenta.focus();
+  await cuenta.press('Enter');
+  await expect(page).toHaveURL(/#\/linea-ayuda\?categoria=Cuenta$/);
+  await expect(page.getByRole('button', { name: /Olvidé mi contraseña/ })).toBeVisible();
+});
 
 test('línea de ayuda: buscar filtra las preguntas y el acordeón anuncia si está abierto', async ({ page }) => {
   await page.goto('/#/linea-ayuda');

@@ -142,7 +142,9 @@ test('el panel de Finanzas muestra la carga y después los datos de los módulos
   await expect(page.locator('.bloque--flujo[aria-busy="true"] app-esqueleto').first()).toBeVisible();
   await expect(page.getByText('Pago de prueba')).toBeVisible();
   await expect(page.getByText(META.nombre)).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Tu portafolio' })).toBeVisible();
+  const portafolio = page.getByRole('region', { name: 'Portafolio' });
+  await expect(portafolio.getByText('Valor actual')).toBeVisible();
+  await expect(portafolio).toContainText('1.050.000');
   await expect(page.locator('.panel [aria-busy="true"]')).toHaveCount(0);
 });
 
