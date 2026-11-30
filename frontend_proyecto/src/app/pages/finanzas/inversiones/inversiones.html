@@ -92,7 +92,7 @@
   <section class="bloque bloque--crecimiento" aria-labelledby="crec-titulo">
     <div class="bloque__cabeza">
       <h2 id="crec-titulo">Cómo ha crecido</h2>
-      <div class="segmentos" role="group" aria-label="Periodo de la gráfica">
+      <div class="segmentos" role="group" aria-label="Periodo de la gráfica" appSegmentoDeslizante>
         @for (p of periodos; track p.meses) {
           <button
             type="button"
@@ -122,7 +122,7 @@
   <section class="bloque bloque--reparto" aria-labelledby="reparto-titulo">
     <div class="bloque__cabeza">
       <h2 id="reparto-titulo">Cómo está repartido</h2>
-      <div class="segmentos" role="group" aria-label="Ver reparto por">
+      <div class="segmentos" role="group" aria-label="Ver reparto por" appSegmentoDeslizante>
         <button type="button"
               class="segmento" [class.segmento--activo]="reparto() === 'inversion'" [attr.aria-pressed]="reparto() === 'inversion'" (click)="reparto.set('inversion')">Inversión</button>
         <button type="button"
@@ -144,7 +144,7 @@
     <div class="bloque__cabeza">
       <h2 id="tabla-titulo">Tus inversiones</h2>
       <div class="tabla-controles">
-        <div class="segmentos" role="group" aria-label="Filtrar inversiones">
+        <div class="segmentos" role="group" aria-label="Filtrar inversiones" appSegmentoDeslizante>
           @for (f of filtros; track f.id) {
             <button
               type="button"

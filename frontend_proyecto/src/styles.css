@@ -861,6 +861,31 @@ html.sin-movimiento::view-transition-new(*) {
   }
 }
 
+/* Destello: un barrido de brillo cruza el chip una sola vez al aparecer («Cumplida»,
+   «Menor tasa»). Con la pausa termina al instante fuera del chip; nada en el Admin. */
+.destello {
+  position: relative;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .destello:not(.admin-ui *)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.7) 50%, transparent 70%);
+    translate: 110% 0;
+    animation: fu-destello 900ms var(--ease-sube) 250ms backwards;
+  }
+}
+
+@keyframes fu-destello {
+  from {
+    translate: -110% 0;
+  }
+}
+
 /* Subrayado que crece desde la izquierda y se va por la derecha. */
 .subrayado-animado {
   text-decoration: none;
