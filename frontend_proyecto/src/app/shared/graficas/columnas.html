@@ -37,7 +37,7 @@
       </table>
     </div>
   } @else {
-    <div class="col__lienzo" role="group" [attr.aria-label]="titulo()" [style.height.px]="alto()" (mouseleave)="activo.set(null)">
+    <div class="col__lienzo" appTarjetaFoco role="group" [attr.aria-label]="titulo()" [style.height.px]="alto()" (mouseleave)="activo.set(null)">
       <div class="col__rejilla" aria-hidden="true">
         @for (m of marcas(); track m.pct) {
           <div class="col__linea" [class.col__linea--base]="m.pct === 0" [style.bottom.%]="m.pct">
@@ -46,12 +46,14 @@
         }
       </div>
 
-      <div class="col__grupos">
+      <div class="col__grupos" [style.--n]="grupos().length">
         @for (g of grupos(); track g.etiqueta; let i = $index) {
           <div
             class="col__grupo"
             [class.col__grupo--pasado]="resaltarUltimo() && !g.actual"
             [class.col__grupo--activo]="activo() === i"
+            [class.col__grupo--actual]="g.actual"
+            [style.--i]="i"
             tabindex="0"
             role="img"
             [attr.aria-label]="g.descripcion"
@@ -76,7 +78,7 @@
             aria-hidden="true">
             <strong>{{ i.etiqueta }}</strong>
             @for (b of i.barras; track b.nombre) {
-              <span><i [style.background]="b.color"></i>{{ b.nombre }} <b class="cifra">{{ formato()(b.valor) }}</b></span>
+              <span><i [style.background]="b.color"></i>{{ b.nombre }} <b class="cifra"><app-cifra-animada [valor]="b.valor" [formato]="formato()" /></b></span>
             }
           </div>
         }

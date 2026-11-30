@@ -89,6 +89,29 @@ describe('AlEntrarDirective', () => {
     expect(bloque.classList.contains('por-entrar')).toBe(false);
     expect(fixture.componentInstance.entradas).toBe(1);
     expect(desconectar).toHaveBeenCalled();
+    expect(bloque.classList.contains('con-entrada')).toBe(true);
+  });
+
+  it('sin animación no agrega con-entrada', () => {
+    simular({ observador: false });
+    const { bloque } = crear();
+    expect(bloque.classList.contains('en-vista')).toBe(true);
+    expect(bloque.classList.contains('con-entrada')).toBe(false);
+  });
+
+  it('si al montarse queda dentro del Admin, se muestra sin animar', () => {
+    simular({ observador: true });
+    const fixture = TestBed.createComponent(Prueba);
+    const admin = document.createElement('div');
+    admin.className = 'admin-ui';
+    document.body.append(admin);
+    admin.append(fixture.nativeElement);
+    fixture.detectChanges();
+    TestBed.tick();
+    const bloque: HTMLElement = fixture.nativeElement.querySelector('.bloque');
+    expect(bloque.classList.contains('por-entrar')).toBe(false);
+    expect(bloque.classList.contains('con-entrada')).toBe(false);
+    admin.remove();
   });
 
   it('con pausa activa no pone por-entrar', () => {

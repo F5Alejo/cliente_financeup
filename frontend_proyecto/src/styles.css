@@ -724,13 +724,22 @@ app-banda-seccion app-esqueleto {
   }
 }
 
+/* La banda de sección se transforma de una página a otra: el horizonte y el título viajan. */
+::view-transition-group(fu-horizonte),
+::view-transition-group(fu-banda-titulo) {
+  animation-duration: var(--dur-base);
+  animation-timing-function: var(--ease-sube);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
 
@@ -746,8 +755,10 @@ html.sin-movimiento *,
 html.sin-movimiento *::before,
 html.sin-movimiento *::after {
   animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
   scroll-behavior: auto !important;
 }
 
@@ -801,7 +812,7 @@ html.sin-movimiento::view-transition-new(*) {
 
 /* El brillo queda detrás del contenido y se mezcla con la superficie de la tarjeta. */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .tarjeta-foco:hover {
+  html:not(.sin-movimiento) .tarjeta-foco:hover {
     background-image: radial-gradient(
       circle 16rem at var(--x, -20rem) var(--y, -20rem),
       color-mix(in srgb, var(--verde-500) 6%, transparent),

@@ -40,6 +40,7 @@
 }
 
 .banda__horizonte {
+  view-transition-name: fu-horizonte;
   position: absolute;
   inset: auto 0 0;
   height: 38%;
@@ -52,6 +53,7 @@
 
 .banda__horizonte span {
   flex: 1;
+  transform-origin: bottom;
   border-radius: 3px 3px 0 0;
   background: linear-gradient(180deg, rgba(46, 155, 78, 0.6), rgba(23, 100, 49, 0.08));
 }
@@ -86,6 +88,7 @@
 }
 
 .banda__titulo {
+  view-transition-name: fu-banda-titulo;
   margin: 0;
   font-family: var(--font-display);
   font-size: clamp(2.25rem, 1.4rem + 3vw, 3.75rem);
@@ -114,5 +117,23 @@
   .banda__inner {
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
+  }
+}
+
+/* Al llegar, el horizonte del fondo sube de izquierda a derecha */
+@media (prefers-reduced-motion: no-preference) {
+  :host(.por-entrar) .banda__horizonte span {
+    transform: scaleY(0);
+  }
+
+  :host(.con-entrada) .banda__horizonte span {
+    animation: banda-sube 640ms var(--ease-sube) backwards;
+    animation-delay: calc(var(--i, 0) * 16ms);
+  }
+}
+
+@keyframes banda-sube {
+  from {
+    transform: scaleY(0);
   }
 }

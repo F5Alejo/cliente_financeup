@@ -1,4 +1,4 @@
-import { DestroyRef, Directive, effect, ElementRef, inject, output } from '@angular/core';
+import { afterNextRender, DestroyRef, Directive, effect, ElementRef, inject, output } from '@angular/core';
 import { MovimientoService } from './movimiento.service';
 
 /**
@@ -6,6 +6,7 @@ import { MovimientoService } from './movimiento.service';
  * al cruzar el 25 %. Una sola vez. Sin movimiento, sin IntersectionObserver o dentro
  * del Admin (`.admin-ui`) queda en `en-vista` desde el inicio: nunca oculto.
  * El estado oculto lo pone el JS, así el contenido se ve aunque el script falle.
+ * Solo cuando de verdad anima agrega `con-entrada`: las animaciones CSS cuelgan de esa clase.
  */
 @Directive({ selector: '[appAlEntrar]' })
 export class AlEntrarDirective {
@@ -27,11 +28,15 @@ export class AlEntrarDirective {
       this.host.classList.add('por-entrar');
       this.observador = new Observador(
         (entradas) => {
-          if (entradas.some((entrada) => entrada.isIntersecting)) this.entrar(true);
+          if (entradas.some((entrada) => entrada.isIntersecting)) this.entrar(!this.enAdmin());
         },
         { threshold: 0.25 },
       );
       this.observador.observe(this.host);
+      // Una página que crea el router aún no cuelga del Admin al construirse: se revisa ya montada.
+      afterNextRender(() => {
+        if (this.enAdmin()) this.entrar(false);
+      });
     }
 
     // Si la persona pausa mientras el bloque espera, se muestra de una vez.
@@ -41,12 +46,18 @@ export class AlEntrarDirective {
     inject(DestroyRef).onDestroy(() => this.observador?.disconnect());
   }
 
+  private enAdmin(): boolean {
+    return !!this.host.closest('.admin-ui');
+  }
+
   private entrar(emitir: boolean): void {
     if (this.entro) return;
     this.entro = true;
     this.observador?.disconnect();
     this.host.classList.remove('por-entrar');
     this.host.classList.add('en-vista');
-    if (emitir) this.alEntrar.emit();
+    if (!emitir) return;
+    this.host.classList.add('con-entrada');
+    this.alEntrar.emit();
   }
 }

@@ -127,6 +127,57 @@
   font-size: 0.95rem;
 }
 
+/* ---------- Entrada: la línea se dibuja, el área aparece y el último punto suelta un anillo ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  :host(.por-entrar) .linea__plano svg,
+  :host(.por-entrar) .linea__punto--fin {
+    opacity: 0;
+  }
+
+  :host(.con-entrada) .linea__plano svg {
+    animation: linea-dibuja var(--dur-grafica) var(--ease-sube) backwards;
+  }
+
+  :host(.con-entrada) .linea__area {
+    animation: linea-aparece 500ms ease-out 200ms backwards;
+  }
+
+  :host(.con-entrada) .linea__punto--fin {
+    animation:
+      linea-aparece var(--dur-fast) ease-out var(--dur-grafica) backwards,
+      linea-anillo 1100ms ease-out var(--dur-grafica);
+  }
+}
+
+/* Se recorta de izquierda a derecha: funciona con el trazo estirado (non-scaling-stroke). */
+@keyframes linea-dibuja {
+  from {
+    clip-path: inset(-12px 100% -12px -12px);
+  }
+  to {
+    clip-path: inset(-12px -12px -12px -12px);
+  }
+}
+
+@keyframes linea-aparece {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes linea-anillo {
+  0% {
+    box-shadow:
+      0 0 0 2px var(--surface),
+      0 0 0 2px color-mix(in srgb, var(--linea-color) 55%, transparent);
+  }
+  100% {
+    box-shadow:
+      0 0 0 2px var(--surface),
+      0 0 0 14px color-mix(in srgb, var(--linea-color) 0%, transparent);
+  }
+}
+
 .linea__x {
   position: relative;
   height: 28px;
