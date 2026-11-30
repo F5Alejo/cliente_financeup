@@ -1,214 +1,127 @@
-/* Entrega del certificado: superficie clara del aula. */
-
 :host {
-  --tinta: var(--paper);
-  --tinta-2: var(--surface);
-  --verde: var(--green-primary);
-  --verde-claro: var(--brand-hover);
-  --humo: var(--ink);
-  --humo-2: var(--ink-soft);
-  --linea: var(--line);
-  --mono: var(--font-body);
-
   display: block;
-  min-height: 100vh;
-  background: var(--tinta);
-  color: var(--humo);
-  font-family: var(--font-family-base);
+  background: var(--paper);
+  overflow-wrap: anywhere;
 }
 
-* {
-  box-sizing: border-box;
+.entrega__acciones {
+  max-width: 22rem;
 }
 
 .entrega {
-  max-width: 880px;
+  max-width: var(--page-max);
   margin: 0 auto;
-  padding: 56px clamp(18px, 4vw, 40px) 88px;
-  animation: fu-fade-up 0.45s ease both;
+  padding: var(--esp-8) var(--page-gutter) var(--section-space);
 }
 
-.entrega__head {
-  margin-bottom: 34px;
-}
-
-.eyebrow {
-  margin: 0 0 10px;
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0;
-  color: var(--verde-claro);
-}
-
-.entrega__head h1 {
-  margin: 0 0 10px;
-  font-size: clamp(24px, 3.2vw, 33px);
-  font-weight: 800;
-  letter-spacing: -0.025em;
-}
-
-.entrega__sub {
-  margin: 0;
-  max-width: 58ch;
-  font-size: 14.5px;
-  line-height: 1.65;
-  color: var(--humo-2);
-}
-
-/* Diploma en papel claro */
 .diploma {
-  padding: 10px;
-  background: linear-gradient(150deg, var(--verde) 0%, var(--brand-hover) 100%);
+  display: grid;
+  gap: var(--esp-8);
+  padding: clamp(var(--esp-4), 6vw, var(--esp-16));
+  border: 1px solid var(--neutro-300);
   border-radius: var(--r-lg);
+  background: var(--neutro-0);
+  color: var(--neutro-900);
 }
 
-.diploma__marco {
-  padding: clamp(28px, 5vw, 52px);
-  background: var(--gray-50);
-  border-radius: 12px;
-  color: var(--ink);
-  text-align: center;
-}
-
-.diploma__head {
+.diploma__marca,
+.diploma__pie {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: end;
   justify-content: space-between;
-  gap: 14px;
-  padding-bottom: 22px;
-  margin-bottom: 30px;
-  border-bottom: 1px solid var(--line-strong);
+  gap: var(--esp-4);
 }
 
 .diploma__marca {
-  height: 34px;
+  padding-bottom: var(--esp-6);
+  border-bottom: 1px solid var(--neutro-200);
 }
 
-.diploma__escuela {
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
+.diploma__marca app-logo {
+  height: clamp(var(--esp-8), 6vw, var(--esp-12));
 }
 
-.diploma__leyenda {
+.diploma__marca p,
+.diploma__texto p {
   margin: 0;
-  font-size: 12.5px;
-  color: var(--ink-soft);
+  color: var(--neutro-600);
 }
 
-.diploma__nombre {
-  margin: 10px 0 26px;
-  font-size: clamp(26px, 4.2vw, 38px);
-  font-weight: 800;
-  letter-spacing: -0.03em;
+.diploma__texto {
+  display: grid;
+  gap: var(--esp-2);
+  padding-block: var(--esp-4);
 }
 
-.diploma__curso {
-  margin: 10px 0 34px;
-  font-size: clamp(17px, 2.4vw, 22px);
+.diploma__texto h2 {
+  margin: 0 0 var(--esp-4);
+  color: var(--verde-900);
+  font-size: clamp(2rem, 1rem + 5vw, 4.5rem);
+  text-wrap: initial;
+}
+
+.diploma__texto .diploma__curso {
+  color: var(--verde-800);
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 1rem + 1vw, 1.8rem);
   font-weight: 700;
-  color: var(--brand-hover);
 }
 
 .diploma__pie {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 18px;
-  margin: 0;
-  padding-top: 24px;
-  border-top: 1px solid var(--line-strong);
-  text-align: left;
+  padding-top: var(--esp-6);
+  border-top: 1px solid var(--neutro-200);
 }
 
-.diploma__pie dt {
-  margin-bottom: 4px;
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
+.diploma__datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-4) var(--esp-6);
+  margin: 0;
 }
 
-.diploma__pie dd {
+.diploma__datos dt {
+  color: var(--neutro-600);
+  font-size: 0.875rem;
+}
+
+.diploma__datos dd {
   margin: 0;
-  font-family: var(--mono);
-  font-size: 12.5px;
   font-weight: 600;
 }
 
-/* Acciones */
-.entrega__acciones {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-top: 30px;
+.diploma__horizonte {
+  width: clamp(5rem, 12vw, 9rem);
+  fill: var(--verde-200);
 }
 
-.btn {
-  border: 1px solid transparent;
-  border-radius: var(--r-pill);
-  padding: 13px 22px;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease, transform 0.1s ease;
-}
-
-.btn:active {
-  transform: translateY(1px);
-}
-
-.btn--play {
-  background: var(--verde);
-  color: #ffffff;
-}
-
-.btn--play:hover {
-  background: var(--verde-claro);
-}
-
-.btn--ghost {
-  background: transparent;
-  border-color: var(--linea);
-  color: var(--humo);
-}
-
-.btn--ghost:hover {
-  border-color: var(--verde);
-  color: var(--verde-claro);
-}
-
-.entrega--vacia h1 {
-  margin: 0 0 10px;
-  font-size: 24px;
-  font-weight: 800;
-}
-
-.entrega--vacia p {
-  margin: 0 0 22px;
-  font-size: 14px;
-  color: var(--humo-2);
-}
-
-/* Al imprimir solo queda el diploma */
 @media print {
   :host {
-    background: #ffffff;
+    background: var(--neutro-0);
   }
 
-  .entrega__head,
-  .entrega__acciones {
+  app-banda-seccion,
+  .entrega__estado {
     display: none;
   }
 
-  .diploma {
-    background: none;
+  .entrega {
+    max-width: none;
     padding: 0;
   }
 
-  .diploma__marco {
-    border: 1px solid var(--line-strong);
+  .diploma {
+    break-inside: avoid;
+    min-height: 165mm;
+    gap: var(--esp-6);
+    align-content: space-between;
+    padding: 12mm;
+    border-radius: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .diploma__texto h2 {
+    font-size: 42pt;
   }
 }

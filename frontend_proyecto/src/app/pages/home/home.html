@@ -1,80 +1,83 @@
-<!-- Barra de avance de lectura (la mueve GSAP) -->
 <div class="progreso" aria-hidden="true"></div>
 
-<!-- ===== HERO: verde de marca y el símbolo del logo ===== -->
-<section class="hero">
+<section class="hero" aria-labelledby="inicio-titulo">
   <div class="hero-fondo" aria-hidden="true">
     <span class="hero-brillo"></span>
     <div class="horizonte">
-      <span *ngFor="let alto of horizonte" [style.height.%]="alto"></span>
+      @for (alto of horizonte; track $index) {
+        <span [style.height.%]="alto"></span>
+      }
     </div>
   </div>
 
   <div class="hero-inner">
     <div class="hero-copy">
-      <h1 class="hero-titulo">Tus finanzas, <span class="hero-up">hacia arriba.</span></h1>
-      <p class="hero-subtitulo">
-        Registra lo que ganas y lo que gastas, sigue tus metas de ahorro, aprende con cursos cortos y pide crédito a
-        entidades aliadas. Todo en un mismo lugar.
-      </p>
+      <h1 id="inicio-titulo" class="hero-titulo">
+        <span class="hero-palabra">Tus</span>{{ ' ' }}<span class="hero-palabra">finanzas,</span>{{ ' ' }}
+        <span class="hero-up">
+          <span class="hero-palabra">hacia</span>{{ ' ' }}<span class="hero-palabra">arriba.</span>
+        </span>
+      </h1>
+      <p class="hero-subtitulo">Organiza tu dinero y aprende a tu ritmo.</p>
       <div class="hero-acciones">
-        <button type="button" class="btn btn-lima" (click)="onEmpezar()">
+        <button type="button" class="boton-lima" (click)="onEmpezar()">
           {{ textoBotonPrincipal }} <app-icon nombre="arrow-up-right" [tamano]="18" />
         </button>
-        <a routerLink="/educacion" class="btn btn-linea-clara">Ver los cursos</a>
+        @if (!autenticado) {
+          <a routerLink="/login" class="boton-fantasma">Entrar</a>
+        }
+        <a routerLink="/educacion" class="hero-cursos">Ver los cursos</a>
       </div>
     </div>
 
     <div class="hero-simbolo" aria-hidden="true">
-      <div class="simbolo-grafica" data-prof="14">
-        <div class="barras">
-          <span *ngFor="let alto of barrasHero" class="barra" [style.height.%]="alto"></span>
-        </div>
-        <svg class="flecha" viewBox="0 0 400 300" preserveAspectRatio="none">
-          <polyline points="10,250 110,190 180,215 300,95 385,20" pathLength="1" />
-          <polyline class="punta" points="335,20 385,20 385,70" pathLength="1" />
-        </svg>
+      <div class="barras">
+        @for (alto of barrasHero; track $index) {
+          <span class="barra" [style.height.%]="alto"></span>
+        }
       </div>
-
-      <div class="chip chip-ingreso" data-prof="34">
-        <div class="chip-cuerpo">
-          <span class="chip-icono chip-icono-lima"><app-icon nombre="arrow-up-right" [tamano]="16" /></span>
-          <span class="chip-texto"><strong class="cifra">+{{ 500000 | moneda }}</strong><small>Freelance diseño</small></span>
-        </div>
-      </div>
-
-      <div class="chip chip-meta" data-prof="48">
-        <div class="chip-cuerpo">
-          <span class="chip-texto">
-            <span class="chip-fila"><strong>Vacaciones</strong><span class="cifra">72%</span></span>
-            <span class="chip-barra"><span></span></span>
-          </span>
-        </div>
-      </div>
-
-      <div class="chip chip-curso" data-prof="26">
-        <div class="chip-cuerpo">
-          <span class="chip-icono"><app-icon nombre="check-circle" [tamano]="16" /></span>
-          <span class="chip-texto"><strong>Curso completado</strong><small>Presupuesto 50/30/20</small></span>
-        </div>
-      </div>
+      <svg class="flecha" viewBox="0 0 400 300" preserveAspectRatio="none">
+        <polyline points="10,250 110,190 180,215 300,95 385,20" pathLength="1" />
+        <polyline points="335,20 385,20 385,70" pathLength="1" />
+      </svg>
     </div>
+  </div>
+
+  <div class="cinta">
+    @if (nombresAliados().length) {
+      <ul class="cinta-lista" aria-label="Entidades aliadas" role="list">
+        @for (nombre of nombresAliados(); track nombre) {
+          <li><app-icon nombre="landmark" [tamano]="20" /> {{ nombre }}</li>
+        }
+      </ul>
+    } @else {
+      <ul class="cinta-lista" aria-label="Módulos de FinanceUp" role="list">
+        <li><app-icon nombre="wallet" [tamano]="20" /> Finanzas</li>
+        <li><app-icon nombre="graduation-cap" [tamano]="20" /> Educación</li>
+        <li><app-icon nombre="landmark" [tamano]="20" /> Alianzas</li>
+      </ul>
+    }
   </div>
 </section>
 
-<!-- ===== CINTA DE MARCA ===== -->
-<div class="cinta" role="presentation">
-  <div class="cinta-pista">
-    <ng-container *ngFor="let copia of [0, 1]">
-      <span class="cinta-grupo" [attr.aria-hidden]="copia === 1 ? 'true' : null">
-        <ng-container *ngFor="let palabra of cinta">
-          <span class="cinta-palabra">{{ palabra }}</span>
-          <span class="cinta-marca" aria-hidden="true"><i></i><i></i><i></i></span>
-        </ng-container>
-      </span>
-    </ng-container>
-  </div>
-</div>
+<button
+  type="button"
+  class="pausa"
+  [attr.aria-pressed]="movimientoPausado()"
+  (click)="alternarMovimiento()"
+>
+  <app-icon [nombre]="movimientoPausado() ? 'play' : 'pause'" [tamano]="18" />
+  Pausar movimiento
+</button>
+
+<section class="manifiesto" aria-label="Manifiesto de FinanceUp">
+  <p class="manifiesto-frase">
+    @for (palabra of manifiesto; track $index) {
+      <span class="manifiesto-palabra">{{ palabra }}</span
+      >{{ ' ' }}
+    }
+  </p>
+</section>
 
 <!-- ===== MÓDULOS: lo que de verdad hace la app ===== -->
 <section class="modulo">
@@ -82,8 +85,8 @@
     <div class="modulo-texto">
       <h2 class="modulo-titulo">Sabes cuánto entra, cuánto sale y cuánto te queda.</h2>
       <p class="modulo-desc">
-        Anota cada ingreso y gasto en tu libro mayor, míralos por categoría y separa dinero para tus metas e
-        inversiones.
+        Anota cada ingreso y gasto en tu libro mayor, míralos por categoría y separa dinero para tus
+        metas e inversiones.
       </p>
       <a routerLink="/finanzas" class="enlace-modulo">
         Ir a mis finanzas <app-icon nombre="chevron-right" [tamano]="16" />
@@ -91,26 +94,37 @@
     </div>
 
     <figure class="vista" aria-label="Ejemplo del módulo de finanzas">
+      <figcaption class="vista-demo">Demostración del libro mayor y metas</figcaption>
       <div class="vista-cabeza">
         <span class="vista-etiqueta">Saldo de marzo</span>
         <strong class="vista-cifra cifra">{{ saldo | moneda }}</strong>
       </div>
       <ul class="movimientos">
-        <li *ngFor="let m of movimientos">
-          <span class="mov-concepto">{{ m.concepto }}<small>{{ m.categoria }}</small></span>
-          <span class="mov-valor cifra" [class.ingreso]="m.tipo === 'ingreso'">
-            {{ m.tipo === 'ingreso' ? '+' : '−' }}{{ m.valor | moneda }}
-          </span>
-        </li>
+        @for (movimiento of movimientos; track movimiento.concepto) {
+          <li>
+            <span
+              >{{ movimiento.concepto }}<small>{{ movimiento.categoria }}</small></span
+            >
+            <span class="mov-valor cifra" [class.ingreso]="movimiento.tipo === 'ingreso'">
+              {{ movimiento.tipo === 'ingreso' ? '+' : '−' }}{{ movimiento.valor | moneda }}
+            </span>
+          </li>
+        }
       </ul>
       <div class="metas">
-        <div class="meta" *ngFor="let meta of metas">
-          <div class="meta-fila">
-            <span>{{ meta.nombre }}</span>
-            <span class="cifra"><span class="meta-pct">{{ porcentaje(meta) }}</span>%</span>
+        @for (meta of metas; track meta.nombre) {
+          <div class="meta">
+            <div class="meta-fila">
+              <span>{{ meta.nombre }}</span>
+              <span class="cifra">{{ porcentaje(meta) }}%</span>
+            </div>
+            <app-medidor
+              [valor]="meta.actual"
+              [maximo]="meta.objetivo"
+              [etiqueta]="'Avance de ' + meta.nombre"
+            />
           </div>
-          <div class="meta-barra"><span [style.width.%]="porcentaje(meta)"></span></div>
-        </div>
+        }
       </div>
     </figure>
   </div>
@@ -121,8 +135,8 @@
     <div class="modulo-texto">
       <h2 class="modulo-titulo">Aprende en clases cortas y llévate tu certificado.</h2>
       <p class="modulo-desc">
-        Cursos de presupuesto, crédito, deudas e inversión explicados con ejemplos de Colombia. Avanzas a tu ritmo y al
-        terminar descargas el certificado.
+        Cursos de presupuesto, crédito, deudas e inversión explicados con ejemplos de Colombia.
+        Avanzas a tu ritmo y al terminar descargas el certificado.
       </p>
       <a routerLink="/educacion" class="enlace-modulo">
         Ver los cursos <app-icon nombre="chevron-right" [tamano]="16" />
@@ -136,11 +150,18 @@
             <span class="curso-icono"><app-icon nombre="graduation-cap" [tamano]="18" /></span>
             <span class="curso-texto">
               {{ curso.titulo }}
-              <small>{{ curso.nivel }}@if (curso.duracion) { · {{ curso.duracion }}}</small>
+              <small
+                >{{ curso.nivel }}
+                @if (curso.duracion) {
+                  · {{ curso.duracion }}
+                }
+              </small>
             </span>
           </li>
         } @empty {
-          <li><span class="curso-texto">Los cursos aparecen aquí cuando el servidor responde.</span></li>
+          <li>
+            <span class="curso-texto">Los cursos aparecen aquí cuando el servidor responde.</span>
+          </li>
         }
       </ol>
     </figure>
@@ -152,8 +173,8 @@
     <div class="modulo-texto">
       <h2 class="modulo-titulo">Pide crédito a entidades aliadas sin salir de la app.</h2>
       <p class="modulo-desc">
-        Compara créditos, tarjetas y cuentas de ahorro, revisa los requisitos antes de aplicar y envía tu solicitud desde
-        aquí.
+        Compara créditos, tarjetas y cuentas de ahorro, revisa los requisitos antes de aplicar y
+        envía tu solicitud desde aquí.
       </p>
       <a routerLink="/alianzas" class="enlace-modulo">
         Ver las alianzas <app-icon nombre="chevron-right" [tamano]="16" />
@@ -168,10 +189,16 @@
               {{ p.categoria }}
               <small>{{ p.aliado }}</small>
             </span>
-            <a class="producto-accion" [routerLink]="['/alianzas/producto', p.id]">Ver requisitos</a>
+            <a class="producto-accion" [routerLink]="['/alianzas/producto', p.id]"
+              >Ver requisitos</a
+            >
           </li>
         } @empty {
-          <li><span class="producto-texto">Los productos aparecen aquí cuando el servidor responde.</span></li>
+          <li>
+            <span class="producto-texto"
+              >Los productos aparecen aquí cuando el servidor responde.</span
+            >
+          </li>
         }
       </ul>
     </figure>
@@ -183,7 +210,8 @@
     <div class="modulo-texto">
       <h2 class="modulo-titulo">Si algo falla, te responde una persona.</h2>
       <p class="modulo-desc">
-        Escríbenos, llama a la línea de ayuda o radica una PQR y síguela con su número hasta que quede resuelta.
+        Escríbenos, llama a la línea de ayuda o radica una PQR y síguela con su número hasta que
+        quede resuelta.
       </p>
       <a routerLink="/centro-ayuda" class="enlace-modulo">
         Ir al centro de ayuda <app-icon nombre="chevron-right" [tamano]="16" />
@@ -191,17 +219,20 @@
     </div>
 
     <figure class="vista" aria-label="Ejemplo de seguimiento de una PQR">
+      <figcaption class="vista-demo">Demostración de seguimiento de PQR</figcaption>
       <div class="vista-cabeza">
-        <span class="vista-etiqueta">PQR n.º 1516655</span>
+        <span class="vista-etiqueta">Estado de la solicitud</span>
         <span class="estado-pqr">En revisión</span>
       </div>
       <p class="pqr-asunto">Cobro duplicado en transferencia</p>
       <ol class="pasos">
-        <li *ngFor="let paso of pasosPqr" [class.hecho]="paso.hecho">
-          <span class="paso-punto" aria-hidden="true"></span>
-          <span class="paso-texto">{{ paso.texto }}</span>
-          <span class="paso-fecha">{{ paso.fecha }}</span>
-        </li>
+        @for (paso of pasosPqr; track paso.texto) {
+          <li [class.hecho]="paso.hecho">
+            <span class="paso-punto" aria-hidden="true"></span>
+            <span class="paso-texto">{{ paso.texto }}</span>
+            <span class="paso-fecha">{{ paso.fecha }}</span>
+          </li>
+        }
       </ol>
     </figure>
   </div>
@@ -212,19 +243,28 @@
   <div class="inicio-inner">
     <h2 class="inicio-titulo">Empieza en tres pasos.</h2>
     <div class="inicio-pasos">
-      <svg class="inicio-flecha" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">
+      <svg
+        class="inicio-flecha"
+        viewBox="0 0 300 100"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
         <polyline points="21,50 124,22 228,-12" pathLength="1" />
       </svg>
       <ol class="inicio-lista">
-        <li class="inicio-paso" *ngFor="let paso of pasosInicio; let i = index">
-          <div class="inicio-columna" aria-hidden="true">
-            <span class="inicio-barra" [style.height.%]="paso.alto"><b>{{ i + 1 }}</b></span>
-          </div>
-          <div class="inicio-texto">
-            <h3>{{ paso.titulo }}</h3>
-            <p>{{ paso.texto }}</p>
-          </div>
-        </li>
+        @for (paso of pasosInicio; track paso.titulo; let i = $index) {
+          <li class="inicio-paso">
+            <div class="inicio-columna" aria-hidden="true">
+              <span class="inicio-barra" [style.height.%]="paso.alto"
+                ><b>{{ i + 1 }}</b></span
+              >
+            </div>
+            <div class="inicio-texto">
+              <h3>{{ paso.titulo }}</h3>
+              <p>{{ paso.texto }}</p>
+            </div>
+          </li>
+        }
       </ol>
     </div>
   </div>
@@ -233,7 +273,9 @@
 <!-- ===== CIERRE: banda verde de marca ===== -->
 <section class="cierre">
   <div class="cierre-fondo" aria-hidden="true">
-    <span *ngFor="let alto of horizonte" [style.height.%]="alto"></span>
+    @for (alto of horizonte; track $index) {
+      <span [style.height.%]="alto"></span>
+    }
   </div>
   <div class="cierre-inner">
     <div class="cierre-marca" aria-hidden="true">
@@ -243,10 +285,10 @@
     <h2 class="cierre-titulo">Empieza hoy a ordenar tu dinero.</h2>
     <p class="cierre-desc">Crear tu cuenta es gratis y en minutos tienes tu primer registro.</p>
     <div class="hero-acciones cierre-acciones">
-      <button type="button" class="btn btn-lima" (click)="onEmpezar()">
+      <button type="button" class="boton-lima" (click)="onEmpezar()">
         {{ textoBotonPrincipal }} <app-icon nombre="arrow-up-right" [tamano]="18" />
       </button>
-      <a routerLink="/habla-con-nosotros" class="btn btn-linea-clara">Habla con nosotros</a>
+      <a routerLink="/habla-con-nosotros" class="boton-fantasma">Habla con nosotros</a>
     </div>
   </div>
 </section>

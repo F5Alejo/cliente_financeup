@@ -6,30 +6,27 @@
   <app-finanzas-menu banda-antes />
 
   <dl class="banda-cifras">
-    <div><dt>Pusiste</dt><dd class="cifra">{{ totalInvertido | moneda }}</dd></div>
+    <div><dt>Pusiste</dt><dd class="cifra">@if (cargaInicial) { <app-esqueleto ancho="4ch" alto="1lh" /> } @else { {{ totalInvertido | moneda }} }</dd></div>
     <div>
       <dt>{{ rendimientoTotal >= 0 ? 'Has ganado' : 'Has perdido' }}</dt>
-      <dd class="cifra">{{ rendimientoTotal >= 0 ? '+' : '−' }}{{ abs(rendimientoTotal) | moneda }}</dd>
+      <dd class="cifra">@if (cargaInicial) { <app-esqueleto ancho="4ch" alto="1lh" /> } @else { {{ rendimientoTotal >= 0 ? '+' : '−' }}{{ abs(rendimientoTotal) | moneda }} }</dd>
     </div>
-    <div><dt>Esta semana</dt><dd class="cifra">+{{ balanceSemana | moneda }}</dd></div>
+    <div><dt>Inversiones</dt><dd class="cifra">@if (cargaInicial) { <app-esqueleto ancho="4ch" alto="1lh" /> } @else { {{ cantidad }} }</dd></div>
   </dl>
 
   <div banda-lado class="tarjeta-banda">
     <p class="tarjeta-banda__etiqueta">Tu portafolio vale hoy</p>
-    <p class="tarjeta-banda__cifra cifra">{{ valorActual | moneda }}</p>
-    <p class="valor__cambio">
-      <app-icon [nombre]="rendimientoPct >= 0 ? 'arrow-up-right' : 'arrow-down-right'" [tamano]="16" />
-      {{ rendimientoPct >= 0 ? rendimientoPct : -rendimientoPct }} % {{ rendimientoPct >= 0 ? 'por encima' : 'por debajo' }} de lo que pusiste
-    </p>
-    <div class="valor__retiro">
-      <div class="valor__retiro-fila">
-        <span>Próximo retiro: <strong>{{ proximoRetiro }}</strong></span>
-        <span class="cifra">{{ progresoRetiro }} %</span>
-      </div>
-      <app-medidor [valor]="progresoRetiro" [maximo]="100" sobre="oscuro" etiqueta="Tiempo cumplido hasta el próximo retiro" />
-    </div>
+    <p class="tarjeta-banda__cifra cifra">@if (cargaInicial) { <app-esqueleto ancho="5ch" alto="1lh" /> } @else { <app-cifra-animada [valor]="valorActual" /> }</p>
+    @if (cargaInicial) {
+      <app-esqueleto class="valor__cambio" alto="1lh" ancho="85%" />
+    } @else {
+      <p class="valor__cambio">
+        <app-icon [nombre]="rendimientoPct >= 0 ? 'arrow-up-right' : 'arrow-down-right'" [tamano]="16" />
+        {{ rendimientoPct >= 0 ? rendimientoPct : -rendimientoPct }} % {{ rendimientoPct >= 0 ? 'por encima' : 'por debajo' }} de lo que pusiste
+      </p>
+    }
     <div class="tarjeta-banda__acciones">
-      <button type="button" class="boton-lima" (click)="toggleFormularioInversion()" [attr.aria-expanded]="mostrarFormularioInversion()">
+      <button type="button" class="boton-lima" [disabled]="guardandoInversion()" (click)="toggleFormularioInversion()" [attr.aria-expanded]="mostrarFormularioInversion()">
         <app-icon [nombre]="mostrarFormularioInversion() ? 'x' : 'plus'" [tamano]="18" />
         {{ mostrarFormularioInversion() ? 'Cerrar' : 'Nueva inversión' }}
       </button>
@@ -41,13 +38,19 @@
 </app-banda-seccion>
 
 <main class="panel">
+  @if (error()) {
+    <app-estado-vacio titulo="No pudimos cargar tus inversiones." [texto]="error()" icono="trending-up">
+      <app-boton variante="secundario" (accion)="recargar()">Intentar de nuevo</app-boton>
+    </app-estado-vacio>
+  }
+
   @if (mostrarFormularioInversion()) {
     <form class="bloque nueva" (ngSubmit)="guardarNuevaInversion()" aria-labelledby="nueva-inv-titulo">
       <h2 id="nueva-inv-titulo">Nueva inversión</h2>
       <div class="nueva__campos">
         <label class="campo">
           <span>Nombre</span>
-          <input type="text" placeholder="CDT a 90 días" [(ngModel)]="nombreNuevaInversion" name="nombreInv" required />
+          <input id="nombre-nueva-inversion" type="text" placeholder="CDT a 90 días" [(ngModel)]="nombreNuevaInversion" name="nombreInv" required />
         </label>
         <label class="campo">
           <span>Monto</span>
@@ -73,7 +76,7 @@
         </label>
       </div>
       <div class="nueva__pie">
-        <app-boton tipo="submit">Guardar inversión</app-boton>
+        <app-boton tipo="submit" [cargando]="guardandoInversion()">Guardar inversión</app-boton>
       </div>
     </form>
   }
@@ -89,40 +92,51 @@
   <section class="bloque bloque--crecimiento" aria-labelledby="crec-titulo">
     <div class="bloque__cabeza">
       <h2 id="crec-titulo">Cómo ha crecido</h2>
-      <div class="segmentos" role="tablist" aria-label="Periodo de la gráfica">
+      <div class="segmentos" role="group" aria-label="Periodo de la gráfica">
         @for (p of periodos; track p.meses) {
           <button
             type="button"
-            role="tab"
-            class="segmento"
+              class="segmento"
             [class.segmento--activo]="periodo() === p.meses"
-            [attr.aria-selected]="periodo() === p.meses"
+            [attr.aria-pressed]="periodo() === p.meses"
             (click)="periodo.set(p.meses)">
             {{ p.etiqueta }}
           </button>
         }
       </div>
     </div>
-    <p class="bloque__lectura">
-      En {{ periodo() === 12 ? 'el último año' : 'los últimos ' + etiquetaPeriodo }} tu portafolio
-      {{ crecimientoPct >= 0 ? 'subió' : 'bajó' }} <strong class="cifra">{{ crecimientoPct >= 0 ? crecimientoPct : -crecimientoPct }} %</strong>.
-    </p>
-    <app-grafica-linea [puntos]="crecimiento" [titulo]="'Valor del portafolio en ' + etiquetaPeriodo" [alto]="240" />
+    @if (cargaInicial) {
+      <app-esqueleto forma="bloque" alto="240px" />
+    } @else if (crecimiento.length === 0) {
+      <p class="bloque__lectura">Aún no hay historial guardado de tus inversiones para graficar.</p>
+    } @else {
+      <p class="bloque__lectura">
+        En {{ periodo() === 12 ? 'el último año' : 'los últimos ' + etiquetaPeriodo }} tu portafolio
+        {{ crecimientoPct >= 0 ? 'subió' : 'bajó' }} <strong class="cifra">{{ crecimientoPct >= 0 ? crecimientoPct : -crecimientoPct }} %</strong>.
+      </p>
+      <app-grafica-linea [puntos]="crecimiento" [titulo]="'Valor del portafolio en ' + etiquetaPeriodo" [alto]="240" />
+    }
   </section>
 
   <!-- Reparto -->
   <section class="bloque bloque--reparto" aria-labelledby="reparto-titulo">
     <div class="bloque__cabeza">
       <h2 id="reparto-titulo">Cómo está repartido</h2>
-      <div class="segmentos" role="tablist" aria-label="Ver reparto por">
-        <button type="button" role="tab" class="segmento" [class.segmento--activo]="reparto() === 'inversion'" [attr.aria-selected]="reparto() === 'inversion'" (click)="reparto.set('inversion')">Inversión</button>
-        <button type="button" role="tab" class="segmento" [class.segmento--activo]="reparto() === 'riesgo'" [attr.aria-selected]="reparto() === 'riesgo'" (click)="reparto.set('riesgo')">Riesgo</button>
+      <div class="segmentos" role="group" aria-label="Ver reparto por">
+        <button type="button"
+              class="segmento" [class.segmento--activo]="reparto() === 'inversion'" [attr.aria-pressed]="reparto() === 'inversion'" (click)="reparto.set('inversion')">Inversión</button>
+        <button type="button"
+              class="segmento" [class.segmento--activo]="reparto() === 'riesgo'" [attr.aria-pressed]="reparto() === 'riesgo'" (click)="reparto.set('riesgo')">Riesgo</button>
       </div>
     </div>
-    @if (mayorParte) {
-      <p class="bloque__lectura"><strong>{{ mayorParte.etiqueta }}</strong> tiene el {{ mayorParte.pct }} % de lo que pusiste.</p>
+    @if (cargaInicial) {
+      <app-esqueleto [lineas]="3" />
+    } @else {
+      @if (mayorParte) {
+        <p class="bloque__lectura"><strong>{{ mayorParte.etiqueta }}</strong> tiene el {{ mayorParte.pct }} % de lo que pusiste.</p>
+      }
+      <app-barra-partes [datos]="partes" [titulo]="reparto() === 'inversion' ? 'Dinero por inversión' : 'Dinero por nivel de riesgo'" />
     }
-    <app-barra-partes [datos]="partes" [titulo]="reparto() === 'inversion' ? 'Dinero por inversión' : 'Dinero por nivel de riesgo'" />
   </section>
 
   <!-- Tabla -->
@@ -130,14 +144,13 @@
     <div class="bloque__cabeza">
       <h2 id="tabla-titulo">Tus inversiones</h2>
       <div class="tabla-controles">
-        <div class="segmentos" role="tablist" aria-label="Filtrar inversiones">
+        <div class="segmentos" role="group" aria-label="Filtrar inversiones">
           @for (f of filtros; track f.id) {
             <button
               type="button"
-              role="tab"
               class="segmento"
               [class.segmento--activo]="filtro() === f.id"
-              [attr.aria-selected]="filtro() === f.id"
+              [attr.aria-pressed]="filtro() === f.id"
               (click)="filtro.set(f.id)">
               {{ f.etiqueta }}
             </button>
@@ -150,58 +163,81 @@
       </div>
     </div>
 
-    <div class="tabla-envoltura">
-      <table class="tabla">
-        <thead>
-          <tr>
-            <th scope="col">Inversión</th>
-            <th scope="col" class="num">Pusiste</th>
-            <th scope="col" class="num">Rendimiento</th>
-            <th scope="col">Riesgo</th>
-            <th scope="col">Plazo</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (inv of inversiones; track inv.id) {
+    @if (cargaInicial) {
+      <span class="visualmente-oculto" role="status">Cargando…</span>
+    }
+    @if (cargaInicial || inversiones.length) {
+      <div class="tabla-envoltura">
+        <table class="tabla">
+          <thead>
             <tr>
-              <th scope="row">{{ inv.nombre }}</th>
-              <td class="num cifra">{{ inv.monto | moneda }}</td>
-              <td class="num">
-                <span class="rend cifra" [class.rend--gana]="inv.rendimiento > 0" [class.rend--pierde]="inv.rendimiento < 0">
-                  {{ inv.rendimiento >= 0 ? '+' : '−' }}{{ abs(inv.rendimiento) | moneda }}
-                </span>
-                <span class="rend__pct cifra">{{ pctDe(inv) >= 0 ? '+' : '−' }}{{ abs(pctDe(inv)) }} %</span>
-              </td>
-              <td>
-                <span class="riesgo">
-                  <span class="nivel" aria-hidden="true">
-                    @for (t of [1, 2, 3]; track t) { <i [class.lleno]="t <= nivel(inv.riesgo)"></i> }
+              <th scope="col">Inversión</th>
+              <th scope="col" class="num">Pusiste</th>
+              <th scope="col" class="num">Rendimiento</th>
+              <th scope="col">Riesgo</th>
+              <th scope="col">Plazo</th>
+            </tr>
+          </thead>
+          <tbody [attr.aria-busy]="cargaInicial ? 'true' : null">
+            @if (cargaInicial) {
+              @for (fila of [1, 2, 3]; track fila) {
+                <tr aria-hidden="true">
+                  @for (columna of [1, 2, 3, 4, 5]; track columna) {
+                    <td><app-esqueleto ancho="75%" alto="24px" /></td>
+                  }
+                </tr>
+              }
+            } @else {
+              @for (inv of inversiones; track inv.id) {
+                <tr>
+                  <th scope="row">{{ inv.nombre }}</th>
+                  <td class="num cifra">{{ inv.monto | moneda }}</td>
+                  <td class="num">
+                    <span class="rend cifra" [class.rend--gana]="inv.rendimiento > 0" [class.rend--pierde]="inv.rendimiento < 0">
+                      {{ inv.rendimiento >= 0 ? '+' : '−' }}{{ abs(inv.rendimiento) | moneda }}
+                    </span>
+                    <span class="rend__pct cifra">{{ pctDe(inv) >= 0 ? '+' : '−' }}{{ abs(pctDe(inv)) }} %</span>
+                  </td>
+                  <td>
+                    <span class="riesgo">
+                      <span class="nivel" aria-hidden="true">
+                        @for (t of [1, 2, 3]; track t) { <i [class.lleno]="t <= nivel(inv.riesgo)"></i> }
+                      </span>
+                      {{ inv.riesgo }}
+                    </span>
+                  </td>
+                  <td>{{ inv.duracion }}</td>
+                </tr>
+              }
+            }
+          </tbody>
+          @if (inversiones.length) {
+            <tfoot>
+              <tr>
+                <th scope="row">Total</th>
+                <td class="num cifra">{{ montoTabla | moneda }}</td>
+                <td class="num">
+                  <span class="rend cifra" [class.rend--gana]="rendimientoTabla > 0" [class.rend--pierde]="rendimientoTabla < 0">
+                    {{ rendimientoTabla >= 0 ? '+' : '−' }}{{ abs(rendimientoTabla) | moneda }}
                   </span>
-                  {{ inv.riesgo }}
-                </span>
-              </td>
-              <td>{{ inv.duracion }}</td>
-            </tr>
-          } @empty {
-            <tr><td colspan="5" class="tabla__vacio">No hay inversiones con este plazo.</td></tr>
+                </td>
+                <td colspan="2"></td>
+              </tr>
+            </tfoot>
           }
-        </tbody>
-        @if (inversiones.length) {
-          <tfoot>
-            <tr>
-              <th scope="row">Total</th>
-              <td class="num cifra">{{ montoTabla | moneda }}</td>
-              <td class="num">
-                <span class="rend cifra" [class.rend--gana]="rendimientoTabla > 0" [class.rend--pierde]="rendimientoTabla < 0">
-                  {{ rendimientoTabla >= 0 ? '+' : '−' }}{{ abs(rendimientoTabla) | moneda }}
-                </span>
-              </td>
-              <td colspan="2"></td>
-            </tr>
-          </tfoot>
-        }
-      </table>
-    </div>
+        </table>
+      </div>
+    } @else if (!error()) {
+      @if (!cantidad) {
+        <app-estado-vacio titulo="Aún no tienes inversiones." icono="trending-up">
+          <app-boton (accion)="abrirFormularioInversion()">Registrar una inversión</app-boton>
+        </app-estado-vacio>
+      } @else {
+        <app-estado-vacio titulo="No hay inversiones con este plazo." icono="search">
+          <app-boton variante="secundario" (accion)="filtro.set('todas')">Ver todas las inversiones</app-boton>
+        </app-estado-vacio>
+      }
+    }
   </section>
 
   <app-curso-banner

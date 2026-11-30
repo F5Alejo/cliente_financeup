@@ -1,19 +1,18 @@
-/* Pestañas del módulo de finanzas. Viven arriba del título, sobre el verde de la banda. */
-
 :host {
   display: block;
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--esp-6);
 }
 
 .finanzas-menu {
+  position: relative;
   display: flex;
-  gap: 2px;
+  gap: var(--esp-1);
   width: fit-content;
   max-width: 100%;
-  padding: 4px;
-  border: 1px solid rgba(182, 223, 192, 0.18);
-  border-radius: var(--r-pill);
-  background: rgba(10, 42, 23, 0.55);
+  padding: var(--esp-1);
+  border: 1px solid color-mix(in srgb, var(--verde-200) 26%, transparent);
+  border-radius: var(--r-lg);
+  background: var(--brand-night);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -24,21 +23,21 @@
 
 .finanzas-menu a {
   display: inline-flex;
+  flex: none;
   align-items: center;
-  flex-shrink: 0;
-  min-height: 40px;
-  padding: 0 16px;
-  border-radius: var(--r-pill);
+  min-height: 44px;
+  padding: 0 var(--esp-4);
+  border-radius: var(--r-md);
+  color: var(--verde-200);
   font-size: 0.9rem;
   font-weight: 600;
-  color: #b6dfc0;
   text-decoration: none;
-  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+  white-space: nowrap;
 }
 
 .finanzas-menu a:hover {
-  color: #f2faf4;
-  background: rgba(242, 250, 244, 0.08);
+  background: var(--verde-900);
+  color: var(--neutro-0);
 }
 
 .finanzas-menu a.activo {
@@ -47,6 +46,6 @@
 }
 
 .finanzas-menu a:focus-visible {
-  outline: 2px solid var(--lime);
-  outline-offset: 2px;
+  outline-color: var(--lime);
+  outline-offset: 1px;
 }

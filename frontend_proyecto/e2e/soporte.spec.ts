@@ -1,3 +1,4 @@
+import { demorarMid } from './finanzas-fixtures';
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
@@ -56,6 +57,7 @@ async function sinScrollHorizontal(page: Page) {
 }
 
 const PANTALLAS = [
+  { nombre: 'centro de ayuda', ruta: '/#/centro-ayuda', sesion: false },
   { nombre: 'línea de ayuda', ruta: '/#/linea-ayuda', sesion: false },
   { nombre: 'habla con nosotros', ruta: '/#/habla-con-nosotros', sesion: false },
   { nombre: 'nueva PQR', ruta: '/#/nuevo-pqr', sesion: true },
@@ -76,6 +78,20 @@ for (const pantalla of PANTALLAS) {
     await sinScrollHorizontal(page);
   });
 }
+
+test('centro de ayuda: el enlace de una categoría funciona con el teclado', async ({ page }) => {
+  await page.goto('/#/centro-ayuda');
+  await expect(page.locator('app-banda-seccion .banda__acento')).toHaveText('ayudarte?');
+  await expect(page.getByRole('button', { name: 'Acciones rápidas' })).toHaveCount(0);
+  await page.keyboard.press('Control+k');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  const cuenta = page.getByRole('link', { name: 'Ver artículos de Cuenta y acceso' });
+  await cuenta.focus();
+  await cuenta.press('Enter');
+  await expect(page).toHaveURL(/#\/linea-ayuda\?categoria=Cuenta$/);
+  await expect(page.getByRole('button', { name: /Olvidé mi contraseña/ })).toBeVisible();
+});
 
 test('línea de ayuda: buscar filtra las preguntas y el acordeón anuncia si está abierto', async ({ page }) => {
   await page.goto('/#/linea-ayuda');
@@ -117,6 +133,60 @@ test('nueva PQR: el adjunto se puede elegir con el teclado', async ({ page }) =>
   const archivo = page.locator('#archivo');
   await archivo.focus();
   await expect(archivo).toBeFocused();
+});
+
+test('Mis PQR carga sus tarjetas y abre el detalle', async ({ page }) => {
+  await conSesion(page);
+  await page.route(`**/v1/pqr/usuario/${USUARIO_PRUEBA.id}`, async (ruta) => {
+    await demorarMid();
+    await ruta.fulfill({ json: [DETALLE_PQR] });
+  });
+  await page.route('**/v1/pqr/radicado/**', async (ruta) => {
+    await demorarMid();
+    await ruta.fallback();
+  });
+
+  await page.goto('/#/pqr');
+  await expect(page.locator('.pqr-grid[aria-busy="true"] app-esqueleto').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: DETALLE_PQR.titulo })).toBeVisible();
+  await page.getByRole('button', { name: 'Ver detalle' }).click();
+  await expect(page.locator('[aria-busy="true"] .detalle-pqr app-esqueleto').first()).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: DETALLE_PQR.titulo })).toBeVisible();
+  await expect(page.getByText(DETALLE_PQR.radicado)).toBeVisible();
+});
+
+test('Mis PQR vacío permite radicar el primer caso', async ({ page }) => {
+  await conSesion(page);
+  await page.route(`**/v1/pqr/usuario/${USUARIO_PRUEBA.id}`, (ruta) => ruta.fulfill({ json: [] }));
+  await page.goto('/#/pqr');
+  const estado = page.locator('.pqr-grid app-estado-vacio');
+  await expect(estado).toContainText('Aún no has radicado ninguna PQR.');
+  await sinGraves(page);
+  await sinScrollHorizontal(page);
+  await estado.getByRole('button', { name: 'Radicar la primera' }).click();
+  await expect(page).toHaveURL(/#\/nuevo-pqr$/);
+});
+
+test('nueva PQR muestra el envío pendiente y después el radicado', async ({ page }) => {
+  await conSesion(page);
+  let envios = 0;
+  await page.route('**/v1/pqr', async (ruta) => {
+    expect(ruta.request().method()).toBe('POST');
+    envios++;
+    await demorarMid();
+    await ruta.fulfill({ json: { id_pqr: DETALLE_PQR.id_pqr, radicado: DETALLE_PQR.radicado } });
+  });
+
+  await page.goto('/#/nuevo-pqr');
+  await page.locator('#asunto').fill(DETALLE_PQR.titulo);
+  await page.locator('#descripcion').fill(DETALLE_PQR.descripcion);
+  const enviar = page.getByRole('button', { name: 'Enviar PQR' });
+  await enviar.click();
+  await expect(enviar).toHaveAttribute('aria-busy', 'true');
+  await expect(enviar).toBeDisabled();
+  await page.locator('.pqr-form').dispatchEvent('submit');
+  await expect(page.getByRole('heading', { level: 1, name: DETALLE_PQR.titulo })).toBeVisible();
+  expect(envios).toBe(1);
 });
 
 test('detalle de PQR: muestra radicado, estado, adjunto y conversación del MID', async ({ page }) => {

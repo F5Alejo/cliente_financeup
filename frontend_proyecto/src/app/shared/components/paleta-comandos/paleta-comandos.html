@@ -1,0 +1,38 @@
+<app-modal titulo="Acciones rápidas" ancho="md" (cerrar)="cerrar.emit()">
+  <label class="paleta-etiqueta" for="buscar-comando">Buscar una acción</label>
+  <input
+    #campo
+    id="buscar-comando"
+    class="paleta-campo"
+    type="text"
+    role="combobox"
+    autocomplete="off"
+    aria-autocomplete="list"
+    [attr.aria-expanded]="resultados().length > 0"
+    [attr.aria-controls]="resultados().length ? 'lista-comandos' : null"
+    [attr.aria-activedescendant]="indiceActivo() >= 0 ? 'comando-' + indiceActivo() : null"
+    [value]="consulta()"
+    (input)="actualizarConsulta(campo.value)"
+    (keydown)="alPulsarTecla($event)"
+  />
+
+  @if (resultados().length) {
+    <ul id="lista-comandos" class="paleta-lista" role="listbox" aria-label="Acciones disponibles">
+      @for (accion of resultados(); track accion.ruta; let indice = $index) {
+        <li
+          class="paleta-opcion"
+          role="option"
+          [id]="'comando-' + indice"
+          [attr.aria-selected]="indiceActivo() === indice"
+          (mousedown)="$event.preventDefault()"
+          (click)="elegir(accion)"
+        >
+          <app-icon [nombre]="accion.icono" [tamano]="18" />
+          {{ accion.etiqueta }}
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="paleta-vacia" role="status">No encontramos acciones con ese texto.</p>
+  }
+</app-modal>

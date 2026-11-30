@@ -1,3 +1,4 @@
+import { BotonComponent } from '../../../shared/components/ui/boton/boton';
 import { Component, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -8,6 +9,7 @@ import { AuthService } from '../../../services/auth';
 import { ToastService } from '../../../shared/services/toast';
 import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
 import { IconComponent } from '../../../shared/components/icon/icon';
+import { EsqueletoComponent } from '../../../shared/components/ui/esqueleto/esqueleto';
 
 /** Lo que se muestra en el acuse cuando el MID radica la solicitud. */
 interface Acuse {
@@ -26,7 +28,7 @@ interface Acuse {
 @Component({
   selector: 'app-solicitud',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, BandaSeccionComponent, IconComponent],
+  imports: [EsqueletoComponent, BotonComponent, CommonModule, FormsModule, RouterLink, BandaSeccionComponent, IconComponent],
   templateUrl: './solicitud.html',
   styleUrl: './solicitud.css',
 })
@@ -42,6 +44,7 @@ export class SolicitudComponent {
   // Ficha del producto que llega del MID (GET /ofertas/:id)
   readonly producto = signal<FichaOferta | undefined>(undefined);
   readonly cargando = signal(true);
+  readonly errorCarga = signal('');
 
   readonly pasos = ['Tus datos', 'Condiciones', 'Confirmación'];
   readonly paso = signal(0);
@@ -67,6 +70,12 @@ export class SolicitudComponent {
       this.correo = usuario.email;
     }
 
+    this.cargarProducto();
+  }
+
+  cargarProducto(): void {
+    this.errorCarga.set('');
+    this.cargando.set(true);
     this.alianzasService.obtenerFicha(this.productoId).subscribe({
       next: (ficha) => {
         this.producto.set(ficha);
@@ -77,7 +86,10 @@ export class SolicitudComponent {
         }
         this.cargando.set(false);
       },
-      error: () => this.cargando.set(false),
+      error: (error) => {
+        this.errorCarga.set(mensajeDeError(error));
+        this.cargando.set(false);
+      },
     });
   }
 
@@ -155,6 +167,7 @@ export class SolicitudComponent {
   // ---------- Navegación del formulario ----------
 
   siguiente(): void {
+    if (this.enviando()) return;
     if (!this.validarPasoActual()) return;
 
     if (this.paso() < 2) {
@@ -166,6 +179,7 @@ export class SolicitudComponent {
   }
 
   atras(): void {
+    if (this.enviando()) return;
     this.errores.set({});
     if (this.paso() === 0) {
       this.router.navigate(['/alianzas/producto', this.productoId]);

@@ -1,5 +1,10 @@
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable, signal } from '@angular/core';
+import { Observable, tap } from 'rxjs';
+
 import { NombreIcono } from '../shared/components/icon/icon';
-import { Injectable } from '@angular/core';
+import { API_URL, mensajeDeError } from './api';
+import { AuthService } from './auth';
 
 export interface Movimiento {
   id: number;
@@ -10,6 +15,14 @@ export interface Movimiento {
   valor: number;
   metodoPago?: string;
   observaciones?: string;
+}
+
+/** Lo que responde POST /movimientos/importar. */
+export interface ResultadoImportar {
+  modo: string;
+  validos: number;
+  guardados: number;
+  errores: { fila: number; concepto: string; motivo: string }[] | null;
 }
 
 /** Ícono de cada categoría, para mostrarlo en el dashboard de Finanzas
@@ -29,47 +42,8 @@ const ICONOS_POR_CATEGORIA: Record<string, NombreIcono> = {
   'Otros': 'package',
 };
 
-/** Variaciones fijas por mes (del más antiguo al actual): así los ejemplos no cambian entre recargas. */
-const VARIACION = [
-  { mercado: [238000, 214000], servicios: 186000, transporte: 162000, hormiga: 84000, ocio: 160000, extra: 0, salud: 0 },
-  { mercado: [251000, 229000], servicios: 204000, transporte: 175000, hormiga: 92000, ocio: 210000, extra: 650000, salud: 0 },
-  { mercado: [226000, 241000], servicios: 198000, transporte: 158000, hormiga: 71000, ocio: 120000, extra: 0, salud: 135000 },
-  { mercado: [262000, 233000], servicios: 221000, transporte: 181000, hormiga: 66000, ocio: 95000, extra: 500000, salud: 0 },
-  { mercado: [244000, 219000], servicios: 192000, transporte: 149000, hormiga: 58000, ocio: 140000, extra: 0, salud: 0 },
-  { mercado: [236000, 228000], servicios: 188000, transporte: 154000, hormiga: 49000, ocio: 110000, extra: 720000, salud: 0 },
-];
-
-/** Genera los movimientos de ejemplo de los últimos seis meses, sin pasar del día de hoy. */
-export function movimientosDeEjemplo(hoy: Date): Movimiento[] {
-  const lista: Movimiento[] = [];
-  let id = 1;
-  for (let atras = 5; atras >= 0; atras--) {
-    const mes = new Date(hoy.getFullYear(), hoy.getMonth() - atras, 1);
-    const v = VARIACION[5 - atras];
-    const salario = atras <= 1 ? 3200000 : 3000000;
-    const filas: [number, string, string, Movimiento['tipo'], number][] = [
-      [1, 'Salario', 'Salario', 'ingreso', salario],
-      [2, 'Arriendo', 'Vivienda', 'gasto', 1200000],
-      [3, 'Mercado de la quincena', 'Alimentación', 'gasto', v.mercado[0]],
-      [5, 'Servicios públicos', 'Servicios', 'gasto', v.servicios],
-      [8, 'Recarga de transporte', 'Transporte', 'gasto', v.transporte],
-      [12, 'Cafés y antojos', 'Gastos hormiga', 'gasto', v.hormiga],
-      [15, 'Freelance diseño', 'Otros ingresos', 'ingreso', v.extra],
-      [17, 'Mercado de la quincena', 'Alimentación', 'gasto', v.mercado[1]],
-      [20, 'Salidas y streaming', 'Entretenimiento', 'gasto', v.ocio],
-      [22, 'Cita médica', 'Salud', 'gasto', v.salud],
-      [25, 'Ahorro programado', 'Ahorro', 'gasto', 300000],
-    ];
-    for (const [dia, concepto, categoria, tipo, valor] of filas) {
-      const fecha = new Date(mes.getFullYear(), mes.getMonth(), dia);
-      if (valor <= 0 || fecha > hoy) continue;
-      lista.push({ id: id++, fecha: aIso(fecha), concepto, categoria, tipo, valor });
-    }
-  }
-  return lista;
-}
-
-function aIso(fecha: Date): string {
+/** Fecha en formato 'YYYY-MM-DD' (hora local). */
+export function aIso(fecha: Date): string {
   const mm = String(fecha.getMonth() + 1).padStart(2, '0');
   const dd = String(fecha.getDate()).padStart(2, '0');
   return `${fecha.getFullYear()}-${mm}-${dd}`;
@@ -91,42 +65,65 @@ export interface GastoCategoria {
   valor: number;
 }
 
-@Injectable({
-  providedIn: 'root'
-})
+/**
+ * Movimientos del usuario de la sesión, guardados en el backend.
+ * Lee con GET /movimientos/usuario/:id y crea, edita y borra con
+ * POST, PUT y DELETE /movimientos (el MID saca el dueño del token).
+ * El dashboard de Finanzas y el Libro Mayor leen la misma lista.
+ */
+@Injectable({ providedIn: 'root' })
 export class FinanzasService {
-  // TODO: reemplazar por llamadas HTTP al backend real cuando esté listo.
-  // Fuente única de datos: la usan tanto el dashboard de Finanzas como el
-  // Libro Mayor, así que agregar/editar/eliminar un movimiento en cualquiera
-  // de los dos se refleja en el otro (antes cada uno tenía su propia lista
-  // y no se comunicaban entre sí).
-  private siguienteId = 100;
+  private http = inject(HttpClient);
+  private auth = inject(AuthService);
 
-  /** Seis meses de ejemplo hasta hoy, para que el panel y el Libro Mayor tengan historia que graficar. */
-  movimientos: Movimiento[] = movimientosDeEjemplo(new Date());
+  readonly movimientos = signal<Movimiento[]>([]);
+  readonly cargando = signal(false);
+  readonly error = signal('');
 
-  agregarMovimiento(datos: Omit<Movimiento, 'id'>): Movimiento {
-    const nuevo: Movimiento = { id: this.siguienteId++, ...datos };
-    this.movimientos.push(nuevo);
-    return nuevo;
+  /** Trae los movimientos del usuario que inició sesión. */
+  cargar(): void {
+    const id = this.auth.obtenerUsuario()?.id;
+    if (!id) return;
+    this.cargando.set(true);
+    this.error.set('');
+
+    this.http.get<Movimiento[] | null>(`${API_URL}/movimientos/usuario/${id}`).subscribe({
+      next: (lista) => {
+        this.movimientos.set(lista ?? []);
+        this.cargando.set(false);
+      },
+      error: (error) => {
+        this.error.set(mensajeDeError(error));
+        this.cargando.set(false);
+      },
+    });
   }
 
-  /** Agrega varios movimientos de una vez (la usa la importación de Excel del Libro Mayor). */
-  agregarMovimientos(lista: Omit<Movimiento, 'id'>[]): Movimiento[] {
-    const nuevos = lista.map((datos) => ({ id: this.siguienteId++, ...datos }));
-    this.movimientos.push(...nuevos);
-    return nuevos;
+  agregarMovimiento(datos: Omit<Movimiento, 'id'>): Observable<Movimiento> {
+    return this.http.post<Movimiento>(`${API_URL}/movimientos`, datos).pipe(
+      tap((nuevo) => this.movimientos.update((lista) => [...lista, nuevo])),
+    );
   }
 
-  editarMovimiento(id: number, cambios: Partial<Movimiento>): void {
-    const movimiento = this.movimientos.find((m) => m.id === id);
-    if (movimiento) {
-      Object.assign(movimiento, cambios);
-    }
+  /** Guarda las filas del Excel en una sola llamada y vuelve a cargar la lista. */
+  agregarMovimientos(lista: Omit<Movimiento, 'id'>[]): Observable<ResultadoImportar> {
+    const id = this.auth.obtenerUsuario()?.id;
+    return this.http
+      .post<ResultadoImportar>(`${API_URL}/movimientos/importar`, { id_usuario: id, modo: 'confirmar', movimientos: lista })
+      .pipe(tap(() => this.cargar()));
   }
 
-  eliminarMovimiento(id: number): void {
-    this.movimientos = this.movimientos.filter((m) => m.id !== id);
+  /** El PUT reemplaza el movimiento entero: hay que mandar todos sus datos. */
+  editarMovimiento(id: number, datos: Omit<Movimiento, 'id'>): Observable<Movimiento> {
+    return this.http.put<Movimiento>(`${API_URL}/movimientos/${id}`, datos).pipe(
+      tap((editado) => this.movimientos.update((lista) => lista.map((m) => (m.id === id ? editado : m)))),
+    );
+  }
+
+  eliminarMovimiento(id: number): Observable<unknown> {
+    return this.http.delete(`${API_URL}/movimientos/${id}`).pipe(
+      tap(() => this.movimientos.update((lista) => lista.filter((m) => m.id !== id))),
+    );
   }
 
   /** Ícono a mostrar para una categoría (usado en las tarjetas de Finanzas). */
@@ -136,11 +133,12 @@ export class FinanzasService {
 
   /** Ingresos y gastos de los últimos `meses` meses, del más antiguo al actual (incluye meses en cero). */
   resumenMensual(meses = 6, hoy = new Date()): ResumenMes[] {
+    const movimientos = this.movimientos();
     const lista: ResumenMes[] = [];
     for (let atras = meses - 1; atras >= 0; atras--) {
       const fecha = new Date(hoy.getFullYear(), hoy.getMonth() - atras, 1);
       const clave = aIso(fecha).slice(0, 7);
-      const delMes = this.movimientos.filter((m) => m.fecha.startsWith(clave));
+      const delMes = movimientos.filter((m) => m.fecha.startsWith(clave));
       lista.push({
         clave,
         etiqueta: fecha.toLocaleDateString('es-CO', { month: 'short' }).replace('.', ''),
@@ -154,9 +152,10 @@ export class FinanzasService {
   /** Gasto por categoría de un mes ('YYYY-MM') o de todo el historial, de mayor a menor. */
   gastosPorCategoria(clave?: string): GastoCategoria[] {
     const mapa = new Map<string, number>();
-    for (const m of this.movimientos) {
+    for (const m of this.movimientos()) {
       if (m.tipo !== 'gasto' || (clave && !m.fecha.startsWith(clave))) continue;
-      mapa.set(m.categoria, (mapa.get(m.categoria) ?? 0) + m.valor);
+      const categoria = m.categoria || 'Sin categoría';
+      mapa.set(categoria, (mapa.get(categoria) ?? 0) + m.valor);
     }
     return [...mapa.entries()].map(([etiqueta, valor]) => ({ etiqueta, valor })).sort((a, b) => b.valor - a.valor);
   }

@@ -1,3 +1,4 @@
+import { demorarMid } from './finanzas-fixtures';
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
@@ -39,9 +40,10 @@ for (const pantalla of PANTALLAS) {
 }
 
 test('login: tras la clave pasa al código con el foco puesto y muestra el error del MID en la tarjeta', async ({ page }) => {
-  await page.route('**/v1/login', (ruta) =>
-    ruta.fulfill({ json: { mensaje: 'Te enviamos un código', token_verificacion: 'tmp-123' } }),
-  );
+  await page.route('**/v1/login', async (ruta) => {
+    await demorarMid();
+    await ruta.fulfill({ json: { mensaje: 'Te enviamos un código', token_verificacion: 'tmp-123' } });
+  });
   await page.route('**/v1/login/verificar', (ruta) =>
     ruta.fulfill({ status: 401, json: { error: 'El código no es válido' } }),
   );
@@ -55,7 +57,10 @@ test('login: tras la clave pasa al código con el foco puesto y muestra el error
   await expect(mostrar).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByLabel('Contraseña', { exact: true })).toHaveAttribute('type', 'text');
 
-  await page.getByRole('button', { name: 'Continuar' }).click();
+  const continuar = page.getByRole('button', { name: 'Continuar' });
+  await continuar.click();
+  await expect(continuar).toHaveAttribute('aria-busy', 'true');
+  await expect(continuar).toBeDisabled();
 
   const codigo = page.getByLabel('Código de verificación');
   await expect(codigo).toBeFocused();
@@ -110,9 +115,14 @@ test('login: el usuario sin la política aceptada la acepta antes de entrar', as
   await page.route('**/v1/login/verificar', (ruta) =>
     ruta.fulfill({ json: { ...SESION, rol: 'user', debe_aceptar_politica: true } }),
   );
+  // Al llegar a Inicio, el token de prueba solo sirve para el MID simulado.
+  await page.route('**/v1/cursos', (ruta) => ruta.fulfill({ json: [] }));
+  await page.route('**/v1/progreso-educativo/7', (ruta) => ruta.fulfill({ json: { modulos: [] } }));
+  await page.route('**/v1/ofertas', (ruta) => ruta.fulfill({ json: [] }));
   let cuerpo: Record<string, unknown> = {};
   await page.route('**/v1/perfil/7/politica', async (ruta) => {
     cuerpo = ruta.request().postDataJSON();
+    await demorarMid();
     await ruta.fulfill({ json: { id_usuario: 7, version_politica: '1.0' } });
   });
 
@@ -133,7 +143,9 @@ test('login: el usuario sin la política aceptada la acepta antes de entrar', as
   await expect(page.getByRole('checkbox')).toBeFocused();
 
   await page.getByRole('checkbox').check();
-  await page.getByRole('button', { name: 'Aceptar y continuar' }).click();
+  const aceptar = page.getByRole('button', { name: 'Aceptar y continuar' });
+  await aceptar.click();
+  await expect(aceptar).toHaveAttribute('aria-busy', 'true');
   await expect(page).toHaveURL(/#\/home/);
   expect(cuerpo).toEqual({ acepta_terminos: true, version_politica: '1.0' });
 });
@@ -178,6 +190,7 @@ test('registro: envía la fecha y la versión de la política al MID', async ({ 
   let cuerpo: Record<string, unknown> = {};
   await page.route('**/v1/registro', async (ruta) => {
     cuerpo = ruta.request().postDataJSON();
+    await demorarMid();
     await ruta.fulfill({ status: 400, json: { error: 'Prueba: no se crea la cuenta' } });
   });
 
@@ -189,9 +202,12 @@ test('registro: envía la fecha y la versión de la política al MID', async ({ 
   await page.getByLabel('Contraseña', { exact: true }).fill('Clave1234');
   await page.getByLabel('Confirma la contraseña').fill('Clave1234');
   await page.getByRole('checkbox').check();
-  await page.getByRole('button', { name: 'Crear cuenta' }).click();
-
+  const crear = page.getByRole('button', { name: 'Crear cuenta' });
+  await crear.click();
+  await expect(crear).toHaveAttribute('aria-busy', 'true');
+  await expect(crear).toBeDisabled();
   await expect(page.getByRole('alert')).toBeVisible();
+  await expect(crear).toBeEnabled();
   expect(cuerpo).toMatchObject({ fecha_nacimiento: '1998-04-12', acepta_terminos: true, version_politica: '1.0' });
 });
 
@@ -206,7 +222,10 @@ test('registro: las reglas de la contraseña se encienden al cumplirse', async (
 });
 
 test('recuperar: correo, código y clave nueva hasta la confirmación, con el foco en cada paso', async ({ page }) => {
-  await page.route('**/v1/recuperar-contrasena', (ruta) => ruta.fulfill({ json: { mensaje: 'ok' } }));
+  await page.route('**/v1/recuperar-contrasena', async (ruta) => {
+    await demorarMid();
+    await ruta.fulfill({ json: { mensaje: 'ok' } });
+  });
 
   await page.goto('/#/recuperar-contrasena');
   await page.getByRole('button', { name: 'Enviar código' }).click();
@@ -221,7 +240,9 @@ test('recuperar: correo, código y clave nueva hasta la confirmación, con el fo
   await codigo.fill('654321');
   await page.getByLabel('Contraseña nueva', { exact: true }).fill('Nueva1234');
   await page.getByLabel('Confirma la contraseña nueva').fill('Nueva1234');
-  await page.getByRole('button', { name: 'Guardar contraseña' }).click();
+  const guardar = page.getByRole('button', { name: 'Guardar contraseña' });
+  await guardar.click();
+  await expect(guardar).toHaveAttribute('aria-busy', 'true');
 
   await expect(page.getByRole('heading', { name: 'Contraseña actualizada' })).toBeFocused();
   await expect(page.getByRole('link', { name: 'Ir a iniciar sesión' })).toBeVisible();

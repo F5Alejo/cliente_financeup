@@ -1,76 +1,134 @@
+@let cargaInicial = cargando() && !escuelas().length;
+
 <app-banda-seccion
-  titulo="Aprende a manejar tu dinero,"
-  acento="clase por clase."
+  titulo="Aprende a manejar tu"
+  acento="dinero."
   texto="Cursos cortos agrupados por escuela, que avanzas a tu ritmo y terminas con certificado."
   [serie]="horizonteAvance()"
 >
-  <label class="banda-buscador">
+  <label class="banda-buscador-etiqueta" for="buscar-cursos">Buscar cursos</label>
+  <div class="banda-buscador">
     <app-icon nombre="search" [tamano]="20" />
-    <span class="visualmente-oculto">Buscar cursos</span>
     <input
+      id="buscar-cursos"
       type="search"
       placeholder="Busca un tema: puntaje, deudas, bolsa"
       [ngModel]="terminoBusqueda()"
       (ngModelChange)="terminoBusqueda.set($event)"
     />
-  </label>
+  </div>
 
-  @if (totalCursos()) {
+  @if (cargaInicial) {
+    <div class="banda-cifras" aria-hidden="true">
+      @for (dato of [1, 2, 3]; track dato) {
+        <app-esqueleto [lineas]="2" ancho="5rem" />
+      }
+    </div>
+  } @else if (totalCursos()) {
     <dl class="banda-cifras">
-      <div><dt>Cursos</dt><dd class="cifra">{{ totalCursos() }}</dd></div>
-      <div><dt>En curso</dt><dd class="cifra">{{ cursosEmpezados() }}</dd></div>
-      <div><dt>Terminados</dt><dd class="cifra">{{ cursosTerminados() }} de {{ totalCursos() }}</dd></div>
+      <div>
+        <dt>Cursos</dt>
+        <dd class="cifra">{{ totalCursos() }}</dd>
+      </div>
+      <div>
+        <dt>En curso</dt>
+        <dd class="cifra">{{ cursosEmpezados() }}</dd>
+      </div>
+      <div>
+        <dt>Terminados</dt>
+        <dd class="cifra">{{ cursosTerminados() }} de {{ totalCursos() }}</dd>
+      </div>
     </dl>
   }
 
-  <!-- Continúa donde quedaste -->
   @if (cursoEnProgreso(); as curso) {
-    <section class="seguir" banda-lado aria-label="Continúa donde quedaste">
-      <div class="seguir__cover" [style.backgroundImage]="'url(' + curso.imagen + ')'"></div>
-      <div class="seguir__cuerpo">
-        <h2 class="seguir__titulo">{{ curso.titulo }}</h2>
-        <p class="seguir__siguiente">
-          Sigue la clase {{ siguienteLeccionNumero(curso) }}: {{ siguienteLeccionTitulo(curso) }}
-        </p>
-        <app-medidor class="seguir__medidor" [valor]="curso.progreso" [maximo]="100" sobre="oscuro" etiqueta="Avance del curso" />
-        <p class="seguir__dato">
-          <span class="cifra">{{ curso.progreso }}%</span> ·
-          {{ leccionesHechas(curso) }} de {{ curso.lecciones.length }} clases ·
-          {{ minutosRestantes(curso) }} min por ver
-        </p>
-        <div class="seguir__acciones">
-          <button type="button" class="btn btn--lima" (click)="reanudar(curso)">
-            <app-icon nombre="play" [tamano]="16" />
-            Reanudar clase
-          </button>
-          <button type="button" class="btn btn--linea-clara" (click)="abrirCurso(curso)">
-            Ver el temario
-          </button>
+    @if (siguienteLeccion(); as leccion) {
+      <section class="seguir" banda-lado aria-labelledby="seguir-titulo">
+        <div class="seguir__cover" [style.backgroundImage]="'url(' + curso.imagen + ')'"></div>
+        <div class="seguir__cuerpo">
+          <h2 class="seguir__titulo" id="seguir-titulo">Continúa donde quedaste</h2>
+          <p class="seguir__curso">{{ curso.titulo }}</p>
+          <p class="seguir__siguiente">
+            Clase {{ curso.lecciones.indexOf(leccion) + 1 }} · {{ leccion.titulo }}
+          </p>
+          <app-medidor
+            class="seguir__medidor"
+            [valor]="curso.progreso"
+            [maximo]="100"
+            sobre="oscuro"
+            etiqueta="Avance del curso"
+          />
+          <p class="seguir__dato">
+            <span class="cifra">{{ curso.progreso }} %</span> · {{ leccionesHechas(curso) }} de
+            {{ curso.lecciones.length }} clases · {{ minutosRestantes(curso) }} min por ver
+          </p>
+          <div class="seguir__acciones">
+            <a
+              class="boton-lima"
+              [routerLink]="['/educacion/curso', curso.id, 'clase', leccion.id]"
+            >
+              <app-icon nombre="play" [tamano]="16" />
+              Reanudar clase
+            </a>
+            <a class="boton-fantasma" [routerLink]="['/educacion/curso', curso.id]"
+              >Ver el temario</a
+            >
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    }
   }
 </app-banda-seccion>
 
 <div class="aula">
-
-  <!-- ============ FILTROS ============ -->
-  <section class="rail" aria-label="Filtrar cursos">
-    <div class="chips">
-      @for (escuela of escuelas(); track escuela.id) {
-        <button
-          type="button"
-          class="chip"
-          [class.chip--on]="escuelaActiva() === escuela.slug"
-          [attr.aria-pressed]="escuelaActiva() === escuela.slug"
-          (click)="alternarEscuela(escuela.slug)"
-        >
-          {{ escuela.nombre }}
-        </button>
+  @if (cargaInicial || (conSesion && cargandoAvance() && !misCursos().length)) {
+    <span class="visualmente-oculto" role="status">Cargando…</span>
+  }
+  @if (conSesion && !error()) {
+    @let misCursosEnCarga = cargaInicial || (cargandoAvance() && !misCursos().length);
+    <section class="mis-cursos" aria-labelledby="mis-cursos-titulo" [attr.aria-busy]="misCursosEnCarga ? 'true' : null">
+      <h2 id="mis-cursos-titulo" class="escuela__nombre">Mis cursos</h2>
+      @if (misCursosEnCarga) {
+        <app-esqueleto [lineas]="2" ancho="18rem" />
+      } @else if (errorAvance() && !misCursos().length) {
+        <app-estado-vacio titulo="No pudimos cargar tu avance." [texto]="errorAvance()" icono="graduation-cap">
+          <app-boton variante="secundario" (accion)="recargarAvance()">Intentar de nuevo</app-boton>
+        </app-estado-vacio>
+      } @else if (misCursos().length) {
+        <ul class="mis-cursos__lista" role="list">
+          @for (curso of misCursos(); track curso.id) {
+            <li>
+              <a [routerLink]="['/educacion/curso', curso.id]">{{ curso.titulo }}</a>
+              <span class="cifra">{{ curso.progreso >= 100 ? 'Terminado' : curso.progreso + ' % de avance' }}</span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <app-estado-vacio titulo="Aún no tienes cursos empezados." icono="graduation-cap">
+          <app-boton (accion)="limpiarFiltros(); filtrosCursos.focus()">Explorar cursos</app-boton>
+        </app-estado-vacio>
       }
+    </section>
+  }
+  <!-- ============ FILTROS ============ -->
+  <section #filtrosCursos class="rail" aria-label="Filtrar cursos" tabindex="-1">
+    @if (escuelas().length) {
+      <div class="chips" role="group" aria-label="Escuela">
+        @for (escuela of escuelas(); track escuela.id) {
+          <button
+            type="button"
+            class="chip"
+            [class.chip--on]="escuelaActiva() === escuela.slug"
+            [attr.aria-pressed]="escuelaActiva() === escuela.slug"
+            (click)="alternarEscuela(escuela.slug)"
+          >
+            {{ escuela.nombre }}
+          </button>
+        }
+      </div>
+    }
 
-      <span class="chips__sep" aria-hidden="true"></span>
-
+    <div class="chips" role="group" aria-label="Nivel">
       @for (nivel of niveles; track nivel.id) {
         <button
           type="button"
@@ -82,9 +140,9 @@
           {{ nivel.etiqueta }}
         </button>
       }
+    </div>
 
-      <span class="chips__sep" aria-hidden="true"></span>
-
+    <div class="chips" role="group" aria-label="Formato">
       @for (formato of formatos; track formato.id) {
         <button
           type="button"
@@ -96,13 +154,13 @@
           {{ formato.etiqueta }}
         </button>
       }
-
-      @if (hayFiltros()) {
-        <button type="button" class="chip chip--reset" (click)="limpiarFiltros()">
-          Quitar filtros ({{ totalResultados() }})
-        </button>
-      }
     </div>
+
+    @if (hayFiltros()) {
+      <button type="button" class="chip chip--reset" (click)="limpiarFiltros()">
+        Quitar filtros ({{ totalResultados() }})
+      </button>
+    }
   </section>
 
   <!-- ============ ESCUELAS ============ -->
@@ -112,76 +170,101 @@
       <p>{{ error() }}</p>
       <button type="button" class="btn btn--play" (click)="cargar()">Intentar de nuevo</button>
     </section>
-  } @else if (cargando()) {
-    <section class="vacio" aria-live="polite">
-      <p>Cargando cursos…</p>
-    </section>
-  } @else {
-  @for (escuela of escuelasFiltradas(); track escuela.id) {
-    <section class="escuela">
-      <header class="escuela__head">
+  } @else if (cargaInicial) {
+    <section class="escuela" aria-busy="true" aria-label="Catálogo de cursos">
+      <header class="escuela__head" aria-hidden="true">
         <div>
-          <h2 class="escuela__nombre">{{ escuela.nombre }}</h2>
-          <p class="escuela__desc">{{ escuela.descripcion }}</p>
+          <app-esqueleto class="escuela__nombre" forma="titulo" ancho="14rem" />
+          <app-esqueleto class="escuela__desc" alto="1lh" ancho="18rem" />
         </div>
-        <span class="escuela__conteo">{{ escuela.cursos.length }} cursos</span>
       </header>
-
-      <div class="pista">
-        @for (curso of escuela.cursos; track curso.id) {
-          <article
-            class="curso"
-            tabindex="0"
-            role="link"
-            [attr.aria-label]="curso.titulo"
-            (click)="abrirCurso(curso)"
-            (keydown.enter)="abrirCurso(curso)"
-          >
-            <div class="curso__cover" [style.backgroundImage]="'url(' + curso.imagen + ')'">
-              <span class="curso__play" aria-hidden="true">
-                <svg viewBox="0 0 24 24" class="icon">
-                  <path d="M8 5.5v13l11-6.5-11-6.5z" fill="currentColor" />
-                </svg>
-              </span>
-              <span class="curso__dur">{{ curso.duracion }}</span>
-              @if (curso.progreso >= 100) {
-                <span class="curso__estado"><app-icon nombre="check-circle" [tamano]="14" /> Terminado</span>
-              }
-            </div>
-
+      <div class="pista" aria-hidden="true">
+        @for (tarjeta of [1, 2, 3]; track tarjeta) {
+          <article class="curso curso--cargando">
+            <app-esqueleto class="curso__cover" alto="100%" />
             <div class="curso__body">
-              <p class="curso__meta">{{ curso.nivel }} · {{ curso.formato }}</p>
-              <h3 class="curso__titulo">{{ curso.titulo }}</h3>
-              @if (curso.progreso > 0 && curso.progreso < 100) {
-                <div class="curso__avance">
-                  <app-medidor [valor]="curso.progreso" [maximo]="100" [plano]="true" [etiqueta]="'Avance de ' + curso.titulo" />
-                  <span class="cifra">{{ curso.progreso }} %</span>
-                </div>
-              }
-              <p class="curso__desc">{{ curso.descripcion }}</p>
-
-              <footer class="curso__pie">
-                <span class="avatar" aria-hidden="true">{{ curso.instructor.iniciales }}</span>
-                <span class="curso__profe">{{ curso.instructor.nombre }}</span>
-                <span class="curso__nota">{{ curso.calificacion }}</span>
-              </footer>
+              <app-esqueleto class="curso__meta" alto="1lh" ancho="55%" />
+              <app-esqueleto class="curso__titulo" alto="1lh" ancho="85%" />
+              <app-esqueleto class="curso__desc" [lineas]="3" />
+              <div class="curso__pie">
+                <app-esqueleto forma="circulo" alto="26px" ancho="26px" />
+                <app-esqueleto class="curso__profe" ancho="75%" />
+              </div>
             </div>
           </article>
         }
       </div>
     </section>
-  } @empty {
-    <section class="vacio">
-      <h2>No hay cursos con esos filtros</h2>
-      <p>
-        Buscaste “{{ terminoBusqueda() }}”. Prueba con otro tema o quita los filtros
-        para ver los {{ escuelas().length }} programas completos.
-      </p>
-      <button type="button" class="btn btn--play" (click)="limpiarFiltros()">
-        Ver todos los cursos
-      </button>
-    </section>
-  }
-  }
+  } @else {
+    @for (escuela of escuelasFiltradas(); track escuela.id) {
+      <section class="escuela">
+        <header class="escuela__head">
+          <div>
+            <h2 class="escuela__nombre">{{ escuela.nombre }}</h2>
+            <p class="escuela__desc">{{ escuela.descripcion }}</p>
+          </div>
+          <span class="escuela__conteo">{{ escuela.cursos.length }} cursos</span>
+        </header>
 
+        <div class="pista">
+          @for (curso of escuela.cursos; track curso.id) {
+            <article class="curso-marco">
+              <div appTarjetaFoco class="curso">
+                <div class="curso__cover" [style.backgroundImage]="'url(' + curso.imagen + ')'">
+                  <span class="curso__play" aria-hidden="true">
+                    <app-icon nombre="play" [tamano]="24" />
+                  </span>
+                  <span class="curso__dur">{{ curso.duracion }}</span>
+                  @if (curso.progreso >= 100) {
+                    <span class="curso__estado"
+                      ><app-icon nombre="check-circle" [tamano]="14" /> Terminado</span
+                    >
+                  }
+                </div>
+
+                <div class="curso__body">
+                  <p class="curso__meta">{{ curso.nivel }} · {{ curso.formato }}</p>
+                  <h3 class="curso__titulo">
+                    <a class="curso__enlace" [routerLink]="['/educacion/curso', curso.id]">{{
+                      curso.titulo
+                    }}</a>
+                  </h3>
+                  @if (curso.progreso > 0 && curso.progreso < 100) {
+                    <div class="curso__avance">
+                      <app-medidor
+                        [valor]="curso.progreso"
+                        [maximo]="100"
+                        [plano]="true"
+                        [etiqueta]="'Avance de ' + curso.titulo"
+                      />
+                      <span class="cifra">{{ curso.progreso }} %</span>
+                    </div>
+                  }
+                  <p class="curso__desc">{{ curso.descripcion }}</p>
+
+                  <footer class="curso__pie">
+                    <span class="avatar" aria-hidden="true">{{ curso.instructor.iniciales }}</span>
+                    <span class="curso__profe">{{ curso.instructor.nombre }}</span>
+                    @if (curso.calificacion > 0) {
+                      <span class="curso__nota">{{ curso.calificacion }}</span>
+                    }
+                  </footer>
+                </div>
+              </div>
+            </article>
+          }
+        </div>
+      </section>
+    } @empty {
+      @if (totalCursos()) {
+        <app-estado-vacio titulo="No hay cursos con esos filtros." icono="search">
+          <app-boton variante="secundario" (accion)="limpiarFiltros(); filtrosCursos.focus()">Ver todos los cursos</app-boton>
+        </app-estado-vacio>
+      } @else {
+        <app-estado-vacio titulo="Aún no hay cursos disponibles." icono="graduation-cap">
+          <app-boton variante="secundario" (accion)="cargar()">Actualizar catálogo</app-boton>
+        </app-estado-vacio>
+      }
+    }
+  }
 </div>

@@ -249,23 +249,6 @@ app-banda-seccion {
   outline-offset: 2px;
 }
 
-/* ---------- Estado vacío ---------- */
-.vacio {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  padding: 48px 24px;
-  border: 1px dashed var(--line-strong);
-  border-radius: var(--r-lg);
-  text-align: center;
-  color: var(--ink-soft);
-}
-
-.vacio p {
-  margin: 0;
-  max-width: 40ch;
-}
-
 /* ---------- Aviso ---------- */
 .aviso {
   display: flex;

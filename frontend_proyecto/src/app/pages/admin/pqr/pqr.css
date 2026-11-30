@@ -2,9 +2,6 @@
   display: block;
 }
 
-.sk-w80 { width: 80px; }
-.sk-w160 { width: 160px; }
-
 .estado-campo {
   margin-top: 18px;
   max-width: 260px;

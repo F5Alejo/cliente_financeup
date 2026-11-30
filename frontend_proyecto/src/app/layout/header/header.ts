@@ -1,9 +1,18 @@
-import { Component } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink, RouterLinkActive, Router } from '@angular/router';
+import { RouterLink, RouterLinkActive, Router, isActive } from '@angular/router';
 import { AuthService } from '../../services/auth';
 import { ToastService } from '../../shared/services/toast';
 import { IconComponent } from '../../shared/components/icon/icon';
+import { PaletaComandosComponent } from '../../shared/components/paleta-comandos/paleta-comandos';
 import { LogoComponent } from '../../shared/components/logo/logo';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@angular/aria/menu';
 
@@ -17,17 +26,80 @@ interface NavItem {
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive, IconComponent, LogoComponent, Menu, MenuItem, MenuTrigger, MenuContent],
+  imports: [
+    CommonModule,
+    RouterLink,
+    RouterLinkActive,
+    IconComponent,
+    LogoComponent,
+    Menu,
+    MenuItem,
+    MenuTrigger,
+    MenuContent,
+    PaletaComandosComponent,
+  ],
+  host: { '(document:keydown)': 'atajoPaleta($event)' },
   templateUrl: './header.html',
-  styleUrl: './header.css'
+  styleUrl: './header.css',
 })
 export class HeaderComponent {
   constructor(
     public authService: AuthService,
     private router: Router,
-    private toastService: ToastService
-  ) {}
+    private toastService: ToastService,
+  ) {
+    this.enAdmin = isActive('/admin', router, { paths: 'subset' });
+  }
 
+  private readonly enAdmin;
+  private readonly injector = inject(Injector);
+  private readonly botonPaleta = viewChild<ElementRef<HTMLButtonElement>>('botonPaleta');
+  private focoAnterior: HTMLElement | null = null;
+  readonly paletaAbierta = signal(false);
+
+  get puedeAbrirPaleta(): boolean {
+    return this.authService.estaAutenticado() && !this.enAdmin();
+  }
+
+  abrirPaleta(desde?: HTMLButtonElement): void {
+    if (!this.puedeAbrirPaleta || this.paletaAbierta()) return;
+
+    const boton = this.botonPaleta()?.nativeElement;
+    const documento = boton?.ownerDocument;
+    const activo = documento?.activeElement;
+    this.focoAnterior =
+      desde ??
+      (activo instanceof HTMLElement && activo !== documento?.body ? activo : (boton ?? null));
+    this.paletaAbierta.set(true);
+  }
+
+  cerrarPaleta(): void {
+    this.paletaAbierta.set(false);
+    const destino = this.focoAnterior;
+    this.focoAnterior = null;
+    // Un toque no siempre enfoca el botón. Restaura el origen al retirar el diálogo.
+    afterNextRender(
+      () => {
+        if (destino?.isConnected) destino.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
+  }
+
+  atajoPaleta(evento: KeyboardEvent): void {
+    const tieneModificador = evento.ctrlKey || evento.metaKey;
+    if (
+      !this.puedeAbrirPaleta ||
+      !tieneModificador ||
+      evento.altKey ||
+      evento.shiftKey ||
+      evento.key.toLowerCase() !== 'k'
+    )
+      return;
+
+    evento.preventDefault();
+    this.abrirPaleta();
+  }
 
   navItems: NavItem[] = [
     { label: 'Inicio', path: '/home', exact: true },

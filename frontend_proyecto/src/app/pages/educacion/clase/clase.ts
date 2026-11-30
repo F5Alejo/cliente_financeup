@@ -1,11 +1,15 @@
 import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
-import { Observable, catchError, finalize, map, of, switchMap, tap } from 'rxjs';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Observable, Subscription, catchError, finalize, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { Clase, Curso, Leccion } from '../educacion/educacion.model';
 import { EducacionService } from '../../../services/educacion';
 import { mensajeDeError } from '../../../services/api';
 import { ToastService } from '../../../shared/services/toast';
+import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
+import { BotonComponent } from '../../../shared/components/ui/boton/boton';
+import { IconComponent } from '../../../shared/components/icon/icon';
+import { MedidorComponent } from '../../../shared/graficas/medidor';
+import { EsqueletoComponent } from '../../../shared/components/ui/esqueleto/esqueleto';
 
 // La clase simulada avanza en 14 segundos, sin importar su duración real.
 const SEGUNDOS_SIMULADOS = 14;
@@ -13,7 +17,7 @@ const SEGUNDOS_SIMULADOS = 14;
 @Component({
   selector: 'app-clase',
   standalone: true,
-  imports: [CommonModule],
+  imports: [EsqueletoComponent, RouterLink, BandaSeccionComponent, BotonComponent, IconComponent, MedidorComponent],
   templateUrl: './clase.html',
   styleUrl: './clase.css',
 })
@@ -24,11 +28,14 @@ export class ClaseComponent implements OnDestroy {
   private readonly toastService = inject(ToastService);
 
   private cursoId = 0;
+  private leccionId = 0;
+  private peticionClase?: Subscription;
 
   // Signals: la pantalla cambia cuando responde el MID
   readonly curso = signal<Curso | null>(null); // temario con lo que ya vio el usuario
   readonly clase = signal<Clase | null>(null); // contenido de la clase abierta
   readonly errorCarga = signal('');
+  readonly cargando = signal(false);
   readonly guardando = signal(false);
 
   readonly reproduciendo = signal(false);
@@ -39,26 +46,38 @@ export class ClaseComponent implements OnDestroy {
     this.ruta.paramMap.subscribe((params) => {
       this.cursoId = Number(params.get('cursoId'));
       this.detener();
-      this.cargar(Number(params.get('leccionId')));
+      this.leccionId = Number(params.get('leccionId'));
+      this.cargar();
     });
   }
 
   ngOnDestroy(): void {
+    this.peticionClase?.unsubscribe();
     this.detener();
   }
 
   /** Pide la clase y el temario del curso al MID. */
-  private cargar(leccionId: number): void {
+  cargar(): void {
+    this.peticionClase?.unsubscribe();
     this.errorCarga.set('');
     this.clase.set(null);
+    this.cargando.set(true);
 
-    this.educacionService.obtenerClase(leccionId).subscribe({
-      next: (clase) => this.clase.set(clase),
-      error: (error) => this.errorCarga.set(mensajeDeError(error)),
-    });
-
-    this.recargarCurso().subscribe({
-      next: () => this.avance.set(this.leccion()?.completada ? 100 : 0),
+    // Se muestran juntos el contenido y su progreso, aunque respondan en distinto orden.
+    this.peticionClase = forkJoin({
+      clase: this.educacionService.obtenerClase(this.leccionId),
+      curso: this.educacionService.cargarCurso(this.cursoId),
+    }).pipe(finalize(() => this.cargando.set(false))).subscribe({
+      next: ({ clase, curso }) => {
+        this.curso.set(curso);
+        this.clase.set(clase);
+        const leccion = this.leccion();
+        if (!leccion) {
+          this.errorCarga.set('La clase no aparece en el temario de este curso.');
+          return;
+        }
+        this.avance.set(leccion.completada ? 100 : 0);
+      },
       error: (error) => this.errorCarga.set(mensajeDeError(error)),
     });
   }
@@ -147,6 +166,7 @@ export class ClaseComponent implements OnDestroy {
    * (así el % y las marcas salen de la base). Devuelve false si falló.
    */
   private marcarVista(): Observable<boolean> {
+    if (this.guardando()) return of(false);
     const leccion = this.leccion();
     if (!leccion || leccion.completada) return of(true);
 

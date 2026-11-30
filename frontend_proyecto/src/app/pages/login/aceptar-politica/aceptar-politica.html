@@ -42,9 +42,7 @@
         }
       </div>
 
-      <button type="submit" class="acceso-boton" [disabled]="cargando()">
-        {{ cargando() ? 'Guardando…' : 'Aceptar y continuar' }}
-      </button>
+      <app-boton class="acceso-boton" tipo="submit" [ancho]="true" [cargando]="cargando()">Aceptar y continuar</app-boton>
     </form>
 
     <p class="acceso-pie">¿No estás de acuerdo? <button type="button" class="acceso-enlace" (click)="salir()">Salir sin aceptar</button></p>

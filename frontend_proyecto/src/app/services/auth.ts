@@ -1,6 +1,6 @@
-import { inject, Injectable } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { map, Observable } from 'rxjs';
+import { defer, finalize, map, Observable } from 'rxjs';
 import { API_URL } from './api';
 import { VERSION_POLITICA } from '../shared/utils/politica';
 
@@ -139,6 +139,8 @@ const STORAGE_KEY = 'financeup_user';
 })
 export class AuthService {
   private http = inject(HttpClient);
+  private readonly consultasPerfil = signal(0);
+  readonly cargandoPerfil = computed(() => this.consultasPerfil() > 0);
   private usuarioActual: Usuario | null = null;
 
   constructor() {
@@ -210,7 +212,12 @@ export class AuthService {
 
   /** Trae el perfil del usuario que tiene la sesión. */
   obtenerPerfil(): Observable<Perfil> {
-    return this.http.get<Perfil>(`${API_URL}/perfil/${this.usuarioActual?.id}`);
+    return defer(() => {
+      this.consultasPerfil.update((cantidad) => cantidad + 1);
+      return this.http.get<Perfil>(`${API_URL}/perfil/${this.usuarioActual?.id}`).pipe(
+        finalize(() => this.consultasPerfil.update((cantidad) => cantidad - 1)),
+      );
+    });
   }
 
   /** Guarda los datos personales y deja el nombre nuevo en la sesión (lo usa el menú). */

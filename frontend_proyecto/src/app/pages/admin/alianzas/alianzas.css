@@ -2,11 +2,6 @@
   display: block;
 }
 
-.sk-w80 { width: 80px; }
-.sk-w120 { width: 120px; }
-.sk-w160 { width: 160px; }
-.sk-right { margin-left: auto; }
-
 .persona-datos {
   display: flex;
   flex-direction: column;
@@ -15,10 +10,6 @@
 
 .vistas {
   border-top: 0;
-}
-
-.toolbar-borde {
-  border-top: 1px solid var(--ui-border);
 }
 
 .opcional {

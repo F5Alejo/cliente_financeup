@@ -30,7 +30,7 @@ export class MenuAbiertoService {
 }
 
 const ANCHO_MENU = 236;
-const ALTO_ITEM = 38;
+const ALTO_ITEM = 44;
 let contador = 0;
 
 @Component({
@@ -70,7 +70,8 @@ export class RowMenuComponent {
 
     this.posicion.set({ arriba, izquierda });
     this.menus.abierto.set(this.id);
-    setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus());
+    setTimeout(() => this.host.nativeElement
+      .querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus({ preventScroll: true }));
   }
 
   elegir(accion: AccionMenu): void {
@@ -78,10 +79,16 @@ export class RowMenuComponent {
       return;
     }
     this.menus.abierto.set(null);
+    this.enfocarDisparador();
     this.seleccion.emit(accion.id);
   }
 
   navegar(evento: KeyboardEvent): void {
+    if (evento.key === 'Escape') {
+      this.menus.abierto.set(null);
+      this.enfocarDisparador();
+      return;
+    }
     if (evento.key !== 'ArrowDown' && evento.key !== 'ArrowUp') {
       return;
     }
@@ -91,5 +98,9 @@ export class RowMenuComponent {
     const actual = items.indexOf(document.activeElement as HTMLElement);
     const siguiente = evento.key === 'ArrowDown' ? (actual + 1) % items.length : (actual - 1 + items.length) % items.length;
     items[siguiente]?.focus();
+  }
+
+  private enfocarDisparador(): void {
+    this.host.nativeElement.querySelector<HTMLElement>('[aria-haspopup="menu"]')?.focus({ preventScroll: true });
   }
 }

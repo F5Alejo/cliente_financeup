@@ -5,14 +5,13 @@ import { Observable } from 'rxjs';
 import { mensajeDeError } from '../../../services/api';
 import { EducacionService } from '../../../services/educacion';
 import { Curso, FormatoCurso, NivelCurso } from '../../educacion/educacion/educacion.model';
-import { EstadoVacioComponent } from '../../../shared/components/estado-vacio/estado-vacio';
 import { IconComponent } from '../../../shared/components/icon/icon';
 import { KpiComponent } from '../../../shared/components/kpi/kpi';
 import { ModalComponent } from '../../../shared/components/modal/modal';
-import { PaginacionComponent } from '../../../shared/components/paginacion/paginacion';
 import { AccionMenu, RowMenuComponent } from '../../../shared/components/row-menu/row-menu';
+import { CeldaTablaDirective, ColumnaTabla, TablaAdminComponent } from '../../../shared/components/tabla-admin/tabla-admin';
 import { ToastService } from '../../../shared/services/toast';
-import { crearPaginador, enlazarConShell, normalizarTexto } from '../../../shared/utils/lista';
+import { enlazarConShell } from '../../../shared/utils/lista';
 
 interface FilaCurso {
   curso: Curso;
@@ -45,7 +44,7 @@ const MENSAJES_ERROR: Record<string, string> = {
 
 @Component({
   selector: 'app-admin-educacion',
-  imports: [FormsModule, ReactiveFormsModule, IconComponent, KpiComponent, ModalComponent, PaginacionComponent, EstadoVacioComponent, RowMenuComponent],
+  imports: [FormsModule, ReactiveFormsModule, IconComponent, KpiComponent, ModalComponent, RowMenuComponent, TablaAdminComponent, CeldaTablaDirective],
   templateUrl: './educacion.html',
   styleUrl: './educacion.css',
 })
@@ -59,7 +58,21 @@ export class AdminEducacionComponent {
   readonly formatos: FormatoCurso[] = ['Video', 'Artículo', 'Quiz'];
   readonly categorias = CATEGORIAS;
   readonly claseNivel = CLASE_NIVEL;
-  readonly esqueletos = [1, 2, 3, 4, 5];
+  readonly columnas: ColumnaTabla<FilaCurso>[] = [
+    { clave: 'curso', titulo: 'Curso', ordenable: true, valor: (f) => f.curso.titulo },
+    { clave: 'nivel', titulo: 'Nivel', ordenable: true, valor: (f) => f.curso.nivel },
+    { clave: 'formato', titulo: 'Formato', ordenable: true, valor: (f) => f.curso.formato },
+    { clave: 'duracion', titulo: 'Duración', valor: (f) => f.curso.duracion || null },
+    { clave: 'estudiantes', titulo: 'Estudiantes', ordenable: true, derecha: true, valor: (f) => f.curso.estudiantes },
+    { clave: 'acciones', titulo: 'Acciones', acciones: true },
+  ];
+  readonly accionesCurso: AccionMenu[] = [
+    { id: 'ver', etiqueta: 'Ver en el sitio', icono: 'eye' },
+    { id: 'editar', etiqueta: 'Editar', icono: 'pencil' },
+    { id: 'eliminar', etiqueta: 'Retirar del catálogo', icono: 'trash', peligro: true, separador: true },
+  ];
+  readonly identificar = (f: FilaCurso) => f.curso.id;
+  readonly buscarCurso = (f: FilaCurso) => `${f.curso.titulo} ${f.escuela}`;
 
   // Lista real: sale del catálogo del MID (GET /v1/cursos)
   escuelas = computed(() =>
@@ -71,6 +84,7 @@ export class AdminEducacionComponent {
     )
   );
   cargando = this.educacionService.cargando;
+  error = this.educacionService.error;
   busqueda = signal('');
   filtroEscuela = signal(0);
   filtroNivel = signal<NivelCurso | ''>('');
@@ -96,54 +110,30 @@ export class AdminEducacionComponent {
   });
   conCertificado = computed(() => this.filas().filter((f) => f.curso.certificado).length);
 
-  filtradas = computed(() => {
-    const texto = normalizarTexto(this.busqueda().trim());
+  filtroAdicional = computed(() => {
     const escuela = this.filtroEscuela();
     const nivel = this.filtroNivel();
-    return this.filas().filter(
-      (f) =>
-        (!texto || normalizarTexto(`${f.curso.titulo} ${f.escuela}`).includes(texto)) &&
-        (!escuela || f.escuelaId === escuela) &&
-        (!nivel || f.curso.nivel === nivel)
-    );
+    if (!escuela && !nivel) return null;
+    return (f: FilaCurso) => (!escuela || f.escuelaId === escuela) && (!nivel || f.curso.nivel === nivel);
   });
-
-  paginador = crearPaginador(() => this.filtradas().length);
-  visibles = computed(() =>
-    this.paginador.recortar(this.filtradas()).map((fila) => ({
-      fila,
-      acciones: [
-        { id: 'ver', etiqueta: 'Ver en el sitio', icono: 'eye' },
-        { id: 'editar', etiqueta: 'Editar', icono: 'pencil' },
-        { id: 'eliminar', etiqueta: 'Retirar del catálogo', icono: 'trash', peligro: true, separador: true },
-      ] as AccionMenu[],
-    }))
-  );
 
   constructor() {
     if (this.educacionService.escuelas().length === 0) {
-      this.educacionService.cargarCatalogo();
+      this.cargar();
     }
     enlazarConShell(
-      (texto) => this.filtrar(this.busqueda, texto),
+      (texto) => this.busqueda.set(texto),
       () => this.abrirFormulario()
     );
   }
 
-  filtrar<T>(senal: { set(valor: T): void }, valor: T): void {
-    senal.set(valor);
-    this.paginador.reiniciar();
+  cargar(): void {
+    this.educacionService.cargarCatalogo();
   }
 
-  hayFiltros(): boolean {
-    return !!(this.busqueda().trim() || this.filtroEscuela() || this.filtroNivel());
-  }
-
-  limpiarFiltros(): void {
-    this.busqueda.set('');
+  limpiarFiltrosAdicionales(): void {
     this.filtroEscuela.set(0);
     this.filtroNivel.set('');
-    this.paginador.reiniciar();
   }
 
   alElegirAccion(id: string, fila: FilaCurso): void {

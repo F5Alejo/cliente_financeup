@@ -126,6 +126,7 @@ app-banda-seccion {
 }
 
 .estado-tab {
+  min-height: 44px;
   padding: 10px 20px;
   background: none;
   border: none;
@@ -133,13 +134,18 @@ app-banda-seccion {
   font-family: inherit;
   font-size: 13.5px;
   font-weight: 600;
-  color: var(--tinta-2);
+  color: var(--ink-body);
   cursor: pointer;
   transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .estado-tab:hover {
   color: var(--tinta);
+}
+
+.estado-tab:focus-visible {
+  outline: 2px solid var(--brand-strong);
+  outline-offset: 2px;
 }
 
 .estado-tab.active {
@@ -154,6 +160,10 @@ app-banda-seccion {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
   gap: 20px;
+}
+
+.pqr-grid > app-estado-vacio {
+  grid-column: 1 / -1;
 }
 
 .pqr-card {
@@ -411,4 +421,12 @@ app-banda-seccion {
     flex: 1;
     padding: 10px 12px;
   }
+}
+
+.pqr-card--cargando {
+  pointer-events: none;
+  opacity: 1;
+  transform: none;
+  animation: none;
+  transition: none;
 }

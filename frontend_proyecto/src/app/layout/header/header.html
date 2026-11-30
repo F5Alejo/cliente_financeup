@@ -9,6 +9,7 @@
         *ngFor="let item of navItemsVisibles"
         [routerLink]="item.path"
         routerLinkActive="active"
+        ariaCurrentWhenActive="page"
         [routerLinkActiveOptions]="{ exact: item.exact }"
         class="nav-link"
       >
@@ -17,51 +18,67 @@
     </nav>
 
     @if (authService.estaAutenticado()) {
-      <div class="perfil-menu">
-        <button
-          type="button"
-          class="perfil-boton"
-          ngMenuTrigger
-          #disparador="ngMenuTrigger"
-          [menu]="menuPerfil"
-        >
-          <span class="perfil-avatar" aria-hidden="true">{{ iniciales }}</span>
-          <span class="perfil-nombre">{{ authService.obtenerNombre() }}</span>
-          <app-icon nombre="chevron-down" [tamano]="14" class="perfil-chevron" />
-        </button>
+      <div class="header-cuenta">
+        @if (puedeAbrirPaleta) {
+          <button
+            #botonPaleta
+            type="button"
+            class="boton-paleta"
+            aria-haspopup="dialog"
+            aria-keyshortcuts="Control+K Meta+K"
+            (click)="abrirPaleta(botonPaleta)"
+          >
+            <app-icon nombre="search" [tamano]="18" />
+            <span>Acciones rápidas</span>
+            <kbd>Ctrl K</kbd>
+          </button>
+        }
+        <div class="perfil-menu">
+          <button
+            type="button"
+            class="perfil-boton"
+            ngMenuTrigger
+            #disparador="ngMenuTrigger"
+            [menu]="menuPerfil"
+          >
+            <span class="perfil-avatar" aria-hidden="true">{{ iniciales }}</span>
+            <span class="perfil-nombre">{{ authService.obtenerNombre() }}</span>
+            <app-icon nombre="chevron-down" [tamano]="14" class="perfil-chevron" />
+          </button>
 
-        <div
-          ngMenu
-          #menuPerfil="ngMenu"
-          class="perfil-dropdown"
-          [class.abierto]="menuPerfil.visible()"
-          (itemSelected)="elegir($event)"
-        >
-          <ng-template ngMenuContent>
-            <div ngMenuItem value="perfil" class="perfil-item">
-              <app-icon nombre="user" [tamano]="16" /> Ver perfil
-            </div>
-            @if (esAdmin) {
-              <div ngMenuItem value="admin" class="perfil-item perfil-item-admin">
-                <app-icon nombre="settings" [tamano]="16" /> Panel de administrador
+          <div
+            ngMenu
+            #menuPerfil="ngMenu"
+            class="perfil-dropdown"
+            [class.abierto]="menuPerfil.visible()"
+            (itemSelected)="elegir($event)"
+          >
+            <ng-template ngMenuContent>
+              <div ngMenuItem value="perfil" class="perfil-item">
+                <app-icon nombre="user" [tamano]="16" /> Ver perfil
               </div>
-            }
-            <div ngMenuItem value="salir" class="perfil-item perfil-item-boton">
-              <app-icon nombre="log-out" [tamano]="16" /> Cerrar sesión
-            </div>
-          </ng-template>
+              @if (esAdmin) {
+                <div ngMenuItem value="admin" class="perfil-item perfil-item-admin">
+                  <app-icon nombre="settings" [tamano]="16" /> Panel de administrador
+                </div>
+              }
+              <div ngMenuItem value="salir" class="perfil-item perfil-item-boton">
+                <app-icon nombre="log-out" [tamano]="16" /> Cerrar sesión
+              </div>
+            </ng-template>
+          </div>
         </div>
       </div>
     } @else {
       <div class="auth-actions">
-        <a routerLink="/login" class="btn-login">
-          Iniciar sesión
-        </a>
+        <a routerLink="/login" class="btn-login"> Iniciar sesión </a>
 
-        <a routerLink="/register" class="btn-register">
-          Regístrate
-        </a>
+        <a routerLink="/register" class="btn-register"> Regístrate </a>
       </div>
     }
   </div>
 </header>
+
+@if (puedeAbrirPaleta && paletaAbierta()) {
+  <app-paleta-comandos (cerrar)="cerrarPaleta()" />
+}

@@ -1,3 +1,4 @@
+import { BotonComponent } from '../../../shared/components/ui/boton/boton';
 import { Component, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -13,7 +14,7 @@ type Paso = 'correo' | 'codigo' | 'listo';
 
 @Component({
   selector: 'app-recuperar-contrasena',
-  imports: [FormsModule, RouterLink, BandaSeccionComponent, IconComponent],
+  imports: [BotonComponent, FormsModule, RouterLink, BandaSeccionComponent, IconComponent],
   templateUrl: './recuperar-contrasena.html',
   styleUrl: '../acceso.css',
 })
@@ -49,6 +50,7 @@ export class RecuperarContrasena {
   // ---------- Paso 1: pedir el código ----------
 
   enviarCodigo(): void {
+    if (this.cargando()) return;
     this.errorMessage.set('');
     if (!this.email.trim()) {
       this.errorMessage.set('Escribe el correo con el que te registraste.');
@@ -73,6 +75,7 @@ export class RecuperarContrasena {
   // ---------- Paso 2: código y contraseña nueva ----------
 
   guardarPassword(): void {
+    if (this.cargando()) return;
     this.errorMessage.set('');
 
     if (!/^\d{6}$/.test(this.codigo.trim())) {

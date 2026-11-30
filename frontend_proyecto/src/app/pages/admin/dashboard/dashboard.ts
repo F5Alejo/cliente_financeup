@@ -10,7 +10,6 @@ import { KpiComponent, TendenciaKpi } from '../../../shared/components/kpi/kpi';
 import { ActividadAdminService, ModuloAdmin } from '../../../shared/services/actividad-admin';
 import { AdminBusquedaService } from '../../../shared/services/admin-busqueda';
 import { diasDesde, formatearFechaHora, parsearFecha, tiempoRelativo } from '../../../shared/utils/fechas';
-import { simularCarga } from '../../../shared/utils/lista';
 
 type Tono = 'primary' | 'warning' | 'danger' | 'neutral';
 
@@ -93,7 +92,14 @@ export class AdminDashboardComponent {
   }
 
   readonly esqueletos = [1, 2, 3, 4, 5];
-  cargando = simularCarga();
+  // El skeleton se ve mientras llega alguna de las listas del MID
+  readonly cargando = computed(
+    () =>
+      this.usuariosService.cargando() ||
+      this.pqrService.cargando() ||
+      this.alianzasService.cargando() ||
+      this.actividadAdmin.cargando()
+  );
 
   private usuarios = computed(() => {
     this.usuariosService.cambios();

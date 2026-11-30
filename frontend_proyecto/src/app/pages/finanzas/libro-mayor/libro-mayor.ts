@@ -1,3 +1,4 @@
+import { finalize } from 'rxjs';
 import { Component, ElementRef, Injector, afterNextRender, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import * as XLSX from 'xlsx'; // Librería para leer/escribir archivos Excel (.xlsx) en el navegador
@@ -6,7 +7,10 @@ import { CursoBannerComponent } from '../../../shared/components/curso-banner/cu
 import { FinanzasService, Movimiento } from '../../../services/finanzas';
 import { DatosMovimiento, FormularioMovimientoComponent } from './formulario-movimiento/formulario-movimiento';
 import { ToastService } from '../../../shared/services/toast';
+import { mensajeDeError } from '../../../services/api';
+import { EstadoVacioComponent } from '../../../shared/components/estado-vacio/estado-vacio';
 import { MonedaPipe } from '../../../pipes/moneda.pipe';
+import { CifraAnimadaComponent } from '../../../shared/components/cifra-animada/cifra-animada';
 import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
 import { IconComponent, NombreIcono } from '../../../shared/components/icon/icon';
 import { BotonComponent } from '../../../shared/components/ui/boton/boton';
@@ -14,6 +18,7 @@ import { GraficaLineaComponent, PuntoLinea } from '../../../shared/graficas/graf
 import { BarraPartesComponent, Parte } from '../../../shared/graficas/barra-partes';
 import { MedidorComponent } from '../../../shared/graficas/medidor';
 import { ModalComponent } from '../../../shared/components/modal/modal';
+import { EsqueletoComponent } from '../../../shared/components/ui/esqueleto/esqueleto';
 
 /**
  * COMPONENTE: Libro Mayor
@@ -47,6 +52,8 @@ type ColumnaOrden = 'fecha' | 'concepto' | 'categoria' | 'tipo' | 'valor';
 @Component({
   selector: 'app-libro-mayor',
   imports: [
+    CifraAnimadaComponent,
+    EsqueletoComponent,
     FinanzasMenuComponent,
     FormsModule,
     CursoBannerComponent,
@@ -59,6 +66,7 @@ type ColumnaOrden = 'fecha' | 'concepto' | 'categoria' | 'tipo' | 'valor';
     BarraPartesComponent,
     MedidorComponent,
     ModalComponent,
+    EstadoVacioComponent,
   ],
   templateUrl: './libro-mayor.html',
   styleUrls: ['../finanzas-pagina.css', './libro-mayor.css'],
@@ -84,10 +92,26 @@ export class LibroMayorComponent {
     'Ahorro', 'Otros',
   ];
 
-  /** Los movimientos reales viven en el service compartido con Finanzas;
+  readonly guardando = signal(false);
+  readonly importando = signal(false);
+  readonly error = this.finanzasService.error;
+  readonly cargando = this.finanzasService.cargando;
+  get cargaInicial(): boolean {
+    return this.cargando() && this.movimientos.length === 0;
+  }
+
+  constructor() {
+    this.finanzasService.cargar();
+  }
+
+  recargar(): void {
+    this.finanzasService.cargar();
+  }
+
+  /** Los movimientos viven en el service compartido con Finanzas (los trae del MID);
    *  este getter es solo una "ventana" de lectura hacia ellos. */
   get movimientos(): Movimiento[] {
-    return this.finanzasService.movimientos;
+    return this.finanzasService.movimientos();
   }
 
   /** ----- Filtros y búsqueda -----
@@ -324,20 +348,29 @@ export class LibroMayorComponent {
   }
 
   cerrarFormulario(): void {
+    if (this.guardando()) return;
     this.mostrarFormulario.set(false);
   }
 
-  /** Recibe los datos ya validados y los guarda en el service compartido. */
+  /** Recibe los datos ya validados y los guarda en el backend (por el service compartido). */
   guardarMovimiento(datos: DatosMovimiento): void {
+    if (this.guardando()) return;
+    this.guardando.set(true);
     const enEdicion = this.movimientoEnEdicion();
-    if (enEdicion) {
-      this.finanzasService.editarMovimiento(enEdicion.id, datos);
-      this.emitirMensaje('exito', 'Movimiento actualizado.');
-    } else {
-      this.finanzasService.agregarMovimiento(datos);
-      this.emitirMensaje('exito', datos.tipo === 'gasto' ? 'Gasto registrado.' : 'Ingreso registrado.');
-    }
-    this.mostrarFormulario.set(false);
+    const peticion = enEdicion
+      ? this.finanzasService.editarMovimiento(enEdicion.id, datos)
+      : this.finanzasService.agregarMovimiento(datos);
+    const mensaje = enEdicion
+      ? 'Movimiento actualizado.'
+      : datos.tipo === 'gasto' ? 'Gasto registrado.' : 'Ingreso registrado.';
+
+    peticion.pipe(finalize(() => this.guardando.set(false))).subscribe({
+      next: () => {
+        this.emitirMensaje('exito', mensaje);
+        this.mostrarFormulario.set(false);
+      },
+      error: (error) => this.emitirMensaje('error', mensajeDeError(error)),
+    });
   }
 
   /** ----- Eliminar con confirmación -----
@@ -363,10 +396,17 @@ export class LibroMayorComponent {
   confirmarEliminar(): void {
     const id = this.idAEliminar();
     if (id === null) return;
-    this.finanzasService.eliminarMovimiento(id);
-    this.idAEliminar.set(null);
-    this.emitirMensaje('exito', 'Movimiento eliminado.');
-    this.enfocarDespues('#mov-titulo');
+    this.finanzasService.eliminarMovimiento(id).subscribe({
+      next: () => {
+        this.idAEliminar.set(null);
+        this.emitirMensaje('exito', 'Movimiento eliminado.');
+        this.enfocarDespues('#mov-titulo');
+      },
+      error: (error) => {
+        this.idAEliminar.set(null);
+        this.emitirMensaje('error', mensajeDeError(error));
+      },
+    });
   }
 
   /** ----- Mensajes de éxito / error (toast) -----
@@ -501,6 +541,7 @@ export class LibroMayorComponent {
   }
 
   cerrarImportador(): void {
+    if (this.importando()) return;
     this.mostrarImportador.set(false);
   }
 
@@ -625,16 +666,25 @@ export class LibroMayorComponent {
     lector.readAsArrayBuffer(archivo);
   }
 
-  /** Agrega al service compartido solo los registros que pasaron la validación. */
+  /** Manda al MID solo los registros que pasaron la validación (el MID los revisa otra vez). */
   confirmarImportacion(): void {
     const resultado = this.resultadoImportacion();
-    if (!resultado || resultado.validos.length === 0) return;
-    this.finanzasService.agregarMovimientos(resultado.validos);
-    console.log('[Libro mayor] Movimientos importados desde Excel:', {
-      cantidad: resultado.validos.length,
-      movimientos: resultado.validos,
+    if (this.importando() || !resultado?.validos.length) return;
+    this.importando.set(true);
+    this.finanzasService.agregarMovimientos(resultado.validos).pipe(
+      finalize(() => this.importando.set(false)),
+    ).subscribe({
+      next: (respuesta) => {
+        const rechazados = respuesta.errores?.length ?? 0;
+        this.emitirMensaje(
+          'exito',
+          `${respuesta.guardados} movimiento(s) importado(s) correctamente.` +
+            (rechazados ? ` ${rechazados} fila(s) no pasaron la revisión del servidor.` : ''),
+        );
+        this.importando.set(false);
+        this.cerrarImportador();
+      },
+      error: (error) => this.emitirMensaje('error', mensajeDeError(error)),
     });
-    this.emitirMensaje('exito', `${resultado.validos.length} movimiento(s) importado(s) correctamente.`);
-    this.cerrarImportador();
   }
 }
