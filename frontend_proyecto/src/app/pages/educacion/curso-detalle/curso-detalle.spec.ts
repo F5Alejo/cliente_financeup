@@ -40,6 +40,17 @@ describe('CursoDetalleComponent', () => {
 
     expect(raiz.querySelector('[aria-busy="true"]')).toBeNull();
     expect(raiz.textContent).toContain('No pudimos abrir este curso');
+
+    fixture.componentInstance.cargarCurso();
+    http.expectOne(`${API_URL}/cursos/7`).flush({
+      id: 7, titulo: 'Presupuesto personal', descripcion: 'Organiza tus gastos.',
+      imagen: '/assets/img/educacion/presupuesto.webp', instructor: { nombre: 'Instructora' },
+    });
+    await fixture.whenStable();
+    expect(raiz.querySelector('main')).toBeNull();
+    const portada = raiz.querySelector('.panel__cover img');
+    expect(portada?.getAttribute('src')).toBe('assets/img/educacion/presupuesto.webp');
+    expect(portada?.getAttribute('fetchpriority')).toBe('high');
     http.verify();
   });
 });

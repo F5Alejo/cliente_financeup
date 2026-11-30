@@ -37,7 +37,7 @@
   </div>
 </app-banda-seccion>
 
-<main class="panel">
+<div class="panel">
   @if (error()) {
     <app-estado-vacio titulo="No pudimos cargar tus inversiones." [texto]="error()" icono="trending-up">
       <app-boton variante="secundario" (accion)="recargar()">Intentar de nuevo</app-boton>
@@ -244,4 +244,4 @@
     class="panel__curso"
     texto="¿Cómo se reparte y se rebalancea un portafolio sin perder plata en el intento?"
     cursoId="gestion-portafolio" />
-</main>
+</div>

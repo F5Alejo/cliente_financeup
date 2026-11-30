@@ -1,7 +1,7 @@
 <div class="admin-ui shell" [class.colapsado]="colapsado()">
-  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <a class="saltar" href="#contenido" [inert]="menuMovil()" (click)="$event.preventDefault(); enfocarContenido()">Saltar al contenido</a>
 
-  <aside class="sidebar" [class.abierto]="menuMovil()" aria-label="Navegación de administración">
+  <aside id="menu-admin" class="sidebar" [class.abierto]="menuMovil()" aria-label="Navegación de administración">
     <div class="sidebar-marca">
       <a routerLink="/admin" class="marca" aria-label="FinanceUp, ir al dashboard">
         <app-logo class="marca-completa" decorativo />
@@ -12,12 +12,16 @@
         class="icon-btn colapsar"
         [attr.aria-label]="colapsado() ? 'Expandir menú lateral' : 'Contraer menú lateral'"
         [attr.aria-expanded]="!colapsado()"
+        aria-controls="menu-admin"
         (click)="alternarColapso()">
         <app-icon nombre="panel-left" [tamano]="18" />
       </button>
+      <button #cerrarMenu type="button" class="icon-btn cerrar-menu" aria-label="Cerrar menú" (click)="cerrarMenuMovil()">
+        <app-icon nombre="x" [tamano]="20" />
+      </button>
     </div>
 
-    <nav class="sidebar-nav">
+    <nav class="sidebar-nav" aria-label="Secciones del panel">
       @for (grupo of gruposVisibles; track grupo.titulo) {
         <div class="grupo">
           <p class="grupo-titulo">{{ grupo.titulo }}</p>
@@ -29,6 +33,7 @@
                 routerLinkActive="activo"
                 ariaCurrentWhenActive="page"
                 [routerLinkActiveOptions]="{ exact: !!item.exacto }"
+                [attr.aria-label]="item.etiqueta"
                 [attr.title]="colapsado() ? item.etiqueta : null">
                 <app-icon [nombre]="item.icono" [tamano]="19" />
                 <span class="etiqueta">{{ item.etiqueta }}</span>
@@ -46,7 +51,7 @@
     </nav>
 
     <div class="sidebar-pie">
-      <a class="nav-item" routerLink="/centro-ayuda" [attr.title]="colapsado() ? 'Ayuda' : null">
+      <a class="nav-item" routerLink="/centro-ayuda" [attr.aria-label]="colapsado() ? 'Ayuda' : null" [attr.title]="colapsado() ? 'Ayuda' : null">
         <app-icon nombre="help-circle" [tamano]="19" />
         <span class="etiqueta">Ayuda</span>
       </a>
@@ -59,7 +64,7 @@
         </div>
       </div>
 
-      <button type="button" class="nav-item cerrar-sesion" (click)="cerrarSesion()" [attr.title]="colapsado() ? 'Cerrar sesión' : null">
+      <button type="button" class="nav-item cerrar-sesion" (click)="cerrarSesion()" [attr.aria-label]="colapsado() ? 'Cerrar sesión' : null" [attr.title]="colapsado() ? 'Cerrar sesión' : null">
         <app-icon nombre="log-out" [tamano]="19" />
         <span class="etiqueta">Cerrar sesión</span>
       </button>
@@ -67,17 +72,19 @@
   </aside>
 
   @if (menuMovil()) {
-    <div class="sidebar-fondo" (click)="menuMovil.set(false)"></div>
+    <div class="sidebar-fondo" aria-hidden="true" (click)="cerrarMenuMovil()"></div>
   }
 
-  <div class="principal">
+  <div class="principal" [inert]="menuMovil()">
     <header class="topbar">
       <button
+        #abrirMenu
         type="button"
         class="icon-btn menu-movil"
         aria-label="Abrir menú"
+        aria-controls="menu-admin"
         [attr.aria-expanded]="menuMovil()"
-        (click)="menuMovil.set(true)">
+        (click)="abrirMenuMovil()">
         <app-icon nombre="menu" [tamano]="20" />
       </button>
 
@@ -94,12 +101,11 @@
       </div>
 
       <form class="busqueda-global" role="search" (submit)="$event.preventDefault(); buscar()">
-        <app-icon nombre="search" [tamano]="16" />
+        <label for="busqueda-admin">Buscar en el panel</label>
         <input
+          id="busqueda-admin"
           type="search"
           class="input"
-          placeholder="Buscar en el panel"
-          aria-label="Buscar en el panel"
           [value]="busqueda()"
           (input)="busqueda.set($any($event.target).value)" />
       </form>
@@ -141,7 +147,7 @@
       </div>
     </header>
 
-    <main id="contenido" class="contenido" tabindex="-1">
+    <main #contenidoAdmin id="contenido" class="contenido" tabindex="-1">
       <router-outlet />
     </main>
   </div>

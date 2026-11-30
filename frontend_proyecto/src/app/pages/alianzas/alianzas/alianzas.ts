@@ -121,6 +121,8 @@ export class AlianzasComponent {
       .sort((a, b) => b.compatibilidad - a.compatibilidad);
   });
 
+  readonly productoImagenPrioritaria = computed(() => this.productos().find((producto) => producto.imagen)?.id);
+
   /** La tabla comparativa solo aparece cuando hay una familia elegida con varios productos. */
   readonly comparables = computed<Oferta[]>(() => {
     const familia = this.familiaActiva();

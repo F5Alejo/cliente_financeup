@@ -263,7 +263,16 @@ test('un GET fallido muestra el aviso y el mensaje del MID', async ({ page }) =>
 });
 
 test('la página no se desborda a lo ancho (sin scroll horizontal)', async ({ page }) => {
+  await page.route('**/v1/cursos', (ruta) => ruta.fulfill({ json: [{
+    id: 1, nombre: 'Finanzas personales',
+    cursos: [{
+      id: 7, slug: 'tarjetas-responsable', titulo: 'Uso responsable de tarjetas', duracion: '15 minutos',
+      imagen: '/assets/img/educacion/tarjeta-credito.webp', instructor: 'Instructora',
+    }],
+  }] }));
   await abrirLibroMayor(page);
+  await expect(page.getByRole('main')).toHaveCount(1);
+  await expect(page.locator('app-curso-banner img')).toHaveAttribute('loading', 'lazy');
   const anchos = await page.evaluate(() => ({
     pagina: document.documentElement.scrollWidth,
     ventana: document.documentElement.clientWidth,

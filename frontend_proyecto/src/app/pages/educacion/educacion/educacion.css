@@ -89,9 +89,8 @@ app-banda-seccion {
 .seguir__cover {
   aspect-ratio: 1;
   border-radius: var(--r-md);
+  overflow: hidden;
   background-color: var(--verde-800);
-  background-size: cover;
-  background-position: center;
 }
 
 .seguir__titulo {
@@ -336,8 +335,6 @@ app-banda-seccion {
 .curso__cover {
   position: relative;
   height: 146px;
-  background-size: cover;
-  background-position: center;
   /* Si la imagen no carga queda el verde de marca, no un gris vacío */
   background-color: var(--verde-800);
 }

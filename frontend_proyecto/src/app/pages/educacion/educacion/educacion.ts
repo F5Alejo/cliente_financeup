@@ -157,6 +157,11 @@ export class EducacionComponent implements OnInit {
     return leccion && !leccion.completada ? leccion : null;
   });
 
+  readonly cursoImagenPrioritaria = computed(() => {
+    if (this.cursoEnProgreso()?.imagen && this.siguienteLeccion()) return undefined;
+    return this.escuelasFiltradas().flatMap((escuela) => escuela.cursos).find((curso) => curso.imagen)?.id;
+  });
+
   // ---------------------------------------------------------------------
   // AVANCE (cifras de la banda y horizonte)
   // ---------------------------------------------------------------------
