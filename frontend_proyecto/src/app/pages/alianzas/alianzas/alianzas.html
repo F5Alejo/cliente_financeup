@@ -1,63 +1,84 @@
 <app-banda-seccion
-  titulo="Compara antes de pedir,"
-  acento="solicita en un solo lugar."
+  titulo="Antes de solicitar,"
+  acento="compara."
   texto="Reunimos los créditos, tarjetas y cuentas de los aliados de FinanceUp con sus condiciones completas: tasa, plazo, tarifas y requisitos. Sin letra menuda."
   [serie]="horizonteTasas()"
 >
-  <label class="banda-buscador">
+  <label class="banda-buscador-etiqueta" for="buscar-productos">Buscar productos</label>
+  <div class="banda-buscador">
     <app-icon nombre="search" [tamano]="20" />
-    <span class="visualmente-oculto">Buscar productos</span>
     <input
+      id="buscar-productos"
       type="search"
       placeholder="Busca un aliado o un producto"
       [value]="busqueda()"
       (input)="busqueda.set($any($event.target).value)"
     />
-  </label>
+  </div>
 
   <dl class="banda-cifras" banda-lado>
     <div>
-      <dt>Aliados vigentes</dt>
-      <dd>@if (cargaInicial()) { <app-esqueleto ancho="5ch" alto="1lh" /> } @else { {{ totalAliados() }} }</dd>
+      <dt>Productos vigentes</dt>
+      <dd>
+        @if (cargaInicial()) {
+          <app-esqueleto ancho="5ch" alto="1lh" />
+        } @else {
+          {{ totalProductos() }}
+        }
+      </dd>
     </div>
-    <div>
-      <dt>Tasa más baja</dt>
-      <dd>@if (cargaInicial()) { <app-esqueleto ancho="5ch" alto="1lh" /> } @else { {{ formatTasa(tasaMinima()) }} }</dd>
-    </div>
-    <div>
-      <dt>Aprobación más rápida</dt>
-      <dd>@if (cargaInicial()) { <app-esqueleto ancho="5ch" alto="1lh" /> } @else { {{ aprobacionRapida() }} }</dd>
-    </div>
+    @if (cargaInicial() || tasaMinima() !== null) {
+      <div>
+        <dt>Tasa más baja</dt>
+        <dd>
+          @if (cargaInicial()) {
+            <app-esqueleto ancho="5ch" alto="1lh" />
+          } @else {
+            {{ formatTasa(tasaMinima()) }}
+          }
+        </dd>
+      </div>
+    }
+    @if (aprobacionInmediata()) {
+      <div>
+        <dt>Aprobación más rápida</dt>
+        <dd>Inmediata</dd>
+      </div>
+    }
   </dl>
 </app-banda-seccion>
 
 <div class="vitrina">
-
   <!-- Familias de producto -->
-  <nav class="familias" id="catalogo" aria-label="Tipo de producto">
-    @for (familia of familias; track familia) {
-      <button
-        type="button"
-        class="familia"
-        [class.familia--on]="familiaActiva() === familia"
-        (click)="seleccionarFamilia(familia)"
-      >
-        {{ familia }}
-        @if (!cargaInicial()) { <span class="familia__n">{{ conteoFamilia(familia) }}</span> }
-      </button>
-    }
-  </nav>
+  @if (familias().length > 2) {
+    <div class="familias" role="group" aria-label="Tipo de producto">
+      @for (familia of familias(); track familia) {
+        <button
+          type="button"
+          class="familia"
+          [class.familia--on]="familiaActiva() === familia"
+          [attr.aria-pressed]="familiaActiva() === familia"
+          (click)="seleccionarFamilia(familia)"
+        >
+          {{ familia }}
+          @if (!cargaInicial()) {
+            <span class="familia__n">{{ conteoFamilia(familia) }}</span>
+          }
+        </button>
+      }
+    </div>
+  }
 
   <!-- Filtros secundarios -->
   <section class="filtros">
-
-    <div class="filtros__grupo">
-      <span class="filtros__label">Beneficio</span>
+    <div class="filtros__grupo" role="group" aria-label="Beneficio">
+      <span class="filtros__label" aria-hidden="true">Beneficio</span>
       @for (beneficio of beneficios; track beneficio) {
         <button
           type="button"
           class="tag"
           [class.tag--on]="beneficioSeleccionado() === beneficio"
+          [attr.aria-pressed]="beneficioSeleccionado() === beneficio"
           (click)="alternarBeneficio(beneficio)"
         >
           {{ beneficio }}
@@ -65,13 +86,14 @@
       }
     </div>
 
-    <div class="filtros__grupo">
-      <span class="filtros__label">Tu perfil</span>
+    <div class="filtros__grupo" role="group" aria-label="Tu perfil">
+      <span class="filtros__label" aria-hidden="true">Tu perfil</span>
       @for (perfil of perfiles; track perfil) {
         <button
           type="button"
           class="tag"
           [class.tag--on]="perfilSeleccionado() === perfil"
+          [attr.aria-pressed]="perfilSeleccionado() === perfil"
           (click)="alternarPerfil(perfil)"
         >
           {{ perfil }}
@@ -86,15 +108,21 @@
 
   <!-- Solicitudes que ya radicó el usuario -->
   @let solicitudesEnCarga = cargandoSolicitudes() && !misSolicitudes().length;
-  @if (conSesion && (misSolicitudes().length > 0 || errorSolicitudes() || solicitudesEnCarga)) {
-    <section class="mis-solicitudes" aria-labelledby="mis-solicitudes-titulo">
+  @if (conSesion) {
+    <section id="mis-solicitudes" class="mis-solicitudes" aria-labelledby="mis-solicitudes-titulo">
       <h2 id="mis-solicitudes-titulo" class="comparativo__titulo">Mis solicitudes</h2>
 
       @if (errorSolicitudes()) {
-        <p class="conteo" role="alert">No pudimos cargar tus solicitudes: {{ errorSolicitudes() }}</p>
-        <button type="button" class="btn btn--solido" (click)="recargarSolicitudes()">Intentar de nuevo</button>
-      } @else {
-        @if (solicitudesEnCarga) { <span class="visualmente-oculto" role="status">Cargando…</span> }
+        <p class="conteo" role="alert">
+          No pudimos cargar tus solicitudes: {{ errorSolicitudes() }}
+        </p>
+        <button type="button" class="btn btn--solido" (click)="recargarSolicitudes()">
+          Intentar de nuevo
+        </button>
+      } @else if (solicitudesEnCarga || misSolicitudes().length) {
+        @if (solicitudesEnCarga) {
+          <span class="visualmente-oculto" role="status">Cargando…</span>
+        }
         <div class="comparativo__scroll">
           <table class="tabla">
             <thead>
@@ -121,16 +149,20 @@
                   <tr>
                     <td class="mis-solicitudes__radicado">{{ solicitud.radicado }}</td>
                     <td>{{ solicitud.producto }}</td>
-                    <td>{{ formatPesos(solicitud.monto) }}</td>
+                    <td>{{ solicitud.monto | moneda }}</td>
                     <td>{{ solicitud.plazoMeses }} meses</td>
                     <td>{{ solicitud.fecha }}</td>
-                    <td><span class="mis-solicitudes__estado">{{ solicitud.estado }}</span></td>
+                    <td>
+                      <span class="mis-solicitudes__estado">{{ solicitud.estado }}</span>
+                    </td>
                   </tr>
                 }
               }
             </tbody>
           </table>
         </div>
+      } @else {
+        <p class="conteo">Aún no has radicado solicitudes de productos.</p>
       }
     </section>
   }
@@ -173,157 +205,196 @@
       </div>
     </section>
   } @else {
-  <p class="conteo">{{ productos().length }} productos disponibles</p>
+    <p class="conteo">{{ productos().length }} productos disponibles</p>
 
-  <div class="lista">
-    @for (producto of productos(); track producto.id) {
-      <article class="producto">
-        <div class="producto__id">
-          @if (producto.imagen) {
-            <img class="producto__foto" [src]="producto.imagen" alt="" loading="lazy" width="208" height="124" />
-          }
-          <span class="marca" [style.background]="producto.logoBg">{{ producto.logoText }}</span>
-          <p class="producto__aliado">{{ producto.aliado }}</p>
-          <p class="producto__familia">{{ producto.categoria }}</p>
-          @if (producto.destacada) {
-            <span class="sello">Recomendado para ti</span>
-          }
-        </div>
-
-        <div class="producto__cuerpo">
-          <h2 class="producto__promesa">{{ producto.promesa }}</h2>
-          <p class="producto__desc">{{ producto.descripcion }}</p>
-
-          <ul class="beneficios">
-            @for (caracteristica of producto.caracteristicas; track caracteristica) {
-              <li>
-                <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
-                  <path d="M4 12.5l5 5 11-11" fill="none" stroke="currentColor"
-                        stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-                {{ caracteristica }}
-              </li>
+    <div class="lista">
+      @for (producto of productos(); track producto.id) {
+        <article appTarjetaFoco class="producto">
+          <div class="producto__id">
+            @if (producto.imagen) {
+              <img
+                class="producto__foto"
+                [src]="producto.imagen"
+                alt=""
+                loading="lazy"
+                width="208"
+                height="124"
+              />
             }
-          </ul>
-        </div>
-
-        <div class="producto__ficha">
-          <dl class="ficha">
-            <div>
-              <dt>Tasa</dt>
-              <dd>{{ formatTasa(producto.tasaDesde) }}</dd>
-            </div>
-            <div>
-              <dt>Monto</dt>
-              <dd>{{ formatMonto(producto.montoMaximo) }}</dd>
-            </div>
-            <div>
-              <dt>Plazo</dt>
-              <dd>{{ formatPlazo(producto.plazoMaximo) }}</dd>
-            </div>
-            <div>
-              <dt>Respuesta</dt>
-              <dd>{{ producto.aprobacion }}</dd>
-            </div>
-          </dl>
-
-          <div class="producto__acciones">
-            <button type="button" class="btn btn--solido" (click)="solicitar(producto)">
-              {{ producto.ctaPrimaria }}
-            </button>
-            <button type="button" class="btn btn--enlace" (click)="verProducto(producto)">
-              Conocer el producto
-              <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
-                <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"
-                      stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-            </button>
+            <span class="marca" [style.background]="producto.logoBg">{{ producto.logoText }}</span>
+            <p class="producto__aliado">{{ producto.aliado }}</p>
+            <p class="producto__familia">{{ producto.categoria }}</p>
+            @if (producto.id === productoMenorTasa()) {
+              <span class="mejor"><app-icon nombre="check-circle" [tamano]="14" /> Menor tasa</span>
+            }
+            @if (producto.destacada) {
+              <span class="sello">Recomendado para ti</span>
+            }
           </div>
+
+          <div class="producto__cuerpo">
+            <h2 class="producto__promesa">{{ producto.promesa }}</h2>
+            <p class="producto__desc">{{ producto.descripcion }}</p>
+
+            <ul class="beneficios">
+              @for (caracteristica of producto.caracteristicas; track caracteristica) {
+                <li>
+                  <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
+                    <path
+                      d="M4 12.5l5 5 11-11"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.4"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                  {{ caracteristica }}
+                </li>
+              }
+            </ul>
+          </div>
+
+          <div class="producto__ficha">
+            @if (
+              esCifra(producto.tasaDesde) ||
+              esCifra(producto.plazoMaximo) ||
+              esCifra(producto.montoMaximo)
+            ) {
+              <dl class="ficha">
+                @if (esCifra(producto.tasaDesde)) {
+                  <div class="ficha__tasa">
+                    <dt>Tasa</dt>
+                    <dd class="cifra">{{ formatTasa(producto.tasaDesde) }}</dd>
+                  </div>
+                }
+                @if (esCifra(producto.plazoMaximo)) {
+                  <div class="ficha__plazo">
+                    <dt>Plazo</dt>
+                    <dd class="cifra">{{ formatPlazo(producto.plazoMaximo) }}</dd>
+                  </div>
+                }
+                @if (esCifra(producto.montoMaximo)) {
+                  <div class="ficha__monto">
+                    <dt>Monto</dt>
+                    <dd class="cifra">
+                      {{
+                        producto.montoMaximo === 0 ? 'Sin tope' : (producto.montoMaximo | moneda)
+                      }}
+                    </dd>
+                  </div>
+                }
+              </dl>
+            }
+            @if (producto.aprobacion) {
+              <p class="producto__respuesta">Respuesta: {{ producto.aprobacion }}</p>
+            }
+
+            <div class="producto__acciones">
+              <button type="button" class="btn btn--solido" (click)="solicitar(producto)">
+                {{ producto.ctaPrimaria }}
+              </button>
+              <button type="button" class="btn btn--enlace" (click)="verProducto(producto)">
+                Conocer el producto
+                <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
+                  <path
+                    d="M9 6l6 6-6 6"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </article>
+      } @empty {
+        <div class="sin-datos">
+          <h2>Ningún producto cumple esos filtros</h2>
+          <p>
+            Cambia el tipo de producto o quita algún filtro para ver las
+            {{ totalProductos() }} productos vigentes.
+          </p>
+          <button type="button" class="btn btn--solido" (click)="limpiarFiltros()">
+            Ver todos los productos
+          </button>
         </div>
-      </article>
-    } @empty {
-      <div class="sin-datos">
-        <h2>Ningún producto cumple esos filtros</h2>
-        <p>
-          Cambia el tipo de producto o quita algún filtro para ver las
-          {{ totalAliados() }} alianzas vigentes.
-        </p>
-        <button type="button" class="btn btn--solido" (click)="limpiarFiltros()">
-          Ver todos los productos
-        </button>
-      </div>
+      }
+    </div>
+
+    <!-- Comparativo -->
+    @if (comparables().length > 1) {
+      <section class="comparativo" aria-labelledby="comparativo-titulo">
+        <h2 id="comparativo-titulo" class="comparativo__titulo">
+          Compara los productos de {{ familiaActiva() }}
+        </h2>
+
+        <div class="comparativo__scroll">
+          <table class="tabla" aria-labelledby="comparativo-titulo">
+            <thead>
+              <tr>
+                <th scope="col">Condición</th>
+                @for (producto of comparables(); track producto.id) {
+                  <th scope="col">
+                    {{ producto.aliado }}
+                    <span>{{ producto.categoria }}</span>
+                  </th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Tasa de interés</th>
+                @for (producto of comparables(); track producto.id) {
+                  <td class="cifra">{{ formatTasa(producto.tasaDesde) }}</td>
+                }
+              </tr>
+              <tr>
+                <th scope="row">Monto máximo</th>
+                @for (producto of comparables(); track producto.id) {
+                  <td class="cifra">
+                    {{ producto.montoMaximo === 0 ? 'Sin tope' : (producto.montoMaximo | moneda) }}
+                  </td>
+                }
+              </tr>
+              <tr>
+                <th scope="row">Plazo</th>
+                @for (producto of comparables(); track producto.id) {
+                  <td class="cifra">{{ formatPlazo(producto.plazoMaximo) }}</td>
+                }
+              </tr>
+              <tr>
+                <th scope="row">Cuota de manejo</th>
+                @for (producto of comparables(); track producto.id) {
+                  <td>{{ cuotaManejo(producto) }}</td>
+                }
+              </tr>
+              <tr>
+                <th scope="row">Tiempo de respuesta</th>
+                @for (producto of comparables(); track producto.id) {
+                  <td>{{ producto.aprobacion }}</td>
+                }
+              </tr>
+              <tr>
+                <th scope="row">Solicitud</th>
+                @for (producto of comparables(); track producto.id) {
+                  <td>
+                    <button
+                      type="button"
+                      class="btn btn--solido btn--mini"
+                      (click)="solicitar(producto)"
+                    >
+                      Solicitar
+                    </button>
+                  </td>
+                }
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
     }
-  </div>
-
-  <!-- Comparativo -->
-  @if (comparables().length > 1) {
-    <section class="comparativo">
-      <h2 class="comparativo__titulo">Compara los productos de {{ familiaActiva() }}</h2>
-
-      <div class="comparativo__scroll">
-        <table class="tabla">
-          <thead>
-            <tr>
-              <th scope="col">Condición</th>
-              @for (producto of comparables(); track producto.id) {
-                <th scope="col">
-                  {{ producto.aliado }}
-                  <span>{{ producto.categoria }}</span>
-                </th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">Tasa de interés</th>
-              @for (producto of comparables(); track producto.id) {
-                <td>
-                  {{ formatTasa(producto.tasaDesde) }}
-                  @if (producto.tasaDesde === tasaMasBajaComparable()) {
-                    <span class="mejor"><app-icon nombre="check-circle" [tamano]="14" /> Más baja</span>
-                  }
-                </td>
-              }
-            </tr>
-            <tr>
-              <th scope="row">Monto máximo</th>
-              @for (producto of comparables(); track producto.id) {
-                <td>{{ formatMonto(producto.montoMaximo) }}</td>
-              }
-            </tr>
-            <tr>
-              <th scope="row">Plazo</th>
-              @for (producto of comparables(); track producto.id) {
-                <td>{{ formatPlazo(producto.plazoMaximo) }}</td>
-              }
-            </tr>
-            <tr>
-              <th scope="row">Cuota de manejo</th>
-              @for (producto of comparables(); track producto.id) {
-                <td>{{ cuotaManejo(producto) }}</td>
-              }
-            </tr>
-            <tr>
-              <th scope="row">Tiempo de respuesta</th>
-              @for (producto of comparables(); track producto.id) {
-                <td>{{ producto.aprobacion }}</td>
-              }
-            </tr>
-            <tr>
-              <th scope="row"></th>
-              @for (producto of comparables(); track producto.id) {
-                <td>
-                  <button type="button" class="btn btn--solido btn--mini" (click)="solicitar(producto)">
-                    Solicitar
-                  </button>
-                </td>
-              }
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
   }
-  }
-
 </div>

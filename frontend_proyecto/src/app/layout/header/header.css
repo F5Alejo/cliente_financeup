@@ -125,6 +125,42 @@
   background: var(--brand-hover);
 }
 
+.header-cuenta {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.boton-paleta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-2);
+  min-height: 44px;
+  min-width: 44px;
+  padding-inline: var(--esp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.boton-paleta:hover {
+  background: var(--surface-sunk);
+}
+
+.boton-paleta kbd {
+  padding: var(--esp-1);
+  border-radius: var(--r-sm);
+  background: var(--surface-sunk);
+  color: var(--ink-body);
+  font-size: 0.75rem;
+}
+
 .perfil-menu {
   position: relative;
   padding-left: 0.75rem;
@@ -133,6 +169,7 @@
 
 .perfil-boton {
   display: flex;
+  min-height: 44px;
   align-items: center;
   gap: 0.55rem;
   border: none;
@@ -284,12 +321,13 @@
   }
 
   .auth-actions,
-  .perfil-menu {
+  .header-cuenta {
     grid-area: cuenta;
   }
 
-  /* Oculto a la vista pero no al lector de pantalla: es el nombre accesible del botón. */
-  .perfil-nombre {
+  /* Conserva los nombres de los botones cuando solo caben sus iconos. */
+  .perfil-nombre,
+  .boton-paleta span {
     position: absolute;
     width: 1px;
     height: 1px;

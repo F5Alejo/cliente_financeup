@@ -1,8 +1,9 @@
-import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
 import { IconComponent } from '../../../shared/components/icon/icon';
+import { MonedaPipe } from '../../../pipes/moneda.pipe';
+import { TarjetaFocoDirective } from '../../../shared/directivas/tarjeta-foco';
 import { AuthService } from '../../../services/auth';
 import { EsqueletoComponent } from '../../../shared/components/ui/esqueleto/esqueleto';
 import {
@@ -18,7 +19,7 @@ type FiltroFamilia = 'Todos' | FamiliaProducto;
 @Component({
   selector: 'app-alianzas',
   standalone: true,
-  imports: [EsqueletoComponent, CommonModule, BandaSeccionComponent, IconComponent],
+  imports: [EsqueletoComponent, BandaSeccionComponent, IconComponent, MonedaPipe, TarjetaFocoDirective],
   templateUrl: './alianzas.html',
   styleUrl: './alianzas.css',
 })
@@ -52,17 +53,11 @@ export class AlianzasComponent {
     this.alianzasService.cargarMisSolicitudes();
   }
 
-  /** Monto exacto en pesos, para lo que pidió el usuario. */
-  formatPesos(valor: number): string {
-    return new Intl.NumberFormat('es-CO', {
-      style: 'currency',
-      currency: 'COP',
-      maximumFractionDigits: 0,
-    }).format(valor);
-  }
+  readonly familias = computed<FiltroFamilia[]>(() => {
+    const tipos = new Set(this.ofertas().map((oferta) => oferta.familia));
+    return ['Todos', ...tipos];
+  });
 
-  // ---------- Filtros ----------
-  readonly familias: FiltroFamilia[] = ['Todos', 'Créditos', 'Tarjetas', 'Ahorro', 'Comercios'];
   readonly beneficios: Beneficio[] = ['0% Interés', 'Cashback', 'Sin Cuota'];
   readonly perfiles: Perfil[] = ['Score Alto', 'Historial Nuevo'];
 
@@ -138,53 +133,48 @@ export class AlianzasComponent {
   }
 
   // ---------- Cifras del encabezado ----------
-  readonly totalAliados = computed(() => this.ofertas().length);
+  readonly totalProductos = computed(() => this.ofertas().length);
 
-  readonly tasaMinima = computed(() => {
-    const tasas = this.ofertas()
-      .map((o) => o.tasaDesde)
-      .filter((t) => t > 0);
-    return tasas.length ? Math.min(...tasas) : 0;
-  });
+  readonly esCifra = Number.isFinite;
 
-  /** Horizonte de la banda: las tasas de mayor a menor, invertidas, para que suba hasta la más baja
-   *  (la última barra, la que se enciende). */
-  readonly horizonteTasas = computed(() => {
-    const tasas = this.ofertas().map((o) => o.tasaDesde).filter((t) => t > 0).sort((a, b) => b - a);
-    return tasas.length >= 2 ? tasas.map((t) => -t) : null;
-  });
-
-  /** La tasa más baja entre los productos que se están comparando. */
-  readonly tasaMasBajaComparable = computed(() => {
-    const tasas = this.comparables().map((o) => o.tasaDesde).filter((t) => t > 0);
-    return tasas.length ? Math.min(...tasas) : null;
-  });
-
-  readonly aprobacionRapida = computed(
-    () =>
-      this.ofertas().find((o) => o.aprobacion === 'Inmediata')?.aprobacion ??
-      '10 minutos'
+  // Solo se comparan créditos y tarjetas: ahí la tasa es lo que cuesta el dinero.
+  // En ahorro una tasa baja es peor para la persona, así que no entra en «Menor tasa».
+  private readonly ofertasConCosto = computed(() =>
+    this.ofertas().filter((oferta) => oferta.familia === 'Créditos' || oferta.familia === 'Tarjetas')
   );
 
-  // ---------- Formato colombiano ----------
-  formatTasa(tasa: number): string {
-    if (tasa === 0) return '0%';
-    return `${tasa.toString().replace('.', ',')}% E.A.`;
-  }
+  private readonly tasas = computed(() =>
+    this.ofertasConCosto().map((oferta) => oferta.tasaDesde).filter(this.esCifra)
+  );
 
-  formatMonto(valor: number): string {
-    if (valor === 0) return 'Sin tope';
-    if (valor >= 1_000_000) return `$${(valor / 1_000_000).toString().replace('.', ',')} millones`;
-    return new Intl.NumberFormat('es-CO', {
-      style: 'currency',
-      currency: 'COP',
-      maximumFractionDigits: 0,
-    }).format(valor);
+  readonly tasaMinima = computed(() => this.tasas().length ? Math.min(...this.tasas()) : null);
+
+  readonly productoMenorTasa = computed(() => {
+    const ofertas = this.ofertasConCosto();
+    // Si a un crédito o tarjeta le falta la tasa, no se puede saber cuál gana.
+    if (this.tasas().length !== ofertas.length) return null;
+    const menores = ofertas.filter((oferta) => oferta.tasaDesde === this.tasaMinima());
+    return menores.length === 1 ? menores[0].id : null;
+  });
+
+  /** La última barra del horizonte señala la tasa más baja. */
+  readonly horizonteTasas = computed(() => {
+    const tasas = [...this.tasas()].sort((a, b) => b - a);
+    return tasas.length >= 2 ? tasas.map((tasa) => -tasa) : null;
+  });
+
+  readonly aprobacionInmediata = computed(() =>
+    this.ofertas().some((oferta) => oferta.aprobacion === 'Inmediata')
+  );
+
+  formatTasa(tasa: number | null): string {
+    if (!this.esCifra(tasa) || tasa === null) return '';
+    return `${tasa.toString().replace('.', ',')} % E.A.`;
   }
 
   formatPlazo(meses: number): string {
+    if (!this.esCifra(meses)) return '';
     if (meses === 0) return 'Sin plazo';
-    if (meses >= 12 && meses % 12 === 0) return `Hasta ${meses / 12} años`;
     return `Hasta ${meses} meses`;
   }
 
@@ -204,17 +194,4 @@ export class AlianzasComponent {
     this.router.navigate(['/alianzas/producto', oferta.id, 'solicitud']);
   }
 
-  // ---------- Encabezado ----------
-  verElegibles(): void {
-    this.irAlCatalogo();
-  }
-
-  explorarTodo(): void {
-    this.limpiarFiltros();
-    this.irAlCatalogo();
-  }
-
-  private irAlCatalogo(): void {
-    document.getElementById('catalogo')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
 }

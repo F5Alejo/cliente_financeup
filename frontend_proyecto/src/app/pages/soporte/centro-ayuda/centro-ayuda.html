@@ -1,22 +1,25 @@
 <app-banda-seccion
   titulo="¿En qué podemos"
-  acento="ayudarte hoy?"
+  acento="ayudarte?"
   [texto]="subtitle"
   idTitulo="ayuda-titulo">
-  <label class="banda-buscador">
+  <label class="banda-buscador-etiqueta" for="buscar-ayuda">Buscar en preguntas frecuentes</label>
+  <div class="banda-buscador">
     <app-icon nombre="search" [tamano]="20" />
-    <span class="visualmente-oculto">Buscar en preguntas frecuentes</span>
     <input
+      id="buscar-ayuda"
       type="search"
       [placeholder]="searchPlaceholder"
       [value]="busqueda()"
       (input)="busqueda.set($any($event.target).value)"
       (keyup.enter)="buscarPreguntasFrecuentes()"
     />
-  </label>
+  </div>
 
   <dl class="banda-cifras">
-    <div><dt>Artículos de ayuda</dt><dd class="cifra">{{ totalArticulos() }}</dd></div>
+    @if (!cargandoFaq() && !errorFaq()) {
+      <div><dt>Artículos de ayuda</dt><dd class="cifra">{{ totalArticulos() }}</dd></div>
+    }
     @for (indicador of indicadores; track indicador.etiqueta) {
       <div><dt>{{ indicador.etiqueta }}</dt><dd class="cifra">{{ indicador.valor }}</dd></div>
     }
@@ -41,12 +44,8 @@
     </div>
   } @else {
     <div class="help-categories">
-      @for (categoria of categoriasFiltradas(); track categoria.titulo; let i = $index) {
-        <article
-          class="category-card"
-          [style.animation-delay]="i * 70 + 'ms'"
-          (click)="abrirCategoria(categoria)"
-        >
+      @for (categoria of categoriasFiltradas(); track categoria.categoriaFaq) {
+        <article class="category-card">
           <div class="category-card__head">
             <span class="category-card__icon" aria-hidden="true"><app-icon [nombre]="categoria.icono" [tamano]="22" /></span>
             <span class="category-card__count">{{ categoria.articulos }} {{ categoria.articulos === 1 ? 'artículo' : 'artículos' }}</span>
@@ -61,7 +60,13 @@
             }
           </ul>
 
-          <span class="category-card__link">Ver todos los artículos →</span>
+          <a
+            class="category-card__link"
+            routerLink="/linea-ayuda"
+            [queryParams]="{ categoria: categoria.categoriaFaq }"
+            [attr.aria-label]="'Ver artículos de ' + categoria.titulo">
+            Ver artículos <app-icon nombre="chevron-right" [tamano]="16" />
+          </a>
         </article>
       }
     </div>
@@ -89,10 +94,12 @@
             <dt>Disponibilidad</dt>
             <dd>{{ canal.disponibilidad }}</dd>
           </div>
-          <div>
-            <dt>Tiempo de respuesta</dt>
-            <dd>{{ canal.tiempoRespuesta }}</dd>
-          </div>
+          @if (canal.tiempoRespuesta) {
+            <div>
+              <dt>Tiempo de respuesta</dt>
+              <dd>{{ canal.tiempoRespuesta }}</dd>
+            </div>
+          }
         </dl>
 
         <button

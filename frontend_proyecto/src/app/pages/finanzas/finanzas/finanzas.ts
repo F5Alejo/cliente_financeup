@@ -1,3 +1,4 @@
+import { TarjetaFocoDirective } from '../../../shared/directivas/tarjeta-foco';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../services/auth';
@@ -49,6 +50,7 @@ interface Comparacion {
   selector: 'app-finanzas',
   imports: [
     EsqueletoComponent,
+    TarjetaFocoDirective,
     FinanzasMenuComponent,
     MonedaPipe,
     CursoBannerComponent,
@@ -125,6 +127,14 @@ export class FinanzasComponent implements OnInit {
 
   private get mesAnterior(): ResumenMes | undefined {
     return this.meses[this.meses.length - 2];
+  }
+
+  get hayFlujo(): boolean {
+    return this.meses.some((mes) => mes.ingresos > 0 || mes.gastos > 0);
+  }
+
+  get hayMovimientosDelMes(): boolean {
+    return this.mes.ingresos > 0 || this.mes.gastos > 0;
   }
 
   get disponible(): number {
@@ -214,7 +224,7 @@ export class FinanzasComponent implements OnInit {
     return [...this.metasService.metas()]
       .filter((m) => !m.cumplida)
       .sort((a, b) => b.porcentaje - a.porcentaje)
-      .slice(0, 4);
+      .slice(0, 3);
   }
 
   get metasCumplidas(): number {
@@ -235,8 +245,8 @@ export class FinanzasComponent implements OnInit {
     return valida.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' });
   }
 
-  get totalInvertido(): number {
-    return this.inversionesService.inversiones().reduce((s, i) => s + i.monto, 0);
+  get hayInversiones(): boolean {
+    return this.inversionesService.inversiones().length > 0;
   }
 
   /** Lo invertido más lo que ha rendido. */
@@ -244,18 +254,17 @@ export class FinanzasComponent implements OnInit {
     return this.inversionesService.valorActual();
   }
 
-  get rendimientoTotal(): number {
-    return this.inversionesService.inversiones().reduce((s, i) => s + i.rendimiento, 0);
-  }
-
   /** Valor del portafolio en los últimos seis meses, según el historial guardado. */
   get crecimiento(): PuntoLinea[] {
     return this.inversionesService.historial(6);
   }
 
-  get crecimientoPct(): number {
-    const p = this.crecimiento;
-    return p.length > 1 && p[0].valor > 0 ? Math.round(((p[p.length - 1].valor - p[0].valor) / p[0].valor) * 1000) / 10 : 0;
+  get crecimientoPct(): number | null {
+    const puntos = this.crecimiento;
+    const inicio = puntos[0]?.valor;
+    if (!inicio || inicio < 0) return null;
+    const fin = puntos[puntos.length - 1].valor;
+    return Math.round(((fin - inicio) / inicio) * 1000) / 10;
   }
 
   // ---------------------------------------------------------------
