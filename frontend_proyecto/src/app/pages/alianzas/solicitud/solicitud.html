@@ -323,7 +323,7 @@
         </form>
 
         <!-- Resumen del producto -->
-        <aside class="resumen">
+        <aside class="resumen" aria-label="Resumen del producto">
           <div class="resumen__aliado">
             <span class="marca" [style.background]="producto.logoBg">{{ producto.logoText }}</span>
             <div>
@@ -333,15 +333,17 @@
           </div>
 
           <dl class="resumen__datos">
-            <div>
-              <dt>Tasa</dt>
-              <dd>{{ formatTasa(producto.tasaDesde) }}</dd>
-            </div>
-            @if (pideMonto()) {
+            @if (esCifra(producto.tasaDesde)) {
               <div>
-                <dt>Cuota estimada</dt>
-                <dd class="resumen__fuerte">{{ formatCOP(cuotaEstimada()) }}</dd>
+                <dt>Tasa</dt>
+                <dd>{{ formatTasa(producto.tasaDesde) }}</dd>
               </div>
+              @if (pideMonto()) {
+                <div>
+                  <dt>Cuota estimada</dt>
+                  <dd class="resumen__fuerte">{{ formatCOP(cuotaEstimada()) }}</dd>
+                </div>
+              }
             }
             @if (producto.aprobacion) {
               <div>
@@ -352,7 +354,7 @@
           </dl>
 
           @if (producto.documentos.length) {
-            <h3 class="resumen__sub">Ten a la mano</h3>
+            <h2 class="resumen__sub">Ten a la mano</h2>
             <ul class="resumen__docs">
               @for (documento of producto.documentos; track documento) {
                 <li>{{ documento }}</li>

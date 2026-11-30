@@ -44,7 +44,7 @@ describe('EducacionComponent', () => {
     await fixture.whenStable();
 
     const curso = {
-      id: 7, titulo: 'Mi presupuesto', imagen: '', descripcion: '', nivel: 'basico', formato: 'video',
+      id: 7, titulo: 'Mi presupuesto', imagen: '/assets/img/educacion/presupuesto.webp', descripcion: '', nivel: 'basico', formato: 'video',
       instructor: { nombre: 'Instructora' },
     };
     http.expectOne(`${API_URL}/cursos`).flush([
@@ -69,6 +69,8 @@ describe('EducacionComponent', () => {
     expect(tarjeta?.textContent).toContain('Gastos fijos');
     expect(tarjeta?.querySelector('a')?.getAttribute('href')).toBe('/educacion/curso/7/clase/12');
     expect(tarjeta?.querySelector('[role="meter"]')?.getAttribute('aria-valuenow')).toBe('50');
+    expect(tarjeta?.querySelector('img')?.getAttribute('fetchpriority')).toBe('high');
+    expect(raiz.querySelector('.pista img')?.getAttribute('loading')).toBe('lazy');
     expect(raiz.querySelector('.mis-cursos a')?.getAttribute('href')).toBe('/educacion/curso/7');
     expect(raiz.querySelector('[role="group"][aria-label="Escuela"] button')?.getAttribute('aria-pressed')).toBe('false');
     http.verify();

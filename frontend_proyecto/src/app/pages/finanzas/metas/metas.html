@@ -36,7 +36,7 @@
   </div>
 </app-banda-seccion>
 
-<main class="panel">
+<div class="panel">
   @if (error()) {
     <app-estado-vacio titulo="No pudimos cargar tus metas." [texto]="error()" icono="target">
       <app-boton variante="secundario" (accion)="recargar()">Intentar de nuevo</app-boton>
@@ -208,4 +208,4 @@
   <app-curso-banner
     texto="Separar un % de tu ingreso cada mes para tus metas es más fácil con una regla simple"
     cursoId="presupuesto-50-30-20" />
-</main>
+</div>

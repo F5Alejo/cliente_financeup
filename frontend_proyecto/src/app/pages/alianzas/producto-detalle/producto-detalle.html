@@ -24,10 +24,12 @@
       </div>
 
       <dl class="condiciones">
-        <div>
-          <dt>Tasa de interés</dt>
-          <dd>{{ formatTasa(producto.tasaDesde) }}</dd>
-        </div>
+        @if (esCifra(producto.tasaDesde)) {
+          <div>
+            <dt>Tasa de interés</dt>
+            <dd>{{ formatTasa(producto.tasaDesde) }}</dd>
+          </div>
+        }
         <div>
           <dt>Monto máximo</dt>
           <dd>{{ producto.montoMaximo ? formatCOP(producto.montoMaximo) : 'Sin tope' }}</dd>
@@ -48,7 +50,7 @@
 
   <div class="ficha-producto">
     <div class="cuerpo">
-      <main>
+      <div>
         <!-- Pestañas -->
         <nav class="pestanas" aria-label="Información del producto">
           @for (pestana of pestanas; track pestana) {
@@ -151,12 +153,12 @@
             }
           }
         </section>
-      </main>
+      </div>
 
       <!-- Simulador -->
       <aside class="lateral">
         @if (producto.imagen) {
-          <img class="lateral__foto" [src]="producto.imagen" alt="" width="960" height="320" />
+          <img class="lateral__foto" [src]="producto.imagen" alt="" width="960" height="320" fetchpriority="high" />
         }
 
         @if (simulable()) {
@@ -230,8 +232,12 @@
           <section class="simulador">
             <h2 class="simulador__titulo">Sin cuotas que simular</h2>
             <p class="simulador__nota">
-              Este producto no maneja monto ni plazo. Puedes abrirlo y empezar a usarlo
-              apenas te confirmen.
+              @if (producto.montoMaximo > 0 && producto.plazoMaximo > 0) {
+                El aliado aún no ha publicado una tasa para calcular la cuota.
+              } @else {
+                Este producto no maneja monto ni plazo. Puedes abrirlo y empezar a usarlo
+                apenas te confirmen.
+              }
             </p>
             <button type="button" class="btn btn--solido btn--ancho" (click)="solicitar()">
               {{ producto.ctaPrimaria }}
@@ -255,7 +261,10 @@
               @for (relacionado of producto.relacionadas; track relacionado.id) {
                 <li>
                   <button type="button" class="apoyo__enlace" (click)="verRelacionado(relacionado.id)">
-                    {{ relacionado.categoria }} · {{ formatTasa(relacionado.tasaDesde) }}
+                    {{ relacionado.categoria }}
+                    @if (esCifra(relacionado.tasaDesde)) {
+                      · {{ formatTasa(relacionado.tasaDesde) }}
+                    }
                   </button>
                 </li>
               }

@@ -1,7 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { EstadoVacioComponent } from '../../../shared/components/estado-vacio/estado-vacio';
-import { IconComponent } from '../../../shared/components/icon/icon';
 import { KpiComponent } from '../../../shared/components/kpi/kpi';
 import { PaginacionComponent } from '../../../shared/components/paginacion/paginacion';
 import { AccionMenu, RowMenuComponent } from '../../../shared/components/row-menu/row-menu';
@@ -20,7 +19,7 @@ const CLASE_RESULTADO: Record<ResultadoAuditoria, string> = {
 
 @Component({
   selector: 'app-admin-auditoria',
-  imports: [FormsModule, IconComponent, KpiComponent, PaginacionComponent, EstadoVacioComponent, RowMenuComponent],
+  imports: [FormsModule, KpiComponent, PaginacionComponent, EstadoVacioComponent, RowMenuComponent],
   templateUrl: './auditoria.html',
   styleUrl: './auditoria.css',
 })
