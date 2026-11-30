@@ -161,7 +161,6 @@ app-banda-seccion {
 
 .campo input::placeholder {
   color: var(--texto-2);
-  opacity: 0.75;
 }
 
 .campo--error {
@@ -194,6 +193,7 @@ app-banda-seccion {
 
 .campo input[type="range"] {
   width: 100%;
+  min-height: 44px;
   accent-color: var(--verde);
 }
 
@@ -635,11 +635,19 @@ app-banda-seccion {
 
 @media (max-width: 560px) {
   .pasos {
-    overflow-x: auto;
+    justify-content: space-between;
+    gap: var(--esp-2);
   }
 
   .paso {
-    white-space: nowrap;
+    gap: var(--esp-1);
+    padding-inline-end: 0;
+    margin-inline-end: 0;
+    font-size: 0.875rem;
+  }
+
+  .paso__n {
+    flex-shrink: 0;
   }
 
   .formulario__acciones {

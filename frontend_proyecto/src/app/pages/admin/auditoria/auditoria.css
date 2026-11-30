@@ -15,6 +15,10 @@
   justify-content: flex-end;
 }
 
+.toolbar .field {
+  flex: 1;
+}
+
 .nowrap {
   white-space: nowrap;
 }
@@ -23,4 +27,19 @@
   font-variant-numeric: tabular-nums;
   font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
   font-size: 12.5px;
+}
+
+.table-wrap:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (max-width: 720px) {
+  .table {
+    table-layout: fixed;
+  }
+
+  .table :is(th, td) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }

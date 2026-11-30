@@ -15,6 +15,7 @@
   width: 100%;
   max-width: 480px;
   max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
   background: var(--surface);
   border-radius: 16px;
   box-shadow: 0 24px 48px -12px rgba(16, 24, 40, 0.28);
@@ -39,6 +40,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 22px 24px 4px;
+  overflow-wrap: anywhere;
 }
 
 .modal-titulo {
@@ -61,6 +63,7 @@
   justify-content: center;
   min-width: 44px;
   min-height: 44px;
+  flex-shrink: 0;
   padding: 6px;
   border: 0;
   border-radius: 8px;
@@ -76,7 +79,9 @@
 
 .modal-cuerpo {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  overflow-wrap: anywhere;
   padding: 16px 24px 8px;
 }
 
@@ -113,6 +118,7 @@
   .modal-xl {
     max-width: none;
     max-height: 92vh;
+    max-height: 92dvh;
     border-radius: 16px 16px 0 0;
   }
 

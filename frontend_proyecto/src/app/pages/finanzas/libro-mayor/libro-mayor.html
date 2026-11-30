@@ -56,7 +56,7 @@
   </div>
 </app-banda-seccion>
 
-<main class="panel">
+<div class="panel">
   @if (error()) {
     <app-estado-vacio titulo="No pudimos cargar tus movimientos." [texto]="error()" icono="list">
       <app-boton variante="secundario" (accion)="recargar()">Intentar de nuevo</app-boton>
@@ -295,7 +295,7 @@
   <app-curso-banner
     texto="¿Sabes cuánto te cuesta pagar solo la cuota mínima de tu tarjeta?"
     cursoId="tarjetas-responsable" />
-</main>
+</div>
 
 <!-- 5) FORMULARIO: AGREGAR / EDITAR MOVIMIENTO (componente propio con Signal Forms) -->
 @if (mostrarFormulario()) {

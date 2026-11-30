@@ -24,6 +24,7 @@ describe('Metas', () => {
   });
 
   it('ofrece crear la primera meta y enfoca su nombre', async () => {
+    expect((fixture.nativeElement as HTMLElement).querySelector('main')).toBeNull();
     const raiz: HTMLElement = fixture.nativeElement;
     const estado = raiz.querySelector('app-estado-vacio');
     expect(estado?.textContent).toContain('Aún no tienes metas de ahorro.');

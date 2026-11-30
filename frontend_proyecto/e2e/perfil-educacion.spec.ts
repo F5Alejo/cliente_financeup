@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import type { Perfil } from '../src/app/services/auth';
 import { demorarMid, USUARIO_PRUEBA } from './finanzas-fixtures';
+import { verificarAccesibilidad } from './accesibilidad';
 
 const PERFIL: Perfil = {
   id_usuario: USUARIO_PRUEBA.id,
@@ -192,10 +193,16 @@ test('catálogo y detalle cargan sus tarjetas antes de mostrar el temario', asyn
   await page.goto('/#/educacion');
   await expect(page.locator('.escuela[aria-busy="true"] .curso__cover').first()).toBeVisible();
   const curso = page.locator('.pista').getByRole('link', { name: CURSO.titulo, exact: true });
+  await expect(curso).toBeVisible();
+  await expect(page.locator('.seguir img')).toHaveAttribute('fetchpriority', 'high');
+  await expect(page.locator('.pista img')).toHaveAttribute('loading', 'lazy');
+  await verificarAccesibilidad(page);
   await curso.click();
   await expect(page.locator('[aria-busy="true"] .ficha app-esqueleto').first()).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: CURSO.titulo })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Temario' })).toBeVisible();
+  await expect(page.locator('.panel__cover img')).toHaveAttribute('fetchpriority', 'high');
+  await verificarAccesibilidad(page);
 });
 
 test('Mis cursos vacío invita a explorar los cursos del catálogo', async ({ page }) => {
@@ -243,6 +250,7 @@ test('clase muestra el avance en la banda y conserva el reproductor y el temario
     responderClase();
   }
   await verificarBanda(page, LECCIONES[0].titulo);
+  await expect(page.locator('.player img')).toHaveAttribute('fetchpriority', 'high');
   await expect(page.locator('app-banda-seccion').getByRole('link', { name: CURSO.titulo })).toHaveAttribute('href', /\/educacion\/curso\/7$/);
   const avance = page.getByRole('meter', { name: 'Avance del curso' });
   await expect(avance).toHaveAttribute('aria-valuenow', '50');

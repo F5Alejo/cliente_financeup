@@ -124,7 +124,7 @@
         @if (solicitudesEnCarga) {
           <span class="visualmente-oculto" role="status">Cargando…</span>
         }
-        <div class="comparativo__scroll">
+        <div class="comparativo__scroll" tabindex="0" role="region" aria-label="Tabla de mis solicitudes">
           <table class="tabla">
             <thead>
               <tr>
@@ -215,11 +215,13 @@
         <article appTarjetaFoco class="producto">
           <div class="producto__id">
             @if (producto.imagen) {
+              @let prioritaria = producto.id === productoImagenPrioritaria();
               <img
                 class="producto__foto"
                 [src]="producto.imagen"
                 alt=""
-                loading="lazy"
+                [attr.loading]="prioritaria ? null : 'lazy'"
+                [attr.fetchpriority]="prioritaria ? 'high' : null"
                 width="208"
                 height="124"
               />
@@ -334,7 +336,7 @@
           Compara los productos de {{ familiaActiva() }}
         </h2>
 
-        <div class="comparativo__scroll">
+        <div class="comparativo__scroll" tabindex="0" role="region" aria-label="Tabla comparativa de productos">
           <table class="tabla" aria-labelledby="comparativo-titulo">
             <thead>
               <tr>

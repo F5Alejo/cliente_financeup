@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { demorarMid, prepararFinanzas, USUARIO_PRUEBA } from './finanzas-fixtures';
+import { verificarAccesibilidad } from './accesibilidad';
 
 const OFERTA = {
   id: 7,
@@ -14,6 +15,7 @@ const OFERTA = {
   monto_maximo: 0,
   plazo_maximo: 0,
   caracteristicas: ['Tarjeta virtual'],
+  documentos: ['Documento de identidad'],
   cta_primaria: 'Solicitar tarjeta',
   cta_secundaria: 'Conocer el producto',
 };
@@ -42,11 +44,15 @@ test('vitrina, mis solicitudes y ficha muestran sus esqueletos hasta que llega e
   await expect(page.locator('.mis-solicitudes tbody[aria-busy="true"] app-esqueleto').first()).toBeVisible();
   await expect(page.getByRole('cell', { name: RADICADO })).toBeVisible();
   await expect(page.getByRole('heading', { name: OFERTA.promesa })).toBeVisible();
+  await expect(page.locator('.producto__foto')).toHaveAttribute('fetchpriority', 'high');
+  await verificarAccesibilidad(page);
   await page.getByRole('button', { name: OFERTA.cta_secundaria }).click();
 
   await expect(page.locator('[aria-busy="true"] .ficha-producto app-esqueleto').first()).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: OFERTA.promesa })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Cómo funciona este producto' })).toBeVisible();
+  await expect(page.locator('.lateral__foto')).toHaveAttribute('fetchpriority', 'high');
+  await verificarAccesibilidad(page);
 });
 
 test('solicitud de alianza anuncia la carga y solo radica una vez', async ({ page }) => {
@@ -76,10 +82,13 @@ test('solicitud de alianza anuncia la carga y solo radica una vez', async ({ pag
   await page.getByLabel('Nombre completo').fill('Ana Torres');
   await page.getByLabel('Número de documento').fill('1000000000');
   await page.getByLabel('Celular').fill('3001234567');
+  await verificarAccesibilidad(page);
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByLabel('Ingreso mensual comprobable').fill('3000000');
+  await verificarAccesibilidad(page);
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByRole('checkbox').check();
+  await verificarAccesibilidad(page);
 
   const radicar = page.getByRole('button', { name: 'Radicar solicitud' });
   await radicar.click();
@@ -88,5 +97,6 @@ test('solicitud de alianza anuncia la carga y solo radica una vez', async ({ pag
   await page.locator('form.formulario').dispatchEvent('submit');
 
   await expect(page.getByText(RADICADO, { exact: true })).toBeVisible();
+  await verificarAccesibilidad(page);
   expect(envios).toBe(1);
 });
