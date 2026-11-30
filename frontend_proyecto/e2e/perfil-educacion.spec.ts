@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import type { Perfil } from '../src/app/services/auth';
 import { demorarMid, USUARIO_PRUEBA } from './finanzas-fixtures';
-import { verificarAccesibilidad } from './accesibilidad';
+import { verificarAccesibilidad, nombresTransicionRepetidos } from './accesibilidad';
 
 const PERFIL: Perfil = {
   id_usuario: USUARIO_PRUEBA.id,
@@ -203,6 +203,26 @@ test('catálogo y detalle cargan sus tarjetas antes de mostrar el temario', asyn
   await expect(page.getByRole('heading', { name: 'Temario' })).toBeVisible();
   await expect(page.locator('.panel__cover img')).toHaveAttribute('fetchpriority', 'high');
   await verificarAccesibilidad(page);
+});
+
+test('del catálogo al curso la portada viaja sin errores ni nombres de transición repetidos', async ({ page }) => {
+  const errores: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && !m.text().startsWith('Failed to load resource') && errores.push(m.text()));
+  page.on('pageerror', (e) => errores.push(e.message));
+  // Curso a medias: sale en «Continúa donde quedaste», en «Mis cursos» y en el catálogo.
+  await simularCurso(page, false);
+  await page.goto('/#/educacion');
+  const curso = page.locator('.pista').getByRole('link', { name: CURSO.titulo, exact: true });
+  await expect(curso).toBeVisible();
+  await expect(page.locator('.seguir img')).toBeVisible();
+  await expect(page.locator('.pista img')).toHaveCSS('view-transition-name', `curso-${CURSO.id}`);
+  expect(await nombresTransicionRepetidos(page)).toEqual([]);
+  await curso.click();
+
+  await expect(page.getByRole('heading', { level: 1, name: CURSO.titulo })).toBeVisible();
+  await expect(page.locator('.panel__cover img')).toHaveCSS('view-transition-name', `curso-${CURSO.id}`);
+  expect(await nombresTransicionRepetidos(page)).toEqual([]);
+  expect(errores).toEqual([]);
 });
 
 test('Mis cursos vacío invita a explorar los cursos del catálogo', async ({ page }) => {

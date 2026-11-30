@@ -217,13 +217,14 @@
             @if (producto.imagen) {
               @let prioritaria = producto.id === productoImagenPrioritaria();
               <img
-                class="producto__foto"
+                class="producto__foto vt-portada"
                 [src]="producto.imagen"
                 alt=""
                 [attr.loading]="prioritaria ? null : 'lazy'"
                 [attr.fetchpriority]="prioritaria ? 'high' : null"
                 width="208"
                 height="124"
+                [style.view-transition-name]="'oferta-' + producto.id"
               />
             }
             <span class="marca" [style.background]="producto.logoBg">{{ producto.logoText }}</span>

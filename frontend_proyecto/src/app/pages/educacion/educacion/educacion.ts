@@ -12,6 +12,9 @@ import { EsqueletoComponent } from '../../../shared/components/ui/esqueleto/esqu
 import { EstadoVacioComponent } from '../../../shared/components/estado-vacio/estado-vacio';
 import { BotonComponent } from '../../../shared/components/ui/boton/boton';
 
+/** Tarjetas de «Mis cursos» antes de «Ver todos». */
+const MIS_CURSOS_INICIALES = 6;
+
 @Component({
   selector: 'app-educacion',
   standalone: true,
@@ -170,6 +173,23 @@ export class EducacionComponent implements OnInit {
   readonly misCursos = computed(() => {
     const avance = this.educacionService.avance();
     return avance ? this.todosLosCursos().filter((curso) => avance.has(curso.id)) : [];
+  });
+  /** En curso primero (el más avanzado arriba), luego por empezar y al final los terminados. */
+  readonly misCursosOrdenados = computed(() => {
+    const grupo = (c: Curso) => (c.progreso >= 100 ? 2 : c.progreso > 0 ? 0 : 1);
+    return [...this.misCursos()].sort((a, b) => grupo(a) - grupo(b) || b.progreso - a.progreso);
+  });
+  readonly verTodosMisCursos = signal(false);
+  readonly misCursosVisibles = computed(() =>
+    this.verTodosMisCursos() ? this.misCursosOrdenados() : this.misCursosOrdenados().slice(0, MIS_CURSOS_INICIALES),
+  );
+  readonly resumenMisCursos = computed(() => {
+    const lista = this.misCursos();
+    return {
+      enCurso: lista.filter((c) => c.progreso > 0 && c.progreso < 100).length,
+      porEmpezar: lista.filter((c) => c.progreso <= 0).length,
+      terminados: lista.filter((c) => c.progreso >= 100).length,
+    };
   });
   readonly totalCursos = computed(() => this.todosLosCursos().length);
   readonly cursosTerminados = computed(() => this.todosLosCursos().filter((c) => c.progreso >= 100).length);

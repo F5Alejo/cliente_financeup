@@ -158,7 +158,15 @@
       <!-- Simulador -->
       <aside class="lateral">
         @if (producto.imagen) {
-          <img class="lateral__foto" [src]="producto.imagen" alt="" width="960" height="320" fetchpriority="high" />
+          <img
+            class="lateral__foto vt-portada"
+            [src]="producto.imagen"
+            alt=""
+            width="960"
+            height="320"
+            fetchpriority="high"
+            [style.view-transition-name]="'oferta-' + producto.id"
+          />
         }
 
         @if (simulable()) {
