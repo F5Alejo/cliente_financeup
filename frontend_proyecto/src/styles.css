@@ -820,3 +820,75 @@ html.sin-movimiento::view-transition-new(*) {
     );
   }
 }
+
+/* ---------- Kit Fancy: resaltador y subrayados (shared/fancy) ---------- */
+/* Resaltador: trazo de marcador lima detrás del texto; respeta los saltos de línea. */
+.resaltador {
+  --resaltador-color: color-mix(in srgb, var(--lime) 55%, transparent);
+  background-image: linear-gradient(var(--resaltador-color), var(--resaltador-color));
+  background-repeat: no-repeat;
+  background-position: 0 88%;
+  background-size: 0% 42%;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.resaltador--der {
+  background-position: 100% 88%;
+}
+
+.resaltador.resaltado,
+.resaltador--entrar.en-vista {
+  background-size: 100% 42%;
+}
+
+@media (hover: hover) {
+  .resaltador--hover:hover {
+    background-size: 100% 42%;
+  }
+}
+
+/* Subrayado que crece desde la izquierda y se va por la derecha. */
+.subrayado-animado {
+  text-decoration: none;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 100% 100%;
+  background-size: 0% 1.5px;
+}
+
+.subrayado-animado:is(:hover, :focus-visible, [aria-current='page']) {
+  background-position: 0 100%;
+  background-size: 100% 1.5px;
+}
+
+/* Subrayado que sube hasta volverse fondo. */
+.subrayado-a-fondo {
+  text-decoration: none;
+  background-image: linear-gradient(var(--brand-wash), var(--brand-wash));
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 100% 2px;
+  box-shadow: inset 0 -2px 0 var(--brand-strong);
+}
+
+.subrayado-a-fondo:is(:hover, :focus-visible) {
+  background-size: 100% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.sin-movimiento) .resaltador {
+    transition: background-size 900ms var(--ease-sube);
+  }
+
+  html:not(.sin-movimiento) .resaltador--entrar.con-entrada {
+    transition-delay: 250ms;
+  }
+
+  /* La posición salta sin transición: entra por la izquierda y sale por la derecha. */
+  html:not(.sin-movimiento) :is(.subrayado-animado, .subrayado-a-fondo) {
+    transition:
+      background-size 420ms var(--ease-sube),
+      color var(--dur-fast) ease;
+  }
+}
