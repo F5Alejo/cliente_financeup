@@ -178,7 +178,11 @@ export class HomeComponent {
   private vigilarPie(): void {
     const fin = this.raiz.nativeElement.querySelector('.fin-inicio');
     if (!fin || typeof IntersectionObserver !== 'function') return;
-    const observador = new IntersectionObserver(([entrada]) => this.enPie.set(entrada.isIntersecting));
+    // Con el pie revelado el final de la home puede subir por encima de la ventana:
+    // pasado el final también se está en el pie.
+    const observador = new IntersectionObserver(([entrada]) =>
+      this.enPie.set(entrada.isIntersecting || entrada.boundingClientRect.top < 0),
+    );
     observador.observe(fin);
     this.destruir.onDestroy(() => observador.disconnect());
   }
