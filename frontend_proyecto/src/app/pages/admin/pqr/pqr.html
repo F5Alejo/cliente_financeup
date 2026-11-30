@@ -19,102 +19,55 @@
 </section>
 
 <section class="card" aria-label="Listado de PQR">
-  <div class="toolbar">
-    <div class="search">
-      <app-icon nombre="search" [tamano]="16" />
-      <input
-        type="search"
-        class="input"
-        placeholder="Buscar por título, radicado, categoría o usuario"
-        aria-label="Buscar PQR"
-        [ngModel]="busqueda()"
-        (ngModelChange)="filtrar(busqueda, $event)" />
+  <app-tabla-admin
+    #tabla
+    idTabla="pqr"
+    titulo="PQR recibidas"
+    unidad="PQR"
+    [datos]="pqrs()"
+    [columnas]="columnas"
+    [identificar]="identificar"
+    [buscar]="buscarPqr"
+    etiquetaBusqueda="Buscar por título, radicado, categoría o usuario"
+    [(busqueda)]="busqueda"
+    [filtros]="filtrosEstado"
+    etiquetaFiltros="Filtrar por estado"
+    [mostrarConteos]="true"
+    [filtroExterno]="filtroAdicional()"
+    (limpiarExternos)="filtroPrioridad.set('')"
+    [cargando]="cargando()"
+    [error]="error()"
+    tituloError="No pudimos cargar las PQR."
+    (reintentar)="cargar()"
+    tituloVacio="Aún no hay PQR recibidas.">
+    <div tabla-controles class="field">
+      <label for="pqr-prioridad">Filtrar por prioridad</label>
+      <select id="pqr-prioridad" class="input" [ngModel]="filtroPrioridad()" (ngModelChange)="filtroPrioridad.set($event)">
+        <option value="">Todas las prioridades</option>
+        <option value="Alta">Alta</option>
+        <option value="Media">Media</option>
+        <option value="Baja">Baja</option>
+      </select>
     </div>
-    <select class="input select" aria-label="Filtrar por prioridad" [ngModel]="filtroPrioridad()" (ngModelChange)="filtrar(filtroPrioridad, $event)">
-      <option value="">Todas las prioridades</option>
-      <option value="Alta">Alta</option>
-      <option value="Media">Media</option>
-      <option value="Baja">Baja</option>
-    </select>
-  </div>
 
-  <div class="tabs" role="tablist" aria-label="Filtrar por estado">
-    @for (p of pestanas; track p.etiqueta) {
-      <button type="button" role="tab" class="tab" [attr.aria-selected]="pestana() === p.valor" (click)="filtrar(pestana, p.valor)">
-        {{ p.etiqueta }} <span class="count">{{ conteos()[p.valor] }}</span>
-      </button>
-    }
-  </div>
+    <ng-template [appCeldaTabla]="tabla" columna="pqr" let-p>
+      <span class="cell-strong">{{ p.titulo }}</span>
+      <span class="cell-sub">{{ p.radicado }} · {{ p.usuario }}</span>
+    </ng-template>
 
-  @if (error()) {
-    <app-estado-vacio titulo="No pudimos cargar las PQR." [texto]="error()">
-      <button type="button" class="btn btn-secondary" (click)="cargar()">Intentar de nuevo</button>
-    </app-estado-vacio>
-  }
+    <ng-template [appCeldaTabla]="tabla" columna="prioridad" let-p>
+      <span [class]="'badge ' + clasePrioridad[p.prioridad]">{{ p.prioridad }}</span>
+    </ng-template>
 
-  <div class="table-wrap">
-    <table class="table">
-      <caption class="sr-only">PQR recibidas</caption>
-      <thead>
-        <tr>
-          <th scope="col">PQR</th>
-          <th scope="col" class="hide-md">Tipo</th>
-          <th scope="col">Prioridad</th>
-          <th scope="col">Estado</th>
-          <th scope="col" class="hide-lg">Fecha</th>
-          <th scope="col" class="col-actions"><span class="sr-only">Acciones</span></th>
-        </tr>
-      </thead>
-      <tbody>
-        @if (cargando()) {
-          @for (n of esqueletos; track n) {
-            <tr aria-hidden="true">
-              <td><span class="skeleton sk-w160"></span></td>
-              <td class="hide-md"><span class="skeleton sk-w80"></span></td>
-              <td><span class="skeleton sk-w80"></span></td>
-              <td><span class="skeleton sk-w80"></span></td>
-              <td class="hide-lg"><span class="skeleton sk-w80"></span></td>
-              <td></td>
-            </tr>
-          }
-        } @else {
-          @for (fila of filas(); track fila.pqr.id) {
-            @let p = fila.pqr;
-            <tr>
-              <td>
-                <span class="cell-strong">{{ p.titulo }}</span>
-                <span class="cell-sub">{{ p.radicado }} · {{ p.usuario }}</span>
-              </td>
-              <td class="hide-md">{{ p.tipo }}</td>
-              <td><span [class]="'badge ' + clasePrioridad[p.prioridad]">{{ p.prioridad }}</span></td>
-              <td><span [class]="'badge ' + claseEstado[p.estado]">{{ p.estado }}</span></td>
-              <td class="hide-lg">{{ p.fechaCreacion }}</td>
-              <td class="col-actions">
-                <app-row-menu [acciones]="fila.acciones" [etiqueta]="'Acciones de la PQR ' + p.radicado" (seleccion)="alElegirAccion($event, p)" />
-              </td>
-            </tr>
-          }
-        }
-      </tbody>
-    </table>
+    <ng-template [appCeldaTabla]="tabla" columna="estado" let-p>
+      <span [class]="'badge ' + claseEstado[p.estado]">{{ p.estado }}</span>
+    </ng-template>
 
-    @if (!cargando() && !error() && filtrados().length === 0) {
-      <app-estado-vacio titulo="No hay PQR que coincidan con estos filtros." texto="Prueba con otra búsqueda o cambia de pestaña.">
-        <button type="button" class="btn btn-secondary" (click)="filtrar(busqueda, ''); filtrar(filtroPrioridad, ''); filtrar(pestana, '')">Limpiar filtros</button>
-      </app-estado-vacio>
-    }
-  </div>
-
-  @if (!cargando() && filtrados().length > 0) {
-    <app-paginacion
-      [desde]="paginador.rango().desde"
-      [hasta]="paginador.rango().hasta"
-      [total]="filtrados().length"
-      [pagina]="paginador.paginaActual()"
-      [totalPaginas]="paginador.totalPaginas()"
-      unidad="PQR"
-      (cambiar)="paginador.cambiar($event)" />
-  }
+    <ng-template [appCeldaTabla]="tabla" columna="acciones" let-p>
+      <app-row-menu [acciones]="accionesDe(p)" [etiqueta]="'Acciones de la PQR ' + p.radicado"
+        (seleccion)="alElegirAccion($event, p)" />
+    </ng-template>
+  </app-tabla-admin>
 </section>
 
 @if (modal(); as m) {

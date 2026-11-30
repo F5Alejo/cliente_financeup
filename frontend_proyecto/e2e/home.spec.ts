@@ -92,8 +92,7 @@ test('el manifiesto se ilumina al desplazarse y la pausa se conserva al recargar
   const primeraPalabra = manifiesto.locator('.manifiesto-palabra').first();
   const ultimaPalabra = manifiesto.locator('.manifiesto-palabra').last();
   await expect(primeraPalabra).toHaveCSS('--opacidad-manifiesto', '20%');
-  await manifiesto.scrollIntoViewIfNeeded();
-  await manifiesto.evaluate((elemento) =>
+  await ultimaPalabra.evaluate((elemento) =>
     elemento.scrollIntoView({ block: 'start', behavior: 'instant' }),
   );
   await expect(ultimaPalabra).toHaveCSS('--opacidad-manifiesto', '100%');

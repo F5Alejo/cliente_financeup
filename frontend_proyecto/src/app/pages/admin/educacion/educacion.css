@@ -2,10 +2,6 @@
   display: block;
 }
 
-.sk-w80 { width: 80px; }
-.sk-w160 { width: 160px; }
-.sk-right { margin-left: auto; }
-
 .opcional {
   font-weight: 400;
   color: var(--ui-text-3);

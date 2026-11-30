@@ -1,0 +1,134 @@
+<div class="toolbar controles">
+  @if (buscar()) {
+    <div class="field busqueda">
+      <label [for]="idTabla() + '-buscar'">{{ etiquetaBusqueda() }}</label>
+      <div class="busqueda-campo">
+        <app-icon nombre="search" [tamano]="16" />
+        <input
+          #campoBusqueda
+          type="search"
+          class="input"
+          [id]="idTabla() + '-buscar'"
+          [value]="busqueda()"
+          (input)="busqueda.set($event.target.value)" />
+      </div>
+    </div>
+  }
+  <ng-content select="[tabla-controles]" />
+</div>
+<ng-content select="[tabla-filtros]" />
+
+@if (chips().length) {
+  <div class="chips" role="group" [attr.aria-label]="etiquetaFiltros()">
+    @for (chip of chips(); track chip.etiqueta; let indice = $index) {
+      <button #primerFiltro type="button" class="btn btn-secondary chip"
+        [attr.aria-pressed]="chip.activo" (click)="elegirFiltro(indice)">
+        {{ chip.etiqueta }}
+        @if (chip.total !== null) {
+          <span class="conteo">{{ chip.total }}</span>
+        }
+      </button>
+    }
+  </div>
+}
+
+@if (mostrandoEsqueleto()) {
+  <p class="visualmente-oculto" role="status">Cargando…</p>
+}
+
+<div class="listado" [attr.aria-busy]="mostrandoEsqueleto() ? 'true' : null">
+  @if (mostrandoEsqueleto() || filas().length) {
+    @if (hayOrdenables() && !mostrandoEsqueleto()) {
+      <p class="orden-movil">Ordenar por</p>
+    }
+    <table role="table" [class.sin-orden]="!hayOrdenables() || mostrandoEsqueleto()">
+      <caption class="visualmente-oculto">{{ titulo() }}</caption>
+      <thead role="rowgroup">
+        <tr role="row">
+          @for (columna of columnas(); track columna.clave) {
+            <th
+              role="columnheader"
+              scope="col"
+              [class.ordenable]="columna.ordenable && !mostrandoEsqueleto()"
+              [class.derecha]="columna.derecha"
+              [class.acciones]="columna.acciones"
+              [attr.aria-sort]="columna.ordenable ? ordenDe(columna.clave) : null">
+              @if (columna.ordenable && !mostrandoEsqueleto()) {
+                <button type="button" class="th-sort ordenar" (click)="ordenar(columna.clave)">
+                  {{ columna.titulo }}
+                  <app-icon [class.flecha]="ordenDe(columna.clave) !== 'none'" [nombre]="iconoOrden(columna.clave)" [tamano]="14" />
+                </button>
+              } @else {
+                <span [class.visualmente-oculto]="columna.acciones">{{ columna.titulo }}</span>
+              }
+            </th>
+          }
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        @if (mostrandoEsqueleto()) {
+          @for (numero of esqueletos; track numero) {
+            <tr role="row" aria-hidden="true">
+              @for (columna of columnas(); track columna.clave) {
+                <td role="cell" [class.derecha]="columna.derecha" [class.acciones]="columna.acciones">
+                  <span class="etiqueta-movil">{{ columna.titulo }}</span>
+                  <app-esqueleto ancho="65%" />
+                </td>
+              }
+            </tr>
+          }
+        } @else {
+          @for (fila of filas(); track identificar()(fila)) {
+            <tr role="row">
+              @for (columna of columnas(); track columna.clave) {
+                <td role="cell" [class.derecha]="columna.derecha" [class.acciones]="columna.acciones">
+                  <span class="etiqueta-movil" aria-hidden="true">{{ columna.titulo }}</span>
+                  <div class="valor">
+                    @if (plantillas().get(columna.clave); as plantilla) {
+                      <ng-container [ngTemplateOutlet]="plantilla" [ngTemplateOutletContext]="{ $implicit: fila }" />
+                    } @else {
+                      {{ columna.valor?.(fila) ?? '—' }}
+                    }
+                  </div>
+                </td>
+              }
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  }
+
+  @if (!mostrandoEsqueleto() && error()) {
+    <div class="estado" role="alert">
+      <app-estado-vacio [compacto]="true" [titulo]="tituloError()" [texto]="error()">
+        <app-boton variante="secundario" tamano="sm" [cargando]="cargando()" (accion)="reintentar.emit()">
+          Intentar de nuevo
+        </app-boton>
+      </app-estado-vacio>
+    </div>
+  } @else if (!mostrandoEsqueleto() && !filas().length) {
+    <div class="estado">
+      <app-estado-vacio [compacto]="true"
+        [titulo]="hayFiltros() ? tituloSinResultados() : tituloVacio()"
+        [texto]="hayFiltros() ? '' : textoVacio()"
+        [icono]="iconoVacio()">
+        @if (hayFiltros()) {
+          <app-boton variante="secundario" tamano="sm" (accion)="limpiarFiltros()">Limpiar filtros</app-boton>
+        }
+        <ng-content select="[tabla-accion-vacia]" />
+      </app-estado-vacio>
+    </div>
+  }
+</div>
+
+@if (filas().length) {
+  <app-paginacion
+    [desde]="paginador.rango().desde"
+    [hasta]="paginador.rango().hasta"
+    [total]="ordenados().length"
+    [pagina]="paginador.paginaActual()"
+    [totalPaginas]="paginador.totalPaginas()"
+    [unidad]="unidad()"
+    (cambiar)="paginador.cambiar($event)" />
+}

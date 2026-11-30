@@ -153,8 +153,10 @@ test('registrar un ingreso actualiza el saldo y conserva la fila al recargar', a
 
 test('las filas del esqueleto dan paso a los movimientos con movimiento reducido', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  let entregarMovimientos!: () => void;
+  const movimientosPendientes = new Promise<void>((resolver) => { entregarMovimientos = resolver; });
   await page.route(`**${RUTA_LISTA}`, async (ruta) => {
-    await demorarMid();
+    await movimientosPendientes;
     await ruta.fallback();
   });
 
@@ -165,6 +167,7 @@ test('las filas del esqueleto dan paso a los movimientos con movimiento reducido
   await expect(page.locator('[role="status"]').filter({ hasText: 'Cargando…' })).toHaveCount(1);
   await expect(filas.locator('.esqueleto').first()).toHaveCSS('animation-name', 'none');
   const altoEsqueleto = (await filas.locator('tr').first().boundingBox())!.height;
+  entregarMovimientos();
 
   await expect(page.getByRole('rowheader', { name: MERCADO.concepto })).toBeVisible();
   await expect(filas).not.toHaveAttribute('aria-busy', 'true');
