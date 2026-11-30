@@ -15,9 +15,11 @@ import { IconComponent } from '../../../shared/components/icon/icon';
 import { MedidorComponent } from '../../../shared/graficas/medidor';
 import { BarraPartesComponent, Parte } from '../../../shared/graficas/barra-partes';
 import { EsqueletoComponent } from '../../../shared/components/ui/esqueleto/esqueleto';
+import { EstadoVacioComponent } from '../../../shared/components/estado-vacio/estado-vacio';
+import { BotonComponent } from '../../../shared/components/ui/boton/boton';
 @Component({
   selector: 'app-pqr',
-  imports: [EsqueletoComponent, CommonModule, FormsModule, BandaSeccionComponent, IconComponent, MedidorComponent, BarraPartesComponent],
+  imports: [EsqueletoComponent, CommonModule, FormsModule, BandaSeccionComponent, IconComponent, MedidorComponent, BarraPartesComponent, EstadoVacioComponent, BotonComponent],
   templateUrl: './pqr.html',
   styleUrl: './pqr.css',
 })
@@ -75,6 +77,11 @@ export class PqrComponent {
       return `${pqr.titulo} ${pqr.radicado} ${pqr.categoria}`.toLowerCase().includes(texto);
     });
   });
+
+  limpiarFiltros(): void {
+    this.busqueda.set('');
+    this.filtroEstado.set('Todas');
+  }
 
   // =========================
   // RESUMEN

@@ -155,6 +155,18 @@ test('Mis PQR carga sus tarjetas y abre el detalle', async ({ page }) => {
   await expect(page.getByText(DETALLE_PQR.radicado)).toBeVisible();
 });
 
+test('Mis PQR vacío permite radicar el primer caso', async ({ page }) => {
+  await conSesion(page);
+  await page.route(`**/v1/pqr/usuario/${USUARIO_PRUEBA.id}`, (ruta) => ruta.fulfill({ json: [] }));
+  await page.goto('/#/pqr');
+  const estado = page.locator('.pqr-grid app-estado-vacio');
+  await expect(estado).toContainText('Aún no has radicado ninguna PQR.');
+  await sinGraves(page);
+  await sinScrollHorizontal(page);
+  await estado.getByRole('button', { name: 'Radicar la primera' }).click();
+  await expect(page).toHaveURL(/#\/nuevo-pqr$/);
+});
+
 test('nueva PQR muestra el envío pendiente y después el radicado', async ({ page }) => {
   await conSesion(page);
   let envios = 0;

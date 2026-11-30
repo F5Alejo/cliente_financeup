@@ -6,7 +6,6 @@ import { provideRouter } from '@angular/router';
 import { LibroMayorComponent } from './libro-mayor';
 
 describe('LibroMayor', () => {
-  let component: LibroMayorComponent;
   let fixture: ComponentFixture<LibroMayorComponent>;
 
   beforeEach(async () => {
@@ -17,12 +16,16 @@ describe('LibroMayor', () => {
     }).compileComponents();
 
     fixture = TestBed.createComponent(LibroMayorComponent);
-    component = fixture.componentInstance;
     await fixture.whenStable();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('ofrece registrar el primer movimiento desde la lista vacía', async () => {
+    const raiz: HTMLElement = fixture.nativeElement;
+    const estado = raiz.querySelector('.bloque--movimientos app-estado-vacio');
+    expect(estado?.textContent).toContain('Aún no tienes movimientos.');
+    estado?.querySelector('button')?.click();
+    await fixture.whenStable();
+    expect(raiz.querySelector('[role="dialog"]')).not.toBeNull();
   });
 
   it('muestra el esqueleto mientras se consulta la lista inicial', async () => {

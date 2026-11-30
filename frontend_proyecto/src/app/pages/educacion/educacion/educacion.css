@@ -33,6 +33,47 @@ app-banda-seccion {
   padding: 28px clamp(18px, 4vw, 48px) 96px;
 }
 
+.mis-cursos {
+  margin-bottom: var(--esp-6);
+  padding: var(--esp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.mis-cursos__lista {
+  margin: var(--esp-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mis-cursos__lista li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: var(--esp-3);
+  border-top: 1px solid var(--line);
+}
+
+.mis-cursos__lista a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--brand-strong);
+  font-weight: 600;
+}
+
+.mis-cursos__lista span {
+  color: var(--ink-soft);
+}
+
+.rail:focus,
+.mis-cursos__lista a:focus-visible {
+  outline: 2px solid var(--brand-strong);
+  outline-offset: 2px;
+}
+
 /* ---------- Continúa donde quedaste (dentro de la banda) ---------- */
 .seguir {
   display: grid;

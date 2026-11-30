@@ -1,5 +1,5 @@
 import { finalize } from 'rxjs';
-import { Component, inject, signal } from '@angular/core';
+import { Component, DOCUMENT, Injector, afterNextRender, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import * as XLSX from 'xlsx';
 import { FinanzasMenuComponent } from '../finanzas-menu/finanzas-menu';
@@ -46,6 +46,8 @@ const NIVEL_RIESGO: Record<Riesgo, number> = { Bajo: 1, Medio: 2, Alto: 3 };
 export class InversionesComponent {
   private inversionesService = inject(InversionesService);
   private toastService = inject(ToastService);
+  private documento = inject(DOCUMENT);
+  private inyector = inject(Injector);
 
   readonly error = this.inversionesService.error;
   readonly cargando = this.inversionesService.cargando;
@@ -222,6 +224,11 @@ export class InversionesComponent {
   toggleFormularioInversion(): void {
     if (this.guardandoInversion()) return;
     this.mostrarFormularioInversion.update((v) => !v);
+  }
+
+  abrirFormularioInversion(): void {
+    this.mostrarFormularioInversion.set(true);
+    afterNextRender(() => this.documento.getElementById('nombre-nueva-inversion')?.focus(), { injector: this.inyector });
   }
 
   guardarNuevaInversion(): void {

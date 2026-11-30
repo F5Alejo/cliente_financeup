@@ -7,7 +7,6 @@ import { InversionesComponent } from './inversiones';
 
 
 describe('Inversiones', () => {
-  let component: InversionesComponent;
   let fixture: ComponentFixture<InversionesComponent>;
 
   beforeEach(async () => {
@@ -18,12 +17,16 @@ describe('Inversiones', () => {
     }).compileComponents();
 
     fixture = TestBed.createComponent(InversionesComponent);
-    component = fixture.componentInstance;
     await fixture.whenStable();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('ofrece registrar la primera inversión y enfoca su nombre', async () => {
+    const raiz: HTMLElement = fixture.nativeElement;
+    const estado = raiz.querySelector('app-estado-vacio');
+    expect(estado?.textContent).toContain('Aún no tienes inversiones.');
+    estado?.querySelector('button')?.click();
+    await fixture.whenStable();
+    expect(document.activeElement?.id).toBe('nombre-nueva-inversion');
   });
 
   it('muestra el esqueleto mientras se consulta la lista inicial', async () => {

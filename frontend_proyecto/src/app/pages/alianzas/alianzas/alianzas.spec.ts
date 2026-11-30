@@ -35,6 +35,10 @@ describe('AlianzasComponent', () => {
 
     expect(raiz.querySelector('[aria-busy="true"]')).toBeNull();
     expect(raiz.textContent).toContain('No pudimos cargar los productos');
+    const estadoSolicitudes = raiz.querySelector('.mis-solicitudes app-estado-vacio');
+    expect(estadoSolicitudes?.textContent).toContain('Aún no has radicado solicitudes');
+    estadoSolicitudes?.querySelector('button')?.click();
+    expect(document.activeElement?.id).toBe('buscar-productos');
     http.verify();
   });
 

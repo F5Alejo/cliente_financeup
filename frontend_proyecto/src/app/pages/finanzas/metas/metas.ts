@@ -223,6 +223,11 @@ export class MetasComponent {
     this.mostrarFormularioMeta.update((v) => !v);
   }
 
+  abrirFormularioMeta(): void {
+    this.mostrarFormularioMeta.set(true);
+    afterNextRender(() => this.documento.getElementById('nombre-nueva-meta')?.focus(), { injector: this.injector });
+  }
+
   get aporteNuevaMeta(): number | null {
     const objetivo = this.objetivoNuevaMeta ?? 0;
     if (!this.fechaNuevaMeta || objetivo <= 0) return null;

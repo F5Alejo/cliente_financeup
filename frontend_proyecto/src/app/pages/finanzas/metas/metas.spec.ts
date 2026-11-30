@@ -23,8 +23,13 @@ describe('Metas', () => {
     await fixture.whenStable();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('ofrece crear la primera meta y enfoca su nombre', async () => {
+    const raiz: HTMLElement = fixture.nativeElement;
+    const estado = raiz.querySelector('app-estado-vacio');
+    expect(estado?.textContent).toContain('Aún no tienes metas de ahorro.');
+    estado?.querySelector('button')?.click();
+    await fixture.whenStable();
+    expect(document.activeElement?.id).toBe('nombre-nueva-meta');
   });
 
   it('muestra el esqueleto mientras se consulta la lista inicial', async () => {

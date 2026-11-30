@@ -30,6 +30,61 @@ async function verificarPagina(page: Page): Promise<void> {
   ).toBeLessThanOrEqual(0);
 }
 
+async function simularFinanzasVacias(page: Page): Promise<void> {
+  await prepararFinanzas(page);
+  const id = USUARIO_PRUEBA.id;
+  await page.route(`**/v1/movimientos/usuario/${id}`, (ruta) => ruta.fulfill({ json: [] }));
+  await page.route(`**/v1/metas/usuario/${id}`, (ruta) => ruta.fulfill({ json: { metas: [] } }));
+  await page.route(`**/v1/inversiones/usuario/${id}`, (ruta) =>
+    ruta.fulfill({ json: { inversiones: [], grafica: [] } }),
+  );
+}
+
+test('Primeros pasos espera todos los datos, muestra 0 de 4 y lleva al Libro Mayor', async ({ page }) => {
+  await simularFinanzasVacias(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  let responderAvance!: () => void;
+  const esperaAvance = new Promise<void>((resolver) => { responderAvance = resolver; });
+  await page.route(`**/v1/progreso-educativo/${USUARIO_PRUEBA.id}`, async (ruta) => {
+    await esperaAvance;
+    await ruta.fulfill({ json: { modulos: [] } });
+  });
+  await page.goto('/#/finanzas');
+  const pasos = page.getByRole('region', { name: 'Primeros pasos' });
+  await expect(page.getByRole('region', { name: 'Últimos movimientos' }).locator('app-estado-vacio')).toBeVisible();
+  await expect(pasos).toHaveCount(0);
+  responderAvance();
+
+  await expect(pasos.getByText('0 de 4')).toBeVisible();
+  await expect(pasos.getByRole('meter')).toHaveAttribute('aria-valuenow', '0');
+  await expect(pasos.getByRole('listitem')).toHaveCount(4);
+  const actual = pasos.locator('li[aria-current="step"]');
+  await expect(actual).toHaveText(/Registrar tu primer movimiento/);
+  await verificarPagina(page);
+  await actual.getByRole('link', { name: 'Ir al Libro Mayor' }).click();
+  await expect(page).toHaveURL(/#\/libro-mayor$/);
+  const estado = page.locator('.bloque--movimientos app-estado-vacio');
+  await expect(estado).toContainText('Aún no tienes movimientos.');
+  await estado.getByRole('button', { name: 'Registrar el primero' }).click();
+  await expect(page.getByRole('dialog', { name: 'Nuevo movimiento' }).getByLabel('¿Cuánto gastaste?')).toBeFocused();
+});
+
+test('Ocultar Primeros pasos conserva la preferencia al recargar', async ({ page }) => {
+  await simularFinanzasVacias(page);
+  await page.goto('/#/finanzas');
+  const pasos = page.getByRole('region', { name: 'Primeros pasos' });
+  await expect(pasos.getByText('0 de 4')).toBeVisible();
+  await pasos.getByRole('button', { name: 'Ocultar primeros pasos' }).click();
+  await expect(pasos).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Resumen del mes' })).toBeFocused();
+
+  const avance = page.waitForResponse(`**/v1/progreso-educativo/${USUARIO_PRUEBA.id}`);
+  await page.reload();
+  await avance;
+  await expect(page.getByRole('region', { name: 'Últimos movimientos' }).locator('app-estado-vacio')).toBeVisible();
+  await expect(pasos).toHaveCount(0);
+});
+
 test('Finanzas presenta cinco tarjetas con las cifras y los movimientos del MID', async ({
   page,
   isMobile,
@@ -75,8 +130,14 @@ test('Finanzas presenta cinco tarjetas con las cifras y los movimientos del MID'
       },
     }),
   );
+  const rutaAvance = `**/v1/progreso-educativo/${USUARIO_PRUEBA.id}`;
+  await page.route(rutaAvance, (ruta) =>
+    ruta.fulfill({ json: { modulos: [{ id_modulo: curso.id, porcentaje: 100 }] } }),
+  );
 
+  const avance = page.waitForResponse(rutaAvance);
   await page.goto('/#/finanzas');
+  await avance;
   const resumen = page.getByRole('region', { name: 'Resumen del mes' });
   await expect(resumen.locator('app-columnas')).toBeVisible();
   await expect(resumen).toContainText('2.200.000');
@@ -99,6 +160,7 @@ test('Finanzas presenta cinco tarjetas con las cifras y los movimientos del MID'
     '#/libro-mayor',
   );
   await expect(page.locator('app-banda-seccion .banda__acento')).toHaveText('finanzas.');
+  await expect(page.getByRole('region', { name: 'Primeros pasos' })).toHaveCount(0);
 
   const columnas = await page
     .locator('.panel')
@@ -145,13 +207,15 @@ test('Educación reanuda la clase pendiente y filtra el catálogo con chips', as
   await nivel.click();
   await expect(nivel).toHaveAttribute('aria-pressed', 'true');
 
-  const enlaceCurso = page.getByRole('link', { name: curso.titulo, exact: true });
+  const tarjetaCurso = page.locator('.pista .curso.tarjeta-foco').filter({
+    has: page.getByRole('link', { name: curso.titulo, exact: true }),
+  });
+  const enlaceCurso = tarjetaCurso.getByRole('link', { name: curso.titulo, exact: true });
   await enlaceCurso.focus();
   const lamina = () =>
     enlaceCurso.evaluate(
       (enlace) => getComputedStyle(enlace.closest('.curso-marco')!, '::before').transform,
     );
-  const tarjetaCurso = page.locator('.curso.tarjeta-foco').filter({ has: enlaceCurso });
   await expect.poll(lamina).not.toBe('none');
   if (!isMobile) {
     await tarjetaCurso.hover();
@@ -248,8 +312,13 @@ test('Alianzas destaca una sola tasa y alinea las condiciones de cada producto',
   await consulta.fill('Mis solicitudes');
   await consulta.press('Enter');
   await expect(page).toHaveURL(/#\/alianzas#mis-solicitudes$/);
-  await expect(page.getByRole('region', { name: 'Mis solicitudes' })).toBeInViewport();
+  const solicitudes = page.getByRole('region', { name: 'Mis solicitudes' });
+  await expect(solicitudes).toBeInViewport();
+  await expect(solicitudes.locator('app-estado-vacio')).toContainText('Aún no has radicado solicitudes de productos.');
   await verificarPagina(page);
+  await solicitudes.getByRole('button', { name: 'Explorar productos' }).click();
+  await expect(page.getByRole('searchbox', { name: 'Buscar productos' })).toBeFocused();
+  await expect(ganadora).toBeVisible();
 });
 
 test('la paleta abre desde el encabezado, restaura el foco y navega con el teclado', async ({

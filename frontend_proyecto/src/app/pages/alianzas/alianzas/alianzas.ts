@@ -6,6 +6,8 @@ import { MonedaPipe } from '../../../pipes/moneda.pipe';
 import { TarjetaFocoDirective } from '../../../shared/directivas/tarjeta-foco';
 import { AuthService } from '../../../services/auth';
 import { EsqueletoComponent } from '../../../shared/components/ui/esqueleto/esqueleto';
+import { EstadoVacioComponent } from '../../../shared/components/estado-vacio/estado-vacio';
+import { BotonComponent } from '../../../shared/components/ui/boton/boton';
 import {
   AlianzasService,
   Beneficio,
@@ -19,7 +21,7 @@ type FiltroFamilia = 'Todos' | FamiliaProducto;
 @Component({
   selector: 'app-alianzas',
   standalone: true,
-  imports: [EsqueletoComponent, BandaSeccionComponent, IconComponent, MonedaPipe, TarjetaFocoDirective],
+  imports: [EsqueletoComponent, BandaSeccionComponent, IconComponent, MonedaPipe, TarjetaFocoDirective, EstadoVacioComponent, BotonComponent],
   templateUrl: './alianzas.html',
   styleUrl: './alianzas.css',
 })

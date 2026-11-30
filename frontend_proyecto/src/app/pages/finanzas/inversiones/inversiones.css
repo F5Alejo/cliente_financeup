@@ -111,12 +111,6 @@
   color: var(--ink-soft);
 }
 
-.tabla__vacio {
-  padding: 32px 12px;
-  text-align: center;
-  color: var(--ink-soft);
-}
-
 /* ---------- Responsive ---------- */
 @media (max-width: 960px) {
   .panel > .bloque--crecimiento,

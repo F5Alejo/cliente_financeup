@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject, signal } from '@angular/core';
-import { Observable, map, tap } from 'rxjs';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { Observable, Subscription, map, tap } from 'rxjs';
 
 import { API_URL, mensajeDeError } from './api';
 import { AuthService } from './auth';
@@ -171,9 +171,27 @@ export class EducacionService {
   private authService = inject(AuthService);
 
   // Signals: las pantallas se actualizan cuando responde el MID (la app no usa zone.js)
-  readonly escuelas = signal<EscuelaCursos[]>([]);
+  private readonly catalogo = signal<EscuelaCursos[]>([]);
+  private usuarioAvance?: number;
+  private consultaAvance?: Subscription;
+  private readonly avanceCargado = signal<ReadonlyMap<number, number> | null>(null);
+
+  readonly avance = this.avanceCargado.asReadonly();
+  readonly cargandoAvance = signal(false);
+  readonly errorAvance = signal('');
   readonly cargando = signal(false);
   readonly error = signal('');
+
+  readonly escuelas = computed(() => {
+    const avance = this.avance();
+    const catalogo = this.catalogo();
+    if (!avance) return catalogo;
+
+    return catalogo.map((escuela) => ({
+      ...escuela,
+      cursos: escuela.cursos.map((curso) => ({ ...curso, progreso: avance.get(curso.id) ?? 0 })),
+    }));
+  });
 
   private get idUsuario(): number | undefined {
     return this.authService.obtenerUsuario()?.id;
@@ -188,7 +206,7 @@ export class EducacionService {
 
     this.http.get<EscuelaMid[]>(`${API_URL}/cursos`).subscribe({
       next: (escuelas) => {
-        this.escuelas.set(
+        this.catalogo.set(
           escuelas.map((escuela) => ({
             id: escuela.id,
             slug: escuela.slug,
@@ -198,32 +216,38 @@ export class EducacionService {
           }))
         );
         this.cargando.set(false);
-        this.cargarAvance();
       },
       error: (error) => {
         this.error.set(mensajeDeError(error));
         this.cargando.set(false);
       },
     });
+    this.cargarAvance();
   }
 
-  /** Pone en cada curso del catálogo el % que lleva el usuario. */
-  private cargarAvance(): void {
-    if (!this.idUsuario) return;
+  /** Comparte la consulta entre el panel y el catálogo. */
+  cargarAvance(): void {
+    const id = this.idUsuario;
+    if (this.usuarioAvance !== id) {
+      this.consultaAvance?.unsubscribe();
+      this.usuarioAvance = id;
+      this.avanceCargado.set(null);
+      this.cargandoAvance.set(false);
+      this.errorAvance.set('');
+    }
+    if (!id || this.cargandoAvance()) return;
 
-    this.http.get<ProgresoMid>(`${API_URL}/progreso-educativo/${this.idUsuario}`).subscribe({
+    this.cargandoAvance.set(true);
+    this.errorAvance.set('');
+    this.consultaAvance = this.http.get<ProgresoMid>(`${API_URL}/progreso-educativo/${id}`).subscribe({
       next: (progreso) => {
-        const porcentaje = new Map(progreso.modulos.map((m) => [m.id_modulo, m.porcentaje]));
-
-        this.escuelas.update((escuelas) =>
-          escuelas.map((escuela) => ({
-            ...escuela,
-            cursos: escuela.cursos.map((curso) => ({ ...curso, progreso: porcentaje.get(curso.id) ?? 0 })),
-          }))
-        );
+        this.avanceCargado.set(new Map(progreso.modulos.map((m) => [m.id_modulo, m.porcentaje])));
+        this.cargandoAvance.set(false);
       },
-      // Si el avance no llega, los cursos se quedan en 0% y el catálogo sigue usable
-      error: () => {},
+      error: (error) => {
+        this.errorAvance.set(mensajeDeError(error));
+        this.cargandoAvance.set(false);
+      },
     });
   }
 

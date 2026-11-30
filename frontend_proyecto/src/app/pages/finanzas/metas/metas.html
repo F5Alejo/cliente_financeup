@@ -49,7 +49,7 @@
       <div class="nueva__campos">
         <label class="campo">
           <span>¿Para qué ahorras?</span>
-          <input type="text" placeholder="Fondo universitario" [(ngModel)]="nombreNuevaMeta" name="nombreMeta" required />
+          <input id="nombre-nueva-meta" type="text" placeholder="Fondo universitario" [(ngModel)]="nombreNuevaMeta" name="nombreMeta" required />
         </label>
         <label class="campo">
           <span>¿Cuánto necesitas?</span>
@@ -191,20 +191,18 @@
         </li>
       }
     </ul>
-  } @else {
-    <div class="vacio">
-      <app-icon nombre="target" [tamano]="28" />
-      <p>
-        @switch (filtro()) {
-          @case ('cumplidas') { Todavía no cumples ninguna meta. La primera está cerca. }
-          @case ('curso') { No tienes metas en curso. }
-          @default { Aún no tienes metas. }
-        }
-      </p>
-      @if (filtro() !== 'cumplidas') {
-        <app-boton (accion)="mostrarFormularioMeta.set(true)">Crear una meta</app-boton>
-      }
-    </div>
+  } @else if (!error()) {
+    @if (!totalMetas) {
+      <app-estado-vacio titulo="Aún no tienes metas de ahorro." icono="target">
+        <app-boton (accion)="abrirFormularioMeta()">Crear una meta</app-boton>
+      </app-estado-vacio>
+    } @else {
+      <app-estado-vacio
+        [titulo]="filtro() === 'cumplidas' ? 'Aún no has cumplido ninguna meta.' : 'No tienes metas en curso.'"
+        icono="target">
+        <app-boton variante="secundario" (accion)="cambiarFiltro('todas')">Ver todas las metas</app-boton>
+      </app-estado-vacio>
+    }
   }
 
   <app-curso-banner
