@@ -1,3 +1,4 @@
+import { RevueltoComponent } from '../../../shared/fancy/revuelto';
 import { Component, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -19,7 +20,7 @@ import { EstadoVacioComponent } from '../../../shared/components/estado-vacio/es
 import { BotonComponent } from '../../../shared/components/ui/boton/boton';
 @Component({
   selector: 'app-pqr',
-  imports: [EsqueletoComponent, CommonModule, FormsModule, BandaSeccionComponent, IconComponent, MedidorComponent, BarraPartesComponent, EstadoVacioComponent, BotonComponent],
+  imports: [RevueltoComponent, EsqueletoComponent, CommonModule, FormsModule, BandaSeccionComponent, IconComponent, MedidorComponent, BarraPartesComponent, EstadoVacioComponent, BotonComponent],
   templateUrl: './pqr.html',
   styleUrl: './pqr.css',
 })

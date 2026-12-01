@@ -1,3 +1,5 @@
+import { LetrasCambioComponent } from '../../../shared/fancy/letras-cambio';
+import { LogoComponent } from '../../../shared/components/logo/logo';
 import { BotonComponent } from '../../../shared/components/ui/boton/boton';
 import { Component, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -13,7 +15,7 @@ type LoginStage = 'credenciales' | 'verificacion';
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [BotonComponent, FormsModule, RouterLink, BandaSeccionComponent, IconComponent],
+  imports: [LetrasCambioComponent, LogoComponent, BotonComponent, FormsModule, RouterLink, BandaSeccionComponent, IconComponent],
   templateUrl: './login.html',
   styleUrl: '../acceso.css',
 })

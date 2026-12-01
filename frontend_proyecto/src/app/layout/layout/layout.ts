@@ -1,5 +1,7 @@
-import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { HeaderComponent } from '../header/header';
 import { FooterComponent } from '../footer/footer';
 import { ToastContainerComponent } from '../../shared/components/toast-container/toast-container';
@@ -9,6 +11,17 @@ import { ToastContainerComponent } from '../../shared/components/toast-container
   standalone: true,
   imports: [RouterOutlet, HeaderComponent, FooterComponent, ToastContainerComponent],
   templateUrl: './layout.html',
-  styleUrl: './layout.css'
+  styleUrl: './layout.css',
+  // Pie revelado solo del lado del usuario: las pantallas del Admin quedan como estaban.
+  host: { '[class.pie-revelado]': '!enAdmin()' },
 })
-export class LayoutComponent {}
+export class LayoutComponent {
+  private readonly router = inject(Router);
+  readonly enAdmin = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => this.router.url.startsWith('/admin')),
+    ),
+    { initialValue: this.router.url.startsWith('/admin') },
+  );
+}

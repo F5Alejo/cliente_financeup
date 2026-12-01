@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { AlEntrarDirective } from '../movimiento/al-entrar.directive';
 
 /**
  * Horizonte: la firma visual de FinanceUp. Mini columnas con los datos reales,
  * la última (el hoy) en color pleno y las anteriores atenuadas. Es una pieza de
  * apoyo junto a una cifra: la cifra dice cuánto y el horizonte dice hacia dónde va.
+ * Al entrar en vista las barras suben de izquierda a derecha.
  *
  *   <app-horizonte [serie]="saldoPorMes" etiqueta="Saldo de los últimos 6 meses" />
  *   <app-horizonte [serie]="..." sobre="oscuro" />   ← dentro de la banda verde
@@ -11,10 +13,11 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 @Component({
   selector: 'app-horizonte',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  hostDirectives: [AlEntrarDirective],
   template: `
     <span class="horizonte" [class.horizonte--oscuro]="sobre() === 'oscuro'" role="img" [attr.aria-label]="etiqueta()">
       @for (b of barras(); track $index; let ultima = $last) {
-        <i [style.height.%]="b" [class.hoy]="ultima"></i>
+        <i [style.height.%]="b" [style.--i]="$index" [class.hoy]="ultima"></i>
       }
     </span>
   `,
@@ -33,10 +36,19 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
       min-height: 2px;
       border-radius: 2px 2px 0 0;
       background: var(--verde-200);
+      transform-origin: bottom;
     }
     i.hoy { background: var(--brand-strong); }
     .horizonte--oscuro i { background: rgba(182, 223, 192, 0.32); }
     .horizonte--oscuro i.hoy { background: var(--lime); }
+    @media (prefers-reduced-motion: no-preference) {
+      :host(.por-entrar) i { transform: scaleY(0); }
+      :host(.con-entrada) i {
+        animation: horizonte-sube 560ms var(--ease-sube) backwards;
+        animation-delay: calc(var(--i, 0) * var(--escalon));
+      }
+    }
+    @keyframes horizonte-sube { from { transform: scaleY(0); } }
   `,
 })
 export class HorizonteComponent {

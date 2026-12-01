@@ -1,4 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { gsap } from 'gsap';
+import { vi } from 'vitest';
+import { MovimientoService } from '../../movimiento/movimiento.service';
 
 import { LogoComponent } from './logo';
 
@@ -49,5 +52,36 @@ describe('LogoComponent', () => {
 
   it('expone el tono para los estilos', () => {
     expect(crear({ tono: 'claro' }).host.dataset['tono']).toBe('claro');
+  });
+
+  describe('armar', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+      localStorage.removeItem('financeup_movimiento_pausado');
+      document.documentElement.classList.remove('sin-movimiento');
+    });
+
+    it('sin armar no crea animaciones', () => {
+      const linea = vi.spyOn(gsap, 'timeline');
+      crear();
+      TestBed.tick();
+      expect(linea).not.toHaveBeenCalled();
+    });
+
+    it('con armar y pausa global no anima', async () => {
+      const linea = vi.spyOn(gsap, 'timeline');
+      TestBed.inject(MovimientoService).alternar();
+      crear({ armar: true });
+      TestBed.tick();
+      await Promise.resolve();
+      expect(linea).not.toHaveBeenCalled();
+    });
+
+    it('con armar y movimiento permitido crea una línea de tiempo', async () => {
+      const linea = vi.spyOn(gsap, 'timeline');
+      crear({ armar: true });
+      TestBed.tick();
+      await vi.waitFor(() => expect(linea).toHaveBeenCalledTimes(1));
+    });
   });
 });
