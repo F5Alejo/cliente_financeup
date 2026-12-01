@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { Observable, finalize, map, tap } from 'rxjs';
 
 import { API_URL, mensajeDeError } from './api';
@@ -7,7 +7,8 @@ import { AuthService } from './auth';
 
 export type TipoAliado = 'Bancos' | 'Fintech' | 'Comercio';
 export type Beneficio = '0% Interés' | 'Cashback' | 'Sin Cuota';
-export type Perfil = 'Score Alto' | 'Historial Nuevo';
+/** Perfil al que apunta una oferta ("Score Alto", "Historial Nuevo"...): lo define el admin en la ficha. */
+export type Perfil = string;
 export type FamiliaProducto = 'Créditos' | 'Tarjetas' | 'Ahorro' | 'Comercios';
 
 export interface Tarifa {
@@ -30,7 +31,11 @@ export interface Oferta {
   meta: string;
   logoBg: string;
   logoText: string;
+  /** Logo del aliado; si viene vacío se muestran las siglas. */
+  urlLogo: string;
   imagen?: string;
+  /** La foto tal como está en la base (vacía si usa la de respaldo). */
+  urlImagen: string;
   ctaPrimaria: string;
   ctaSecundaria: string;
 
@@ -43,7 +48,7 @@ export interface Oferta {
   // Datos de la tarjeta
   categoria: string;
   promesa: string;
-  tasaDesde: number;
+  tasaDesde: number | null;
   montoMinimo: number;
   montoMaximo: number;
   plazoMinimo: number;
@@ -63,23 +68,77 @@ export interface Oferta {
 export interface FichaOferta extends Oferta {
   documentos: string[];
   preguntas: Pregunta[];
-  relacionadas: { id: number; categoria: string; tasaDesde: number }[];
+  relacionadas: { id: number; categoria: string; tasaDesde: number | null }[];
 }
 
-/** Banco o comercio que el admin elige al crear una oferta. */
+/** Banco, fintech o comercio aliado (maestro del admin). */
 export interface Aliado {
   id: number;
   nombre: string;
   tipo: TipoAliado;
+  siglas: string;
+  color: string;
+  descripcion: string;
+  urlLogo: string;
+  activo: boolean;
+}
+
+/** Lo que el admin llena en el formulario de un aliado. */
+export interface DatosAliado {
+  nombre: string;
+  tipo: TipoAliado;
+  siglas: string;
+  color: string;
+  descripcion: string;
+  urlLogo: string;
+  activo: boolean;
+}
+
+/** Asesor de un aliado: atiende las solicitudes de sus productos. */
+export interface Asesor {
+  id: number;
+  nombre: string;
+  apellido: string;
+  email: string;
+  telefono: string;
+  especialidad: string;
+  activo: boolean;
+}
+
+export type DatosAsesor = Omit<Asesor, 'id'>;
+
+/** Partes de la ficha que se editan por filas. */
+export type RecursoFicha = 'detalles' | 'tarifas' | 'preguntas';
+export type TipoDetalle = 'caracteristica' | 'requisito' | 'documento' | 'perfil' | 'etiqueta';
+
+/** Una fila de la ficha: detalle (tipo y texto), tarifa (concepto y valor) o pregunta (pregunta y respuesta). */
+export interface FilaFicha {
+  id: number;
+  tipo?: TipoDetalle;
+  texto?: string;
+  concepto?: string;
+  valor?: string;
+  pregunta?: string;
+  respuesta?: string;
+  orden: number;
+}
+
+/** Texto editable de la página de Alianzas, como lo ve el admin. */
+export interface TextoAlianzas {
+  clave: string;
+  valor: string;
+  descripcion: string;
+  fechaModificacion: string;
 }
 
 /** Lo que el admin llena en el formulario de una oferta. */
 export interface DatosOferta {
+  beneficio: Beneficio | null;
   idAliado: number;
   categoria: string;
   descripcion: string;
   familia: FamiliaProducto;
-  tasaDesde: number;
+  tasaDesde: number | null;
   montoMinimo: number;
   montoMaximo: number;
   plazoMinimo: number;
@@ -89,6 +148,12 @@ export interface DatosOferta {
   ctaPrimaria: string;
   ctaSecundaria: string;
   destacada: boolean;
+  // Ficha comercial
+  promesa: string;
+  calificacion: number;
+  usuarios: number;
+  compatibilidad: number;
+  urlImagen: string;
 }
 
 /** Lo que el usuario llena en el formulario de solicitud. */
@@ -111,7 +176,8 @@ export interface SolicitudRadicada {
   producto: string;
   monto: number;
   plazoMeses: number;
-  cuotaEstimada: number;
+  cuotaEstimada: number | null;
+  fecha: string;
   estado: string;
   asesor: string;
 }
@@ -151,22 +217,24 @@ interface OfertaMid {
   tipo: string;
   logo_texto: string;
   logo_fondo: string;
+  url_logo?: string;
+  url_imagen?: string;
   categoria: string;
   descripcion: string;
   promesa: string;
   meta: string;
   familia: string;
-  beneficio: string;
-  tasa_desde: number;
+  beneficio: string | null;
+  tasa_desde: number | null;
   monto_minimo?: number;
   monto_maximo: number;
   plazo_minimo?: number;
   plazo_maximo: number;
   aprobacion: string;
-  calificacion: number;
-  usuarios: number;
-  compatibilidad: number;
-  destacada: boolean;
+  calificacion?: number;
+  usuarios?: number;
+  compatibilidad?: number;
+  destacada?: boolean;
   cta_primaria: string;
   cta_secundaria: string;
   etiquetas: string[] | null;
@@ -179,7 +247,7 @@ interface OfertaMid {
 interface FichaMid extends OfertaMid {
   documentos: string[] | null;
   preguntas: Pregunta[] | null;
-  relacionadas: { id: number; categoria: string; tasa_desde: number }[] | null;
+  relacionadas: { id: number; categoria: string; tasa_desde: number | null }[] | null;
 }
 
 interface SolicitudAdminMid {
@@ -195,6 +263,24 @@ interface SolicitudAdminMid {
   estado: string;
 }
 
+interface AliadoMid {
+  id: number;
+  nombre: string;
+  tipo: string;
+  siglas?: string;
+  color?: string;
+  descripcion?: string;
+  url_logo?: string;
+  activo?: boolean;
+}
+
+interface TextoAlianzasMid {
+  clave: string;
+  valor: string;
+  descripcion?: string;
+  fecha_modificacion?: string;
+}
+
 interface MiSolicitudMid {
   id_solicitud: number;
   radicado: string;
@@ -207,6 +293,7 @@ interface MiSolicitudMid {
 
 // Traducción de los códigos de la base a los textos de pantalla
 const TIPOS: Record<string, TipoAliado> = { banco: 'Bancos', fintech: 'Fintech', comercio: 'Comercio' };
+const CODIGO_TIPO: Record<TipoAliado, string> = { Bancos: 'banco', Fintech: 'fintech', Comercio: 'comercio' };
 const FAMILIAS: Record<string, FamiliaProducto> = {
   creditos: 'Créditos',
   tarjetas: 'Tarjetas',
@@ -231,7 +318,64 @@ const ESTADOS: Record<string, string> = {
   cancelado: 'Cancelado',
 };
 
-// La base no guarda fotos: cada producto conocido usa una de assets/
+/** Fotos de assets/img/alianzas que el admin puede elegir para una oferta. */
+export const IMAGENES_ALIANZAS: readonly { ruta: string; nombre: string }[] = [
+  { ruta: '/assets/img/alianzas/libre-inversion.webp', nombre: 'Libre inversión' },
+  { ruta: '/assets/img/alianzas/tarjeta-digital.webp', nombre: 'Tarjeta digital' },
+  { ruta: '/assets/img/alianzas/microcredito.webp', nombre: 'Microcrédito' },
+  { ruta: '/assets/img/alianzas/hipotecario.webp', nombre: 'Hipotecario' },
+  { ruta: '/assets/img/alianzas/compra-ahora.webp', nombre: 'Compra ahora' },
+  { ruta: '/assets/img/alianzas/ahorro.webp', nombre: 'Ahorro' },
+  { ruta: '/assets/img/alianzas/portada.webp', nombre: 'Portada' },
+];
+
+/**
+ * Textos de respaldo: los mismos que siembra `14_textos_alianzas.sql`.
+ * Si el MID no responde o falta una clave, la página muestra estos.
+ */
+export const TEXTOS_ALIANZAS: Readonly<Record<string, string>> = {
+  banda_titulo: 'Antes de solicitar,',
+  banda_acento: 'compara.',
+  banda_texto:
+    'Reunimos los créditos, tarjetas y cuentas de los aliados de FinanceUp con sus condiciones completas: tasa, plazo, tarifas y requisitos. Sin letra menuda.',
+  ficha_nota_tarifas: 'Las tarifas las define {aliado} y pueden cambiar con previo aviso.',
+  ficha_nota_simulador: 'Cálculo con la tasa mínima del producto. La tasa final depende del estudio.',
+  ficha_sin_tasa: 'El aliado aún no ha publicado una tasa para calcular la cuota.',
+  ficha_sin_cuotas: 'Este producto no tiene cuotas periódicas.',
+  ficha_letra_menuda_titulo: 'Lo que dice la letra menuda',
+  ficha_letra_menuda_1: 'El estudio de crédito lo hace {aliado}, no FinanceUp.',
+  ficha_letra_menuda_2: 'Radicar la solicitud no te compromete a aceptar el producto.',
+  ficha_letra_menuda_3: 'Te avisamos por correo cada vez que cambie el estado.',
+  solicitud_titulo: 'Solicita tu producto',
+  solicitud_paso_1: 'Tus datos',
+  solicitud_paso_2: 'Condiciones',
+  solicitud_paso_3: 'Confirmación',
+  solicitud_ayuda_ingresos: 'Antes de descuentos, incluye ingresos adicionales fijos.',
+  solicitud_carga_alta: 'Por encima del 40% suele haber negativa; considera bajar el monto o alargar el plazo.',
+  solicitud_carga_normal: 'Está dentro del rango que suelen aprobar los aliados.',
+  solicitud_confirmacion_titulo: 'Quedó en estudio con {aliado}',
+  solicitud_confirmacion_texto:
+    'Guarda este número. Con él puedes preguntar por el estado de tu solicitud en cualquier canal de atención.',
+  solicitud_sigue_titulo: 'Qué sigue',
+  solicitud_sigue_1: 'Recibimos tu solicitud',
+  solicitud_sigue_2: '{aliado} estudia tu perfil',
+  solicitud_sigue_2_detalle: 'Consulta en centrales de riesgo y verificación de ingresos',
+  solicitud_sigue_3: 'Te avisamos por correo',
+  solicitud_sigue_3_con_plazo: 'Respuesta en {aprobacion} a {correo}',
+  solicitud_sigue_3_sin_plazo: 'Llega a {correo}',
+};
+
+/** Cambia cada {marcador} por su valor; los que no llegan se dejan como están. */
+export function rellenarTexto(texto: string, valores: Record<string, string | number> = {}): string {
+  return texto.replace(/\{(\w+)\}/g, (marca, nombre: string) => (nombre in valores ? String(valores[nombre]) : marca));
+}
+
+/** '/assets/img/x.webp' → 'assets/img/x.webp' (la app se publica en una subcarpeta); las URL externas quedan igual. */
+export function rutaLocal(ruta: string): string {
+  return ruta.startsWith('/') ? ruta.slice(1) : ruta;
+}
+
+// Respaldo si la oferta no trae foto en la base: los productos de la semilla usan una de assets/
 const IMAGENES: Record<string, string> = {
   'banco-andino': 'libre-inversion',
   'fintech-luz': 'tarjeta-digital',
@@ -270,12 +414,16 @@ export function plazosPosibles(minimo: number, maximo: number): number[] {
   const plazos = [3, 6, 12, 18, 24, 36, 48, 60, 84, 120, 240, 360].filter(
     (p) => p >= minimo && p <= maximo
   );
+  if (minimo > 0 && !plazos.includes(minimo)) plazos.unshift(minimo);
   if (!plazos.includes(maximo)) plazos.push(maximo);
   return plazos;
 }
 
 function aOferta(o: OfertaMid): Oferta {
-  const imagen = IMAGENES[o.slug];
+  const urlImagen = (o.url_imagen ?? '').trim();
+  const respaldo = IMAGENES[o.slug];
+  const imagen = urlImagen ? rutaLocal(urlImagen) : respaldo ? `assets/img/alianzas/${respaldo}.webp` : undefined;
+  const urlLogo = (o.url_logo ?? '').trim();
   return {
     id: o.id,
     slug: o.slug,
@@ -285,13 +433,15 @@ function aOferta(o: OfertaMid): Oferta {
     meta: o.meta,
     logoBg: o.logo_fondo || LOGO_POR_DEFECTO,
     logoText: o.logo_texto || iniciales(o.aliado),
-    imagen: imagen ? `assets/img/alianzas/${imagen}.webp` : undefined,
+    urlLogo: urlLogo ? rutaLocal(urlLogo) : '',
+    imagen,
+    urlImagen,
     ctaPrimaria: o.cta_primaria || 'Solicitar',
     ctaSecundaria: o.cta_secundaria || 'Conocer el producto',
     tipo: TIPOS[o.tipo] ?? 'Bancos',
     familia: FAMILIAS[o.familia] ?? 'Créditos',
-    beneficio: BENEFICIOS[o.beneficio] ?? null,
-    perfiles: (o.perfiles ?? []) as Perfil[],
+    beneficio: o.beneficio ? BENEFICIOS[o.beneficio] ?? null : null,
+    perfiles: o.perfiles ?? [],
     categoria: o.categoria,
     promesa: o.promesa || o.categoria,
     tasaDesde: o.tasa_desde,
@@ -300,10 +450,10 @@ function aOferta(o: OfertaMid): Oferta {
     plazoMinimo: o.plazo_minimo ?? 0,
     plazoMaximo: o.plazo_maximo,
     aprobacion: o.aprobacion,
-    calificacion: o.calificacion,
-    usuarios: o.usuarios,
-    compatibilidad: o.compatibilidad,
-    destacada: o.destacada,
+    calificacion: o.calificacion ?? 0,
+    usuarios: o.usuarios ?? 0,
+    compatibilidad: o.compatibilidad ?? 0,
+    destacada: o.destacada ?? false,
     etiquetas: o.etiquetas ?? [],
     requisitos: o.requisitos ?? [],
     caracteristicas: o.caracteristicas ?? [],
@@ -323,8 +473,14 @@ export class AlianzasService {
   readonly cargando = signal(false);
   readonly error = signal('');
 
-  /** Bancos y comercios para el formulario del admin (GET /admin/aliados). */
+  /** Maestro de aliados del admin, también los retirados (GET /admin/aliados). */
   readonly aliados = signal<Aliado[]>([]);
+  /** Los que se pueden elegir al publicar una oferta. */
+  readonly aliadosActivos = computed(() => this.aliados().filter((a) => a.activo));
+
+  /** Textos editables de la página (GET /textos/alianzas); mientras llegan se usan los de respaldo. */
+  private readonly textos = signal<Record<string, string>>({});
+  private textosPedidos = false;
 
   /** Solicitudes que ve el admin (GET /admin/solicitudes-credito). */
   readonly solicitudes = signal<Solicitud[]>([]);
@@ -392,6 +548,7 @@ export class AlianzasService {
           producto: r.producto,
           monto: r.monto,
           plazoMeses: r.plazo_meses,
+          fecha: fechaLarga(r.fecha_generacion),
           cuotaEstimada: r.cuota_estimada,
           estado: r.estado,
           asesor: r.asesor,
@@ -474,11 +631,135 @@ export class AlianzasService {
   // ---- Administración de ofertas (solo admin) ----
 
   cargarAliados(): void {
-    this.http.get<{ id: number; nombre: string; tipo: string }[]>(`${API_URL}/admin/aliados`).subscribe({
+    this.http.get<AliadoMid[] | null>(`${API_URL}/admin/aliados`).subscribe({
       next: (lista) =>
-        this.aliados.set(lista.map((a) => ({ id: a.id, nombre: a.nombre, tipo: TIPOS[a.tipo] ?? 'Bancos' }))),
+        this.aliados.set(
+          (lista ?? []).map((a) => ({
+            id: a.id,
+            nombre: a.nombre,
+            tipo: TIPOS[a.tipo] ?? 'Bancos',
+            siglas: a.siglas ?? '',
+            color: a.color ?? '',
+            descripcion: a.descripcion ?? '',
+            urlLogo: a.url_logo ?? '',
+            activo: a.activo ?? true,
+          }))
+        ),
       error: (error) => this.error.set(mensajeDeError(error)),
     });
+  }
+
+  /** Crea el aliado, o lo edita si llega el id. Después recarga el maestro y la vitrina. */
+  guardarAliado(datos: DatosAliado, id?: number): Observable<unknown> {
+    const cuerpo = {
+      nombre: datos.nombre.trim(),
+      tipo: CODIGO_TIPO[datos.tipo],
+      siglas: datos.siglas.trim().toUpperCase(),
+      color: datos.color.trim(),
+      descripcion: datos.descripcion.trim(),
+      url_logo: datos.urlLogo.trim(),
+      activo: datos.activo,
+    };
+    const peticion = id
+      ? this.http.put(`${API_URL}/admin/aliados/${id}`, cuerpo)
+      : this.http.post(`${API_URL}/admin/aliados`, cuerpo);
+    return peticion.pipe(tap(() => this.recargarTrasAliado()));
+  }
+
+  /** Retira el aliado: sus ofertas dejan de verse en la vitrina hasta que se reactive. */
+  retirarAliado(id: number): Observable<unknown> {
+    return this.http.delete(`${API_URL}/admin/aliados/${id}`).pipe(tap(() => this.recargarTrasAliado()));
+  }
+
+  private recargarTrasAliado(): void {
+    this.cargarAliados();
+    this.cargarOfertas();
+  }
+
+  listarAsesores(idAliado: number): Observable<Asesor[]> {
+    return this.http.get<Asesor[] | null>(`${API_URL}/admin/aliados/${idAliado}/asesores`).pipe(map((lista) => lista ?? []));
+  }
+
+  /** Crea el asesor del aliado, o lo edita si llega su id. */
+  guardarAsesor(idAliado: number, datos: DatosAsesor, idAsesor?: number): Observable<unknown> {
+    const cuerpo = {
+      nombre: datos.nombre.trim(),
+      apellido: datos.apellido.trim(),
+      email: datos.email.trim(),
+      telefono: datos.telefono.trim(),
+      especialidad: datos.especialidad.trim(),
+      activo: datos.activo,
+    };
+    const base = `${API_URL}/admin/aliados/${idAliado}/asesores`;
+    return idAsesor ? this.http.put(`${base}/${idAsesor}`, cuerpo) : this.http.post(base, cuerpo);
+  }
+
+  retirarAsesor(idAliado: number, idAsesor: number): Observable<unknown> {
+    return this.http.delete(`${API_URL}/admin/aliados/${idAliado}/asesores/${idAsesor}`);
+  }
+
+  // ---- Filas de la ficha (detalles, tarifas y preguntas) ----
+
+  filasFicha(idOferta: number, recurso: RecursoFicha): Observable<FilaFicha[]> {
+    return this.http
+      .get<FilaFicha[] | null>(`${API_URL}/admin/ofertas/${idOferta}/${recurso}`)
+      .pipe(map((filas) => filas ?? []));
+  }
+
+  /** Crea la fila (sin id) o la edita. Se manda solo lo que usa ese tipo de fila. */
+  guardarFila(idOferta: number, recurso: RecursoFicha, fila: FilaFicha): Observable<unknown> {
+    const cuerpo =
+      recurso === 'detalles'
+        ? { tipo: fila.tipo, texto: (fila.texto ?? '').trim(), orden: fila.orden }
+        : recurso === 'tarifas'
+          ? { concepto: (fila.concepto ?? '').trim(), valor: (fila.valor ?? '').trim(), orden: fila.orden }
+          : { pregunta: (fila.pregunta ?? '').trim(), respuesta: (fila.respuesta ?? '').trim(), orden: fila.orden };
+    const base = `${API_URL}/admin/ofertas/${idOferta}/${recurso}`;
+    return fila.id ? this.http.put(`${base}/${fila.id}`, cuerpo) : this.http.post(base, cuerpo);
+  }
+
+  retirarFila(idOferta: number, recurso: RecursoFicha, idFila: number): Observable<unknown> {
+    return this.http.delete(`${API_URL}/admin/ofertas/${idOferta}/${recurso}/${idFila}`);
+  }
+
+  // ---- Textos editables de la página ----
+
+  /** Pide los textos al MID la primera vez; las siguientes no hace nada. */
+  cargarTextos(): void {
+    if (this.textosPedidos) return;
+    this.textosPedidos = true;
+    this.http.get<Record<string, string> | null>(`${API_URL}/textos/alianzas`).subscribe({
+      next: (textos) => this.textos.set(textos ?? {}),
+      error: () => (this.textosPedidos = false),
+    });
+  }
+
+  /** Lee la señal: la vista se actualiza sola cuando llegan los textos. */
+  texto(clave: string, valores?: Record<string, string | number>): string {
+    const guardado = this.textos()[clave]?.trim();
+    return rellenarTexto(guardado || TEXTOS_ALIANZAS[clave] || '', valores);
+  }
+
+  /** Lista para el admin, con la descripción de dónde sale cada texto. */
+  textosAdmin(): Observable<TextoAlianzas[]> {
+    return this.http.get<TextoAlianzasMid[] | null>(`${API_URL}/admin/textos/alianzas`).pipe(
+      map((lista) =>
+        (lista ?? []).map((t) => ({
+          clave: t.clave,
+          valor: t.valor,
+          descripcion: t.descripcion ?? '',
+          fechaModificacion: t.fecha_modificacion ?? '',
+        }))
+      )
+    );
+  }
+
+  /** Guarda un texto y lo deja ya aplicado en la página sin recargar. */
+  guardarTexto(clave: string, valor: string): Observable<unknown> {
+    const limpio = valor.trim();
+    return this.http
+      .put(`${API_URL}/admin/textos/alianzas/${clave}`, { valor: limpio })
+      .pipe(tap(() => this.textos.update((textos) => ({ ...textos, [clave]: limpio }))));
   }
 
   /** Crea la oferta, o la edita si llega el id. Si el MID la guarda, se recarga la vitrina. */
@@ -488,6 +769,7 @@ export class AlianzasService {
       categoria: datos.categoria.trim(),
       descripcion: datos.descripcion.trim(),
       familia: CODIGO_FAMILIA[datos.familia],
+      beneficio: Object.keys(BENEFICIOS).find((codigo) => BENEFICIOS[codigo] === datos.beneficio) ?? null,
       tasa_desde: datos.tasaDesde,
       monto_minimo: datos.montoMinimo,
       monto_maximo: datos.montoMaximo,
@@ -498,6 +780,11 @@ export class AlianzasService {
       cta_primaria: datos.ctaPrimaria.trim(),
       cta_secundaria: datos.ctaSecundaria.trim(),
       destacada: datos.destacada,
+      promesa: datos.promesa.trim(),
+      calificacion: datos.calificacion,
+      usuarios: datos.usuarios,
+      compatibilidad: datos.compatibilidad,
+      url_imagen: datos.urlImagen.trim(),
     };
 
     const peticion = id

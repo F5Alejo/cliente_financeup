@@ -25,6 +25,8 @@ export interface Curso {
   id: number;
   slug: string; // nombre corto, ej: "presupuesto-50-30-20"
   titulo: string;
+  portadaEditada?: string;
+  idInstructor?: number;
   imagen: string; // URL o ruta de la imagen de portada
   categoria: string; // debe coincidir con el id de una CategoriaFiltro
   nivel: NivelCurso;

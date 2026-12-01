@@ -87,7 +87,7 @@ describe('EducacionService', () => {
     expect(curso.slug).toBe('presupuesto-50-30-20');
     expect(curso.nivel).toBe('Básico');
     expect(curso.formato).toBe('Artículo');
-    expect(curso.imagen).toBe('assets/img/educacion/presupuesto.webp');
+    expect(curso.imagen).toBe('assets/cursos/presupuesto.svg');
     expect(curso.resumenLecciones).toBe('4 lecciones + evaluación');
     expect(curso.instructor.nombre).toBe('Mariana Escobar Uribe');
     expect(curso.instructor.iniciales).toBe('ME');
@@ -228,6 +228,7 @@ describe('EducacionService', () => {
   // ---- Administración de cursos ----
 
   const DATOS_CURSO = {
+    portada: '', idInstructor: 3, certificado: true, estudiantes: 20, calificacion: 4.8,
     idEscuela: 1,
     titulo: '  Tarjetas sin sustos ',
     descripcion: 'Cómo usar la tarjeta',
@@ -237,6 +238,7 @@ describe('EducacionService', () => {
     duracion: '20 minutos',
   };
   const CUERPO_CURSO = {
+    url_thumbnail: '', id_instructor: 3, otorga_certificado: true, estudiantes: 20, calificacion: 4.8,
     id_escuela: 1,
     titulo: 'Tarjetas sin sustos',
     descripcion: 'Cómo usar la tarjeta',
