@@ -6,6 +6,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Certificado, Curso } from '../educacion/educacion.model';
 import { EducacionService } from '../../../services/educacion';
+import { TextosEducacionService } from '../../../services/textos-educacion';
 import { mensajeDeError } from '../../../services/api';
 import { ToastService } from '../../../shared/services/toast';
 import { LogoComponent } from '../../../shared/components/logo/logo';
@@ -24,6 +25,12 @@ export class CertificadoComponent {
   private readonly router = inject(Router);
   private readonly educacionService = inject(EducacionService);
   private readonly toastService = inject(ToastService);
+  /** Frases del certificado que el admin puede cambiar; {curso} y {estudiante} se reemplazan aquí. */
+  readonly textos = inject(TextosEducacionService);
+  readonly marcadores = computed(() => ({
+    curso: this.certificado()?.curso ?? '',
+    estudiante: this.certificado()?.estudiante ?? '',
+  }));
 
   private readonly cursoId = Number(this.ruta.snapshot.paramMap.get('cursoId'));
 
@@ -36,6 +43,7 @@ export class CertificadoComponent {
   readonly escuela = computed(() => this.educacionService.escuelaDeCurso(this.cursoId));
 
   constructor() {
+    this.textos.cargar();
     if (this.educacionService.escuelas().length === 0) {
       this.educacionService.cargarCatalogo();
     }

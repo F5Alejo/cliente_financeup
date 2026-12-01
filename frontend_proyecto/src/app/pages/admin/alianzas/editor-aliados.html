@@ -1,0 +1,175 @@
+<div class="card-head">
+  <div>
+    <h2 class="card-title" id="titulo-aliados">Aliados</h2>
+    <p class="card-hint">Bancos, fintech y comercios que publican ofertas. Retirar un aliado esconde sus ofertas de la vitrina.</p>
+  </div>
+  <button type="button" class="btn btn-secondary" (click)="editar()" [disabled]="ocupado()">Nuevo aliado</button>
+</div>
+
+<div class="card-body">
+  @if (error()) {
+    <p class="form-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (aliado(); as d) {
+    <form class="form-grid" #form="ngForm" novalidate (ngSubmit)="form.valid && guardar(d)" aria-labelledby="titulo-form-aliado">
+      <h3 class="full" id="titulo-form-aliado">{{ d.id ? 'Editar aliado' : 'Nuevo aliado' }}</h3>
+      <div class="field">
+        <label for="ali-nombre">Nombre</label>
+        <input id="ali-nombre" class="input" name="nombre" [(ngModel)]="d.nombre" required minlength="2" maxlength="100" #nombre="ngModel" />
+        @if (nombre.invalid && nombre.touched) { <span class="field-error">Escribe un nombre de 2 a 100 caracteres.</span> }
+      </div>
+      <div class="field">
+        <label for="ali-tipo">Tipo</label>
+        <select id="ali-tipo" class="input" name="tipo" [(ngModel)]="d.tipo" required>
+          @for (tipo of tipos; track tipo) {
+            <option [value]="tipo">{{ tipo }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="ali-siglas">Siglas <span class="opcional">(opcional)</span></label>
+        <input id="ali-siglas" class="input" name="siglas" [(ngModel)]="d.siglas" maxlength="5" aria-describedby="ali-siglas-ayuda" />
+        <span class="field-hint" id="ali-siglas-ayuda">Se muestran cuando no hay logo. Vacío: se arman con el nombre.</span>
+      </div>
+      <div class="field">
+        <label for="ali-color">Color <span class="opcional">(opcional)</span></label>
+        <input id="ali-color" class="input" name="color" [(ngModel)]="d.color" maxlength="200" placeholder="#1f6feb"
+          aria-describedby="ali-color-ayuda" />
+        <span class="field-hint" id="ali-color-ayuda">Fondo de las siglas: un color o degradado CSS.</span>
+      </div>
+      <div class="field full">
+        <label for="ali-logo">URL del logo <span class="opcional">(opcional)</span></label>
+        <input id="ali-logo" class="input" name="urlLogo" [(ngModel)]="d.urlLogo" maxlength="255" aria-describedby="ali-logo-ayuda" />
+        <span class="field-hint" id="ali-logo-ayuda">Ruta dentro de assets (ej. /assets/img/aliados/banco.svg) o enlace https.</span>
+      </div>
+      <div class="field full">
+        <label for="ali-descripcion">Descripción <span class="opcional">(opcional)</span></label>
+        <textarea id="ali-descripcion" class="input" name="descripcion" rows="2" maxlength="500" [(ngModel)]="d.descripcion"></textarea>
+      </div>
+      <label class="toggle-line"><input type="checkbox" name="activo" [(ngModel)]="d.activo" /> Aliado activo</label>
+      <div class="full">
+        <button type="submit" class="btn btn-primary" [disabled]="form.invalid || ocupado()">{{ ocupado() ? 'Guardando…' : 'Guardar aliado' }}</button>
+        <button type="button" class="btn btn-secondary" (click)="aliado.set(null)">Cancelar</button>
+      </div>
+    </form>
+  }
+
+  @if (porRetirar(); as r) {
+    <div class="form-grid" role="alertdialog" aria-labelledby="titulo-retiro-aliado" aria-describedby="texto-retiro-aliado">
+      <h3 class="full" id="titulo-retiro-aliado">¿Retirar {{ r.nombre }}?</h3>
+      <p class="full" id="texto-retiro-aliado">Sus ofertas dejarán de verse en la vitrina y no se podrán radicar solicitudes nuevas. Puedes reactivarlo después.</p>
+      <div class="full">
+        <button type="button" class="btn btn-primary" (click)="confirmarRetiro(r)" [disabled]="ocupado()">Retirar aliado</button>
+        <button type="button" class="btn btn-secondary" (click)="porRetirar.set(null)">Cancelar</button>
+      </div>
+    </div>
+  }
+
+  <div class="table-wrap">
+    <table class="table" aria-labelledby="titulo-aliados">
+      <thead>
+        <tr><th scope="col">Aliado</th><th scope="col">Tipo</th><th scope="col">Estado</th><th scope="col" class="col-actions">Acciones</th></tr>
+      </thead>
+      <tbody>
+        @for (fila of aliados(); track fila.id) {
+          <tr>
+            <td>
+              @if (fila.urlLogo) {
+                <img class="logo-vista" [src]="ruta(fila.urlLogo)" [alt]="'Logo de ' + fila.nombre" />
+              }
+              {{ fila.nombre }}
+            </td>
+            <td>{{ fila.tipo }}</td>
+            <td>{{ fila.activo ? 'Activo' : 'Retirado' }}</td>
+            <td class="col-actions">
+              <button type="button" class="btn btn-secondary" (click)="editar(fila)" [disabled]="ocupado()" [attr.aria-label]="'Editar ' + fila.nombre">Editar</button>
+              <button type="button" class="btn btn-secondary" (click)="verAsesores(fila)" [attr.aria-label]="'Asesores de ' + fila.nombre">Asesores</button>
+              @if (fila.activo) {
+                <button type="button" class="btn btn-secondary" (click)="aliado.set(null); porRetirar.set(fila)" [disabled]="ocupado()" [attr.aria-label]="'Retirar ' + fila.nombre">Retirar</button>
+              } @else {
+                <button type="button" class="btn btn-secondary" (click)="reactivar(fila)" [disabled]="ocupado()" [attr.aria-label]="'Reactivar ' + fila.nombre">Reactivar</button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="4">Aún no hay aliados.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (asesoresDe(); as a) {
+    <section class="asesores" aria-labelledby="titulo-asesores">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title" id="titulo-asesores">Asesores de {{ a.nombre }}</h3>
+          <p class="card-hint">Atienden las solicitudes de crédito de este aliado.</p>
+        </div>
+        <button type="button" class="btn btn-secondary" (click)="editarAsesor()" [disabled]="cargandoAsesores()">Nuevo asesor</button>
+      </div>
+
+      @if (errorAsesores()) {
+        <p class="form-error" role="alert">{{ errorAsesores() }}</p>
+      }
+
+      @if (asesor(); as s) {
+        <form class="form-grid" #formAsesor="ngForm" novalidate (ngSubmit)="formAsesor.valid && guardarAsesor(s)" aria-labelledby="titulo-form-asesor">
+          <h4 class="full" id="titulo-form-asesor">{{ s.id ? 'Editar asesor' : 'Nuevo asesor' }}</h4>
+          <div class="field">
+            <label for="ase-nombre">Nombre</label>
+            <input id="ase-nombre" class="input" name="nombre" [(ngModel)]="s.nombre" required maxlength="100" />
+          </div>
+          <div class="field">
+            <label for="ase-apellido">Apellido</label>
+            <input id="ase-apellido" class="input" name="apellido" [(ngModel)]="s.apellido" required maxlength="100" />
+          </div>
+          <div class="field">
+            <label for="ase-email">Correo</label>
+            <input id="ase-email" class="input" type="email" name="email" [(ngModel)]="s.email" required email maxlength="150" #correo="ngModel" />
+            @if (correo.invalid && correo.touched) { <span class="field-error">Escribe un correo válido.</span> }
+          </div>
+          <div class="field">
+            <label for="ase-telefono">Teléfono <span class="opcional">(opcional)</span></label>
+            <input id="ase-telefono" class="input" type="tel" name="telefono" [(ngModel)]="s.telefono" maxlength="20" />
+          </div>
+          <div class="field full">
+            <label for="ase-especialidad">Especialidad <span class="opcional">(opcional)</span></label>
+            <input id="ase-especialidad" class="input" name="especialidad" [(ngModel)]="s.especialidad" maxlength="100" />
+          </div>
+          <label class="toggle-line"><input type="checkbox" name="activo" [(ngModel)]="s.activo" /> Asesor activo</label>
+          <div class="full">
+            <button type="submit" class="btn btn-primary" [disabled]="formAsesor.invalid || cargandoAsesores()">{{ cargandoAsesores() ? 'Guardando…' : 'Guardar asesor' }}</button>
+            <button type="button" class="btn btn-secondary" (click)="asesor.set(null)">Cancelar</button>
+          </div>
+        </form>
+      }
+
+      <div class="table-wrap">
+        <table class="table" aria-labelledby="titulo-asesores" [attr.aria-busy]="cargandoAsesores() || null">
+          <thead>
+            <tr><th scope="col">Asesor</th><th scope="col">Correo</th><th scope="col">Especialidad</th><th scope="col">Estado</th><th scope="col" class="col-actions">Acciones</th></tr>
+          </thead>
+          <tbody>
+            @for (fila of asesores(); track fila.id) {
+              <tr>
+                <td>{{ fila.nombre }} {{ fila.apellido }}</td>
+                <td>{{ fila.email }}</td>
+                <td>{{ fila.especialidad || '—' }}</td>
+                <td>{{ fila.activo ? 'Activo' : 'Retirado' }}</td>
+                <td class="col-actions">
+                  <button type="button" class="btn btn-secondary" (click)="editarAsesor(fila)" [disabled]="cargandoAsesores()" [attr.aria-label]="'Editar a ' + fila.nombre + ' ' + fila.apellido">Editar</button>
+                  @if (fila.activo) {
+                    <button type="button" class="btn btn-secondary" (click)="retirarAsesor(fila)" [disabled]="cargandoAsesores()" [attr.aria-label]="'Retirar a ' + fila.nombre + ' ' + fila.apellido">Retirar</button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5">{{ cargandoAsesores() ? 'Cargando asesores…' : 'Este aliado aún no tiene asesores.' }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>

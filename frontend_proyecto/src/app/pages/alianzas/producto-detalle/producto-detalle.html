@@ -16,7 +16,7 @@
 
     <div class="emisor" banda-lado>
       <div class="emisor__aliado">
-        <span class="marca" [style.background]="producto.logoBg">{{ producto.logoText }}</span>
+        <app-marca-aliado class="marca" [oferta]="producto" />
         <div>
           <p class="emisor__nombre">{{ producto.aliado }}</p>
           <p class="emisor__categoria">{{ producto.categoria }}</p>
@@ -24,12 +24,10 @@
       </div>
 
       <dl class="condiciones">
-        @if (esCifra(producto.tasaDesde)) {
-          <div>
-            <dt>Tasa de interés</dt>
-            <dd>{{ formatTasa(producto.tasaDesde) }}</dd>
-          </div>
-        }
+        <div>
+          <dt>Tasa de interés</dt>
+          <dd>{{ formatTasa(producto.tasaDesde) }}</dd>
+        </div>
         <div>
           <dt>Monto máximo</dt>
           <dd>{{ producto.montoMaximo ? formatCOP(producto.montoMaximo) : 'Sin tope' }}</dd>
@@ -125,7 +123,7 @@
                 </tbody>
               </table>
               <p class="panel__nota">
-                Las tarifas las define {{ producto.aliado }} y pueden cambiar con previo aviso.
+                {{ texto('ficha_nota_tarifas', { aliado: producto.aliado }) }}
                 {{ producto.meta }}
               </p>
             }
@@ -172,9 +170,7 @@
         @if (simulable()) {
           <section class="simulador">
             <h2 class="simulador__titulo">Simula tu cuota</h2>
-            <p class="simulador__nota">
-              Cálculo con la tasa mínima del producto. La tasa final depende del estudio.
-            </p>
+            <p class="simulador__nota">{{ texto('ficha_nota_simulador') }}</p>
 
             <label class="campo">
               <span class="campo__label">Monto</span>
@@ -183,7 +179,7 @@
                 type="range"
                 [min]="montoMinimo()"
                 [max]="producto.montoMaximo"
-                [step]="producto.montoMaximo / 40"
+                step="any"
                 [value]="monto()"
                 (input)="onMontoChange($event)"
               />
@@ -232,7 +228,7 @@
               <app-grafica-linea [puntos]="saldoDeuda()" titulo="Saldo pendiente al cierre de cada mes" [alto]="140" [desdeCero]="true" [maxEtiquetas]="4" />
             </div>
 
-            <button type="button" class="btn btn--solido btn--ancho" (click)="solicitar()">
+            <button type="button" class="btn btn--solido btn--ancho" (click)="solicitar(true)">
               Solicitar con estas condiciones
             </button>
           </section>
@@ -241,10 +237,9 @@
             <h2 class="simulador__titulo">Sin cuotas que simular</h2>
             <p class="simulador__nota">
               @if (producto.montoMaximo > 0 && producto.plazoMaximo > 0) {
-                El aliado aún no ha publicado una tasa para calcular la cuota.
+                {{ texto('ficha_sin_tasa') }}
               } @else {
-                Este producto no maneja monto ni plazo. Puedes abrirlo y empezar a usarlo
-                apenas te confirmen.
+                {{ texto('ficha_sin_cuotas') }}
               }
             </p>
             <button type="button" class="btn btn--solido btn--ancho" (click)="solicitar()">
@@ -254,11 +249,11 @@
         }
 
         <section class="apoyo">
-          <h3>Lo que dice la letra menuda</h3>
+          <h3>{{ texto('ficha_letra_menuda_titulo') }}</h3>
           <ul>
-            <li>El estudio de crédito lo hace {{ producto.aliado }}, no FinanceUp.</li>
-            <li>Radicar la solicitud no te compromete a aceptar el producto.</li>
-            <li>Te avisamos por correo cada vez que cambie el estado.</li>
+            <li>{{ texto('ficha_letra_menuda_1', { aliado: producto.aliado }) }}</li>
+            <li>{{ texto('ficha_letra_menuda_2') }}</li>
+            <li>{{ texto('ficha_letra_menuda_3') }}</li>
           </ul>
         </section>
 
@@ -270,9 +265,7 @@
                 <li>
                   <button type="button" class="apoyo__enlace" (click)="verRelacionado(relacionado.id)">
                     {{ relacionado.categoria }}
-                    @if (esCifra(relacionado.tasaDesde)) {
-                      · {{ formatTasa(relacionado.tasaDesde) }}
-                    }
+                    · {{ formatTasa(relacionado.tasaDesde) }}
                   </button>
                 </li>
               }

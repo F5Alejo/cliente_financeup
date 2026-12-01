@@ -1,7 +1,7 @@
 <div class="page-head">
   <div>
     <h1 class="page-title">Alianzas</h1>
-    <p class="page-sub">Administra las ofertas de los aliados y revisa las solicitudes recibidas.</p>
+    <p class="page-sub">Administra los aliados, sus ofertas y los textos de la vitrina, y revisa las solicitudes recibidas.</p>
   </div>
   <div class="page-actions">
     <button type="button" class="btn btn-primary" (click)="abrirFormulario()">
@@ -24,6 +24,12 @@
     </button>
     <button type="button" role="tab" class="tab" id="vista-solicitudes" aria-controls="panel-solicitudes" [attr.aria-selected]="vista() === 'solicitudes'" (click)="vista.set('solicitudes')">
       Solicitudes <span class="count">{{ solicitudes().length }}</span>
+    </button>
+    <button type="button" role="tab" class="tab" id="vista-aliados" aria-controls="panel-aliados" [attr.aria-selected]="vista() === 'aliados'" (click)="vista.set('aliados')">
+      Aliados y asesores
+    </button>
+    <button type="button" role="tab" class="tab" id="vista-textos" aria-controls="panel-textos" [attr.aria-selected]="vista() === 'textos'" (click)="vista.set('textos')">
+      Textos de la página
     </button>
   </div>
 
@@ -58,7 +64,11 @@
 
       <ng-template [appCeldaTabla]="tablaOfertas" columna="aliado" let-o>
         <div class="person">
-          <span class="logo-tile" aria-hidden="true">{{ iniciales(o) }}</span>
+          @if (o.urlLogo) {
+            <img class="logo-tile logo-img" [src]="o.urlLogo" alt="" />
+          } @else {
+            <span class="logo-tile" aria-hidden="true">{{ iniciales(o) }}</span>
+          }
           <div class="persona-datos">
             <span class="cell-strong">{{ o.aliado }}</span>
             <span class="cell-sub">{{ o.categoria || o.tipo }}</span>
@@ -134,6 +144,18 @@
       </ng-template>
     </app-tabla-admin>
   </div>
+
+  <div role="tabpanel" id="panel-aliados" aria-labelledby="vista-aliados" [hidden]="vista() !== 'aliados'">
+    @if (vista() === 'aliados') {
+      <app-editor-aliados />
+    }
+  </div>
+
+  <div role="tabpanel" id="panel-textos" aria-labelledby="vista-textos" [hidden]="vista() !== 'textos'">
+    @if (vista() === 'textos') {
+      <app-editor-textos-alianzas />
+    }
+  </div>
 </section>
 
 @if (modal(); as m) {
@@ -149,7 +171,7 @@
           <label for="of-aliado">Aliado</label>
           <select id="of-aliado" class="input" formControlName="idAliado">
             <option [ngValue]="0" disabled>Elige un aliado</option>
-            @for (aliado of aliados(); track aliado.id) {
+            @for (aliado of aliadosActivos(); track aliado.id) {
               <option [ngValue]="aliado.id">{{ aliado.nombre }} · {{ aliado.tipo }}</option>
             }
           </select>
@@ -173,7 +195,16 @@
           <textarea id="of-desc" class="input" rows="2" formControlName="descripcion"></textarea>
         </div>
         <div class="field">
-          <label for="of-tasa">Tasa desde (% mensual)</label>
+          <label for="of-beneficio">Beneficio (opcional)</label>
+          <select id="of-beneficio" class="input" formControlName="beneficio">
+            <option [ngValue]="null">Sin beneficio</option>
+            <option>0% Interés</option>
+            <option>Cashback</option>
+            <option>Sin Cuota</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="of-tasa">Tasa desde (% E.A., opcional)</label>
           <input id="of-tasa" class="input" type="number" min="0" max="100" step="0.01" formControlName="tasaDesde" />
           @if (errorDe('tasaDesde')) { <span class="field-error">{{ errorDe('tasaDesde') }}</span> }
         </div>
@@ -188,6 +219,7 @@
         <div class="field">
           <label for="of-monto-max">Monto máximo</label>
           <input id="of-monto-max" class="input" type="number" min="0" step="1000" formControlName="montoMaximo" />
+          <span class="field-hint">Deja ambos montos en 0 si el producto no maneja monto.</span>
           @if (errorDe('montoMaximo')) { <span class="field-error">{{ errorDe('montoMaximo') }}</span> }
         </div>
         <div class="field">
@@ -199,6 +231,52 @@
           <input id="of-plazo-max" class="input" type="number" min="0" formControlName="plazoMaximo" />
           <span class="field-hint">Deja 0 y 0 si el producto no tiene plazo (ahorro).</span>
         </div>
+        <div class="field full">
+          <label for="of-promesa">Promesa <span class="opcional">(opcional)</span></label>
+          <input id="of-promesa" class="input" type="text" formControlName="promesa" maxlength="200" placeholder="Ej. Desembolso el mismo día" autocomplete="off" aria-describedby="of-promesa-ayuda" />
+          <span class="field-hint" id="of-promesa-ayuda">Frase corta que aparece en la tarjeta de la vitrina.</span>
+          @if (errorDe('promesa')) { <span class="field-error">{{ errorDe('promesa') }}</span> }
+        </div>
+        <div class="field">
+          <label for="of-calificacion">Calificación (0 a 5)</label>
+          <input id="of-calificacion" class="input" type="number" min="0" max="5" step="0.1" formControlName="calificacion" />
+          @if (errorDe('calificacion')) { <span class="field-error">{{ errorDe('calificacion') }}</span> }
+        </div>
+        <div class="field">
+          <label for="of-usuarios">Usuarios vinculados</label>
+          <input id="of-usuarios" class="input" type="number" min="0" step="1" formControlName="usuarios" />
+          @if (errorDe('usuarios')) { <span class="field-error">{{ errorDe('usuarios') }}</span> }
+        </div>
+        <div class="field">
+          <label for="of-compatibilidad">Compatibilidad (%)</label>
+          <input id="of-compatibilidad" class="input" type="number" min="0" max="100" step="1" formControlName="compatibilidad" aria-describedby="of-compatibilidad-ayuda" />
+          <span class="field-hint" id="of-compatibilidad-ayuda">Después de las destacadas, la vitrina ordena de mayor a menor compatibilidad.</span>
+          @if (errorDe('compatibilidad')) { <span class="field-error">{{ errorDe('compatibilidad') }}</span> }
+        </div>
+        <fieldset class="field full imagen-oferta">
+          <legend>Imagen del producto <span class="opcional">(opcional)</span></legend>
+          <div class="imagen-campos">
+            <div class="field">
+              <label for="of-imagen-lista">Imágenes de la app</label>
+              <select id="of-imagen-lista" class="input" formControlName="urlImagen">
+                <option value="">Sin imagen (usa la de siempre)</option>
+                @for (imagen of imagenes; track imagen.ruta) {
+                  <option [value]="imagen.ruta">{{ imagen.nombre }}</option>
+                }
+                @if (formulario.controls.urlImagen.value && !rutaEnLista(formulario.controls.urlImagen.value)) {
+                  <option [value]="formulario.controls.urlImagen.value">Otra: {{ formulario.controls.urlImagen.value }}</option>
+                }
+              </select>
+            </div>
+            <div class="field">
+              <label for="of-imagen-ruta">O escribe la ruta o el enlace</label>
+              <input id="of-imagen-ruta" class="input" type="text" formControlName="urlImagen" maxlength="255" placeholder="/assets/img/alianzas/ahorro.webp" autocomplete="off" />
+            </div>
+            @if (vistaPrevia()) {
+              <img class="imagen-previa" [src]="vistaPrevia()" [alt]="'Vista previa de la imagen de ' + (formulario.controls.categoria.value || 'la oferta')" />
+            }
+          </div>
+        </fieldset>
         <div class="field full">
           <label for="of-meta">Vigencia / meta <span class="opcional">(opcional)</span></label>
           <input id="of-meta" class="input" type="text" formControlName="meta" placeholder="Ej. Vence en 7 días" autocomplete="off" />
@@ -222,6 +300,15 @@
       }
       <button pie type="button" class="btn btn-secondary" (click)="cerrarModal()">Cancelar</button>
       <button pie type="submit" form="form-oferta" class="btn btn-primary" [disabled]="enviando()">{{ enviando() ? 'Guardando…' : m.oferta ? 'Guardar cambios' : 'Crear oferta' }}</button>
+    </app-modal>
+  } @else if (m.tipo === 'ficha' && m.oferta) {
+    <app-modal
+      [titulo]="'Ficha de ' + m.oferta.categoria"
+      [subtitulo]="'Detalles, tarifas y preguntas que ve el usuario en la ficha del producto de ' + m.oferta.aliado + '.'"
+      ancho="lg"
+      (cerrar)="cerrarModal()">
+      <app-editor-ficha [oferta]="m.oferta.id" />
+      <button pie type="button" class="btn btn-secondary" (click)="cerrarModal()">Cerrar</button>
     </app-modal>
   } @else if (m.oferta; as o) {
     <app-modal
