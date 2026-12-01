@@ -171,6 +171,11 @@
   --dur-base: 0.45s;
   --dur-slow: 0.9s;
 
+  /* Lenguaje «todo sube»: gráficas, logo y entradas. */
+  --ease-sube: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-grafica: 700ms;
+  --escalon: 40ms;
+
   /* =================================================================
      TOKENS DE LAS PÁGINAS PÚBLICAS (definidos sobre las escalas)
      ================================================================= */
@@ -311,7 +316,7 @@ html {
   scroll-behavior: smooth;
 }
 
-html.inicio-movimiento-pausado {
+html.sin-movimiento {
   scroll-behavior: auto;
 }
 
@@ -719,13 +724,35 @@ app-banda-seccion app-esqueleto {
   }
 }
 
+/* La banda de sección se transforma de una página a otra: el horizonte y el título viajan. */
+::view-transition-group(fu-horizonte),
+::view-transition-group(fu-banda-titulo) {
+  animation-duration: var(--dur-base);
+  animation-timing-function: var(--ease-sube);
+}
+
+/* La portada viaja de la tarjeta del catálogo al detalle (curso-{id}, oferta-{id}). */
+::view-transition-group(*.portada) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--ease-sube);
+}
+
+::view-transition-old(*.portada),
+::view-transition-new(*.portada) {
+  height: 100%;
+  object-fit: cover;
+  overflow: clip;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
 
@@ -733,6 +760,48 @@ app-banda-seccion app-esqueleto {
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
+  }
+}
+
+/* Pausa global (MovimientoService): igual que el movimiento reducido. */
+html.sin-movimiento *,
+html.sin-movimiento *::before,
+html.sin-movimiento *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+
+html.sin-movimiento::view-transition-group(*),
+html.sin-movimiento::view-transition-old(*),
+html.sin-movimiento::view-transition-new(*) {
+  animation: none !important;
+}
+
+/* Presión y elevación del lado del usuario (el Admin conserva su respuesta).
+   Usan `scale` y `translate`, que se suman a cualquier `transform` del elemento. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.sin-movimiento) :is(.boton-lima, .boton-fantasma, .presionable):not(.admin-ui *) {
+    transition-property: scale, translate, box-shadow, background-color, border-color, color;
+    transition-duration: 110ms, var(--dur-media), var(--dur-media), var(--dur-fast),
+      var(--dur-fast), var(--dur-fast);
+    transition-timing-function: var(--ease-sube);
+  }
+
+  html:not(.sin-movimiento) :is(.boton-lima, .boton-fantasma, .presionable):not(:disabled, .admin-ui *):active {
+    scale: 0.97;
+  }
+
+  html:not(.sin-movimiento) .elevable:not(.admin-ui *) {
+    transition: translate var(--dur-media) var(--ease-sube), box-shadow var(--dur-media) var(--ease-sube);
+  }
+
+  html:not(.sin-movimiento) .elevable:not(.admin-ui *):hover {
+    translate: 0 -2px;
+    box-shadow: var(--shadow-md);
   }
 }
 
@@ -756,11 +825,124 @@ app-banda-seccion app-esqueleto {
 
 /* El brillo queda detrás del contenido y se mezcla con la superficie de la tarjeta. */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .tarjeta-foco:hover {
+  html:not(.sin-movimiento) .tarjeta-foco:hover {
     background-image: radial-gradient(
       circle 16rem at var(--x, -20rem) var(--y, -20rem),
       color-mix(in srgb, var(--verde-500) 6%, transparent),
       transparent
     );
   }
+}
+
+/* ---------- Kit Fancy: resaltador y subrayados (shared/fancy) ---------- */
+/* Resaltador: trazo de marcador lima detrás del texto; respeta los saltos de línea. */
+.resaltador {
+  --resaltador-color: color-mix(in srgb, var(--lime) 55%, transparent);
+  background-image: linear-gradient(var(--resaltador-color), var(--resaltador-color));
+  background-repeat: no-repeat;
+  background-position: 0 88%;
+  background-size: 0% 42%;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.resaltador--der {
+  background-position: 100% 88%;
+}
+
+.resaltador.resaltado,
+.resaltador--entrar.en-vista {
+  background-size: 100% 42%;
+}
+
+@media (hover: hover) {
+  .resaltador--hover:hover {
+    background-size: 100% 42%;
+  }
+}
+
+/* Destello: un barrido de brillo cruza el chip una sola vez al aparecer («Cumplida»,
+   «Menor tasa»). Con la pausa termina al instante fuera del chip; nada en el Admin. */
+.destello {
+  position: relative;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .destello:not(.admin-ui *)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.7) 50%, transparent 70%);
+    translate: 110% 0;
+    animation: fu-destello 900ms var(--ease-sube) 250ms backwards;
+  }
+}
+
+@keyframes fu-destello {
+  from {
+    translate: -110% 0;
+  }
+}
+
+/* Subrayado que crece desde la izquierda y se va por la derecha. */
+.subrayado-animado {
+  text-decoration: none;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 100% 100%;
+  background-size: 0% 1.5px;
+}
+
+.subrayado-animado:is(:hover, :focus-visible, [aria-current='page']) {
+  background-position: 0 100%;
+  background-size: 100% 1.5px;
+}
+
+/* Subrayado que sube hasta volverse fondo. */
+.subrayado-a-fondo {
+  text-decoration: none;
+  background-image: linear-gradient(var(--brand-wash), var(--brand-wash));
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 100% 2px;
+  box-shadow: inset 0 -2px 0 var(--brand-strong);
+}
+
+.subrayado-a-fondo:is(:hover, :focus-visible) {
+  background-size: 100% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.sin-movimiento) .resaltador {
+    transition: background-size 900ms var(--ease-sube);
+  }
+
+  html:not(.sin-movimiento) .resaltador--entrar.con-entrada {
+    transition-delay: 250ms;
+  }
+
+  /* La posición salta sin transición: entra por la izquierda y sale por la derecha. */
+  html:not(.sin-movimiento) :is(.subrayado-animado, .subrayado-a-fondo) {
+    transition:
+      background-size 420ms var(--ease-sube),
+      color var(--dur-fast) ease;
+  }
+}
+
+/* Flotar (directiva appFlotar): tres vaivenes suaves y queda quieto. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.sin-movimiento) .flotar:not(.admin-ui *) {
+    animation: flotar 3.2s ease-in-out var(--flotar-retraso, 0s) 6 alternate both;
+  }
+}
+
+@keyframes flotar {
+  from { translate: 0 0; }
+  to { translate: 0 calc(var(--flotar-alto, 6px) * -1); }
+}
+
+.vt-portada {
+  view-transition-class: portada;
 }

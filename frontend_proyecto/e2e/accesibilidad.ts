@@ -27,3 +27,13 @@ export async function verificarAccesibilidad(page: Page, dialogo?: Locator) {
     expect.soft(cabe, 'El diálogo y su contenido caben en la ventana').toBe(true);
   }
 }
+
+/** Nombres de View Transition repetidos en la página (un nombre repetido aborta la transición). */
+export async function nombresTransicionRepetidos(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const nombres = [...document.querySelectorAll<HTMLElement>('*')]
+      .map((el) => getComputedStyle(el).viewTransitionName)
+      .filter((n) => n && n !== 'none');
+    return nombres.filter((n, i) => nombres.indexOf(n) !== i);
+  });
+}

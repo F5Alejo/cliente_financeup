@@ -139,7 +139,8 @@
 
           @if (meta.cumplida) {
             <p class="meta__estado"
-              [class.meta__estado--nuevo]="metaRecienCumplida() === meta.id">
+              [class.meta__estado--nuevo]="metaRecienCumplida() === meta.id"
+              [class.destello]="metaRecienCumplida() === meta.id">
               <app-icon nombre="check-circle" [tamano]="16" /> Cumplida
             </p>
           } @else {

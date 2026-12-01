@@ -1,3 +1,4 @@
+import { LogoComponent } from '../../../shared/components/logo/logo';
 import { BotonComponent } from '../../../shared/components/ui/boton/boton';
 import { Component, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -14,7 +15,7 @@ type Paso = 'correo' | 'codigo' | 'listo';
 
 @Component({
   selector: 'app-recuperar-contrasena',
-  imports: [BotonComponent, FormsModule, RouterLink, BandaSeccionComponent, IconComponent],
+  imports: [LogoComponent, BotonComponent, FormsModule, RouterLink, BandaSeccionComponent, IconComponent],
   templateUrl: './recuperar-contrasena.html',
   styleUrl: '../acceso.css',
 })

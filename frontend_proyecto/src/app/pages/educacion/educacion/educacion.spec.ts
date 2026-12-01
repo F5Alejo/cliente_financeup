@@ -76,6 +76,43 @@ describe('EducacionComponent', () => {
     http.verify();
   });
 
+  it('Mis cursos muestra solo los empezados: en curso primero y al final los terminados', async () => {
+    sessionStorage.setItem('financeup_user', JSON.stringify({ id: 1, rol: 'user' }));
+    TestBed.configureTestingModule({
+      imports: [EducacionComponent],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(EducacionComponent);
+    const http = TestBed.inject(HttpTestingController);
+    await fixture.whenStable();
+
+    const curso = (id: number, titulo: string) => ({
+      id, titulo, imagen: '', descripcion: '', nivel: 'basico', formato: 'video', instructor: { nombre: 'Instructora' },
+    });
+    http.expectOne(`${API_URL}/cursos`).flush([
+      { id: 3, nombre: 'Finanzas', slug: 'finanzas', cursos: [curso(1, 'Terminado'), curso(2, 'Pendiente'), curso(3, 'Poco'), curso(4, 'Mucho')] },
+    ]);
+    http.expectOne(`${API_URL}/progreso-educativo/1`).flush({
+      modulos: [
+        { id_modulo: 1, porcentaje: 100 },
+        { id_modulo: 2, porcentaje: 0 },
+        { id_modulo: 3, porcentaje: 20 },
+        { id_modulo: 4, porcentaje: 80 },
+      ],
+    });
+    await fixture.whenStable();
+    for (const pendiente of http.match(() => true)) pendiente.flush({ lecciones: [] });
+    await fixture.whenStable();
+
+    const raiz: HTMLElement = fixture.nativeElement;
+    const titulos = [...raiz.querySelectorAll('.mi-curso__enlace')].map((a) => a.textContent?.trim());
+    expect(titulos).toEqual(['Mucho', 'Poco', 'Terminado']);
+    expect(raiz.querySelector('.mis-cursos__resumen')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      '2 en curso,1 terminado',
+    );
+    expect(raiz.querySelector('.mis-cursos__mas')).toBeNull();
+  });
+
   it('espera el avance antes de mostrar el estado vacío de Mis cursos', async () => {
     sessionStorage.setItem('financeup_user', JSON.stringify({ id: 1, rol: 'user' }));
     TestBed.configureTestingModule({

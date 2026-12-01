@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import type { Perfil } from '../src/app/services/auth';
 import { demorarMid, USUARIO_PRUEBA } from './finanzas-fixtures';
-import { verificarAccesibilidad } from './accesibilidad';
+import { verificarAccesibilidad, nombresTransicionRepetidos } from './accesibilidad';
 
 const PERFIL: Perfil = {
   id_usuario: USUARIO_PRUEBA.id,
@@ -205,10 +205,31 @@ test('catálogo y detalle cargan sus tarjetas antes de mostrar el temario', asyn
   await verificarAccesibilidad(page);
 });
 
+test('del catálogo al curso la portada viaja sin errores ni nombres de transición repetidos', async ({ page }) => {
+  const errores: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && !m.text().startsWith('Failed to load resource') && errores.push(m.text()));
+  page.on('pageerror', (e) => errores.push(e.message));
+  // Curso a medias: sale en «Continúa donde quedaste», en «Mis cursos» y en el catálogo.
+  await simularCurso(page, false);
+  await page.goto('/#/educacion');
+  const curso = page.locator('.pista').getByRole('link', { name: CURSO.titulo, exact: true });
+  await expect(curso).toBeVisible();
+  await expect(page.locator('.seguir img')).toBeVisible();
+  await expect(page.locator('.pista img')).toHaveCSS('view-transition-name', `curso-${CURSO.id}`);
+  expect(await nombresTransicionRepetidos(page)).toEqual([]);
+  await curso.click();
+
+  await expect(page.getByRole('heading', { level: 1, name: CURSO.titulo })).toBeVisible();
+  await expect(page.locator('.panel__cover img')).toHaveCSS('view-transition-name', `curso-${CURSO.id}`);
+  expect(await nombresTransicionRepetidos(page)).toEqual([]);
+  expect(errores).toEqual([]);
+});
+
 test('Mis cursos vacío invita a explorar los cursos del catálogo', async ({ page }) => {
   await simularCurso(page, false);
   await page.route(`**/v1/progreso-educativo/${USUARIO_PRUEBA.id}`, (ruta) =>
-    ruta.fulfill({ json: { modulos: [] } }),
+    // Inscrito pero en 0 %: no cuenta como empezado.
+    ruta.fulfill({ json: { modulos: [{ id_modulo: CURSO.id, porcentaje: 0 }] } }),
   );
   await page.goto('/#/educacion');
   const misCursos = page.getByRole('region', { name: 'Mis cursos' });
@@ -229,12 +250,19 @@ test('certificado muestra la banda y deja solo el diploma al imprimir', async ({
   await expect(page.getByRole('button', { name: 'Imprimir certificado' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Volver al curso' })).toBeVisible();
   await expect(page.locator('app-header')).toBeVisible();
+  // El código se lee completo aunque sus signos se revuelvan al entrar; el sello es decorativo.
+  await expect(diploma.locator('app-revuelto .visualmente-oculto')).toHaveText('CERT-PRUEBA');
+  await expect(diploma.locator('.diploma__sello')).toHaveAttribute('aria-hidden', 'true');
 
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('app-banda-seccion')).toBeHidden();
   await expect(page.locator('app-header')).toBeHidden();
   await expect(page.locator('app-footer')).toBeHidden();
   await expect(diploma).toBeVisible();
+  // Al imprimir no hay revelado ni sello animado: el diploma sale entero.
+  await expect(diploma).toHaveCSS('animation-name', 'none');
+  await expect(diploma).toHaveCSS('clip-path', 'none');
+  await expect(diploma.locator('.diploma__sello')).toHaveCSS('animation-name', 'none');
 });
 
 test('clase muestra el avance en la banda y conserva el reproductor y el temario', async ({ page }) => {

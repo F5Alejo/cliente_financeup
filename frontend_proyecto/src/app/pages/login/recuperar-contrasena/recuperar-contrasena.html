@@ -86,7 +86,7 @@
     }
 
     @if (paso() === 'listo') {
-      <app-icon class="acceso-listo" nombre="check-circle" [tamano]="40" />
+      <app-logo class="acceso-isotipo" variante="isotipo" decorativo armar />
       <h2 #tituloListo tabindex="-1">Contraseña actualizada</h2>
       <p class="acceso-tarjeta__texto">Ya puedes iniciar sesión con tu contraseña nueva.</p>
       <a class="acceso-boton" routerLink="/login">Ir a iniciar sesión</a>

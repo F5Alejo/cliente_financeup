@@ -1,3 +1,4 @@
+import { TextoRotaComponent } from '../../../shared/fancy/texto-rota';
 import { Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -12,10 +13,13 @@ import { EsqueletoComponent } from '../../../shared/components/ui/esqueleto/esqu
 import { EstadoVacioComponent } from '../../../shared/components/estado-vacio/estado-vacio';
 import { BotonComponent } from '../../../shared/components/ui/boton/boton';
 
+/** Tarjetas de «Mis cursos» antes de «Ver todos». */
+const MIS_CURSOS_INICIALES = 6;
+
 @Component({
   selector: 'app-educacion',
   standalone: true,
-  imports: [EsqueletoComponent, FormsModule, RouterLink, BandaSeccionComponent, IconComponent, MedidorComponent, TarjetaFocoDirective, EstadoVacioComponent, BotonComponent],
+  imports: [TextoRotaComponent, EsqueletoComponent, FormsModule, RouterLink, BandaSeccionComponent, IconComponent, MedidorComponent, TarjetaFocoDirective, EstadoVacioComponent, BotonComponent],
   templateUrl: './educacion.html',
   styleUrls: ['./educacion.css'],
 })
@@ -167,9 +171,26 @@ export class EducacionComponent implements OnInit {
   // ---------------------------------------------------------------------
 
   private readonly todosLosCursos = computed(() => this.escuelas().flatMap((e) => e.cursos));
+  /** Solo los cursos que ya empezó (avance mayor a 0 %): en curso o terminados. */
   readonly misCursos = computed(() => {
     const avance = this.educacionService.avance();
-    return avance ? this.todosLosCursos().filter((curso) => avance.has(curso.id)) : [];
+    return avance ? this.todosLosCursos().filter((curso) => avance.has(curso.id) && curso.progreso > 0) : [];
+  });
+  /** En curso primero (el más avanzado arriba) y al final los terminados. */
+  readonly misCursosOrdenados = computed(() => {
+    const grupo = (c: Curso) => (c.progreso >= 100 ? 1 : 0);
+    return [...this.misCursos()].sort((a, b) => grupo(a) - grupo(b) || b.progreso - a.progreso);
+  });
+  readonly verTodosMisCursos = signal(false);
+  readonly misCursosVisibles = computed(() =>
+    this.verTodosMisCursos() ? this.misCursosOrdenados() : this.misCursosOrdenados().slice(0, MIS_CURSOS_INICIALES),
+  );
+  readonly resumenMisCursos = computed(() => {
+    const lista = this.misCursos();
+    return {
+      enCurso: lista.filter((c) => c.progreso < 100).length,
+      terminados: lista.filter((c) => c.progreso >= 100).length,
+    };
   });
   readonly totalCursos = computed(() => this.todosLosCursos().length);
   readonly cursosTerminados = computed(() => this.todosLosCursos().filter((c) => c.progreso >= 100).length);

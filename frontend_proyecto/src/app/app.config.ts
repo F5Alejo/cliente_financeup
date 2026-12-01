@@ -13,7 +13,8 @@ export const appConfig: ApplicationConfig = {
     provideRouter(
       routes,
       withHashLocation(),
-      withViewTransitions(),
+      // En la primera carga no hay de dónde venir: sin transición, el formulario responde de una vez.
+      withViewTransitions({ skipInitialTransition: true }),
       withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' })
     ),
   ]
