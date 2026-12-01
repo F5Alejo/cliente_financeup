@@ -1,3 +1,4 @@
+/* GUÍA: estilos comunes de Metas, Inversiones y Libro mayor: bloques, formularios, tablas, filtros y .boton-icono. */
 /*
  * Piezas comunes de las páginas de Finanzas (Metas, Inversiones, Libro Mayor).
  * Cada página la carga antes de su propia hoja: styleUrls: ['../finanzas-pagina.css', './x.css'].

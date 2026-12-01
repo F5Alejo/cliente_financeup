@@ -1,3 +1,4 @@
+/* GUÍA: color y tamaño del submenú de finanzas. */
 :host {
   display: block;
   margin-bottom: var(--esp-6);

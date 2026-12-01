@@ -1,3 +1,4 @@
+// GUÍA: medidor de avance en tramos (ej. % de una meta).
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { AlEntrarDirective } from '../movimiento/al-entrar.directive';
 

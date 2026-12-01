@@ -1,3 +1,4 @@
+// GUÍA: aviso que invita a tomar un curso relacionado.
 import { Component, Input, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { EducacionService } from '../../../services/educacion';

@@ -1,3 +1,4 @@
+// GUÍA: colores y piezas comunes de todas las gráficas.
 /**
  * Piezas comunes del kit de gráficas de FinanceUp.
  *

@@ -1,3 +1,4 @@
+// GUÍA: lógica de Metas: crear, editar, abonar, borrar y filtrar metas.
 import { finalize } from 'rxjs';
 import { afterNextRender, Component, computed, DOCUMENT, inject, Injector, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
