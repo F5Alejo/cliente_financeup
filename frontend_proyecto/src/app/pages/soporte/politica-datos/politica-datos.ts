@@ -94,5 +94,8 @@ export class PoliticaDatosComponent {
     { clave: 'financeup_user', guarda: 'Tu sesión abierta: nombre, correo, rol y token de acceso.', dura: 'Hasta que cierres sesión o la pestaña.' },
     { clave: 'financeup_email', guarda: 'Tu correo, solo si marcas «Recordar mi correo».', dura: 'Hasta que desmarques la casilla.' },
     { clave: 'financeup_cookies', guarda: 'Lo que elegiste en el aviso de cookies.', dura: 'Hasta que borres los datos del sitio.' },
+    { clave: 'financeup_movimiento_pausado', guarda: 'Si pausaste las animaciones de la página.', dura: 'Hasta que borres los datos del sitio.' },
+    { clave: 'financeup_admin_sidebar', guarda: 'Si dejaste cerrada o abierta la barra lateral del panel de administración.', dura: 'Hasta que borres los datos del sitio.' },
+    { clave: 'financeup.primeros-pasos.ocultos.<tu id>', guarda: 'Si ocultaste la guía de primeros pasos de Finanzas.', dura: 'Hasta que borres los datos del sitio.' },
   ];
 }
