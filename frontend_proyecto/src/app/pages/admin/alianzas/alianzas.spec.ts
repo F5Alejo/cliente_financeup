@@ -35,4 +35,114 @@ describe('AdminAlianzasComponent', () => {
     expect(panel.querySelector('[aria-label="Decidir la solicitud SOL-02"]')).toBeNull();
     http.verify();
   });
+
+  it.each([0, null])('conserva la tasa %s y las condiciones de ahorro al editar', (tasa) => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: AuthService, useValue: { puede: () => true } },
+      ],
+    });
+    const panel = TestBed.createComponent(AdminAlianzasComponent).componentInstance;
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(`${API_URL}/ofertas`).flush([{
+      id: 10, slug: 'ahorro-plus', id_aliado: 2, aliado: 'Aliado', categoria: 'Cuenta de ahorro',
+      familia: 'ahorro', beneficio: 'cashback', tasa_desde: tasa, monto_minimo: 0, monto_maximo: 0,
+      plazo_minimo: 0, plazo_maximo: 0,
+    }]);
+    http.expectOne(`${API_URL}/admin/aliados`).flush([]);
+    http.expectOne(`${API_URL}/admin/solicitudes-credito`).flush([]);
+    panel.abrirFormulario(panel.ofertas()[0]);
+    expect(panel.formulario.valid).toBe(true);
+    panel.guardar();
+    const peticion = http.expectOne(`${API_URL}/admin/ofertas/10`);
+    expect(peticion.request.method).toBe('PUT');
+    expect(peticion.request.body).toMatchObject({
+      beneficio: 'cashback', tasa_desde: tasa, monto_minimo: 0, monto_maximo: 0,
+      plazo_minimo: 0, plazo_maximo: 0,
+    });
+    peticion.flush({ id: 10 });
+    http.expectOne(`${API_URL}/ofertas`).flush([]);
+    http.verify();
+  });
+  function crearPanel() {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: AuthService, useValue: { puede: () => true } },
+      ],
+    });
+    const fixture = TestBed.createComponent(AdminAlianzasComponent);
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(`${API_URL}/ofertas`).flush([{
+      id: 10, slug: 'x', id_aliado: 2, aliado: 'Banco Sur', categoria: 'Crédito', familia: 'creditos',
+      tasa_desde: 12, monto_maximo: 1000, plazo_maximo: 12, promesa: 'Rápido', calificacion: 4.2,
+      usuarios: 300, compatibilidad: 70, url_imagen: '/assets/img/alianzas/ahorro.webp',
+    }]);
+    http.expectOne(`${API_URL}/admin/aliados`).flush([
+      { id: 2, nombre: 'Banco Sur', tipo: 'banco', activo: true },
+      { id: 5, nombre: 'Banco Retirado', tipo: 'banco', activo: false },
+    ]);
+    http.expectOne(`${API_URL}/admin/solicitudes-credito`).flush([]);
+    return { fixture, http, panel: fixture.componentInstance, dom: fixture.nativeElement as HTMLElement };
+  }
+
+  it('edita la ficha comercial y la imagen, y solo ofrece aliados activos', () => {
+    const { fixture, http, panel, dom } = crearPanel();
+    panel.abrirFormulario(panel.ofertas()[0]);
+    fixture.detectChanges();
+
+    const opciones = [...dom.querySelectorAll<HTMLOptionElement>('#of-aliado option')].map((o) => o.textContent?.trim());
+    expect(opciones.some((o) => o?.includes('Banco Retirado'))).toBe(false);
+    expect(dom.querySelector<HTMLImageElement>('.imagen-previa')?.getAttribute('src')).toBe('assets/img/alianzas/ahorro.webp');
+    expect(dom.querySelector('.imagen-previa')?.getAttribute('alt')).toContain('Crédito');
+
+    panel.formulario.patchValue({ calificacion: 6 });
+    expect(panel.formulario.invalid).toBe(true);
+    panel.formulario.patchValue({ calificacion: 4.8, compatibilidad: 95, urlImagen: '/assets/img/alianzas/microcredito.webp' });
+    panel.guardar();
+
+    const peticion = http.expectOne(`${API_URL}/admin/ofertas/10`);
+    expect(peticion.request.body).toMatchObject({
+      promesa: 'Rápido', calificacion: 4.8, usuarios: 300, compatibilidad: 95,
+      url_imagen: '/assets/img/alianzas/microcredito.webp',
+    });
+    peticion.flush({ id: 10 });
+    http.expectOne(`${API_URL}/ofertas`).flush([]);
+    http.verify();
+  });
+
+  it('la acción Editar ficha abre el editor de detalles, tarifas y preguntas', () => {
+    const { fixture, http, panel, dom } = crearPanel();
+    expect(panel.accionesDe(panel.ofertas()[0]).map((a) => a.id)).toContain('ficha');
+
+    panel.alElegirAccion('ficha', panel.ofertas()[0]);
+    fixture.detectChanges();
+    expect(dom.querySelector('app-editor-ficha')).toBeTruthy();
+    http.expectOne(`${API_URL}/admin/ofertas/10/detalles`).flush([]);
+    http.expectOne(`${API_URL}/admin/ofertas/10/tarifas`).flush([]);
+    http.expectOne(`${API_URL}/admin/ofertas/10/preguntas`).flush([]);
+    http.verify();
+  });
+
+  it('las pestañas de aliados y textos cargan su editor solo al abrirlas', () => {
+    const { fixture, http, panel, dom } = crearPanel();
+    fixture.detectChanges();
+    expect(dom.querySelector('app-editor-aliados')).toBeNull();
+    expect(dom.querySelectorAll('[role="tab"]')).toHaveLength(4);
+
+    panel.vista.set('aliados');
+    fixture.detectChanges();
+    expect(dom.querySelector('#panel-aliados app-editor-aliados')).toBeTruthy();
+    expect(dom.querySelector('#panel-aliados')?.textContent).toContain('Banco Retirado');
+
+    panel.vista.set('textos');
+    fixture.detectChanges();
+    http.expectOne(`${API_URL}/admin/textos/alianzas`).flush([]);
+    fixture.detectChanges();
+    expect(dom.querySelector('#panel-textos')?.textContent).toContain('migración 14');
+    http.verify();
+  });
 });

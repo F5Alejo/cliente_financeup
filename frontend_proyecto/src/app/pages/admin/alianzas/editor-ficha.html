@@ -1,0 +1,81 @@
+@if (error()) {
+  <p role="alert" class="form-error">{{ error() }}</p>
+  <button type="button" class="btn btn-secondary" (click)="cargar()">Volver a cargar</button>
+}
+
+@for (seccion of secciones(); track seccion.recurso) {
+  <fieldset class="grupo-ficha" [disabled]="ocupado()" [attr.aria-describedby]="'ayuda-' + seccion.recurso">
+    <legend>{{ seccion.titulo }}</legend>
+    <p class="field-hint" [id]="'ayuda-' + seccion.recurso">{{ seccion.ayuda }}</p>
+
+    <ul class="filas" [attr.aria-label]="seccion.titulo + ' de la oferta'" [attr.aria-busy]="ocupado() || null">
+      @for (fila of seccion.filas; track fila.id) {
+        <li>
+          <span class="fila-texto">
+            {{ fila.orden }} ·
+            @if (fila.tipo) { <strong>{{ nombreTipo(fila.tipo) }}:</strong> }
+            {{ resumen(fila) }}
+            @if (fila.valor) { — {{ fila.valor }} }
+          </span>
+          <button type="button" class="btn btn-secondary" (click)="editar(seccion.recurso, fila)" [attr.aria-label]="'Editar ' + resumen(fila)">Editar</button>
+          <button type="button" class="btn btn-secondary" (click)="retirar(seccion.recurso, fila)" [attr.aria-label]="'Retirar ' + resumen(fila)">Retirar</button>
+        </li>
+      } @empty {
+        <li>Aún no hay filas.</li>
+      }
+    </ul>
+    <button type="button" class="btn btn-secondary" (click)="editar(seccion.recurso)">{{ seccion.boton }}</button>
+
+    @if (edicion(); as e) {
+      @if (e.recurso === seccion.recurso) {
+        @let id = 'fila-' + e.recurso;
+        <form class="form-grid" #form="ngForm" novalidate (ngSubmit)="form.valid && guardarFila(e)" [attr.aria-label]="(e.fila.id ? 'Editar fila de ' : 'Nueva fila de ') + seccion.titulo">
+          @switch (e.recurso) {
+            @case ('detalles') {
+              <div class="field">
+                <label [for]="id + '-tipo'">Tipo</label>
+                <select class="input" [id]="id + '-tipo'" name="tipo" [(ngModel)]="e.fila.tipo">
+                  @for (tipo of tiposDetalle; track tipo.valor) {
+                    <option [value]="tipo.valor">{{ tipo.nombre }}</option>
+                  }
+                </select>
+              </div>
+              <div class="field full">
+                <label [for]="id + '-texto'">Texto</label>
+                <textarea class="input" [id]="id + '-texto'" name="texto" rows="2" maxlength="255" required [(ngModel)]="e.fila.texto"></textarea>
+              </div>
+            }
+            @case ('tarifas') {
+              <div class="field">
+                <label [for]="id + '-concepto'">Concepto</label>
+                <input class="input" [id]="id + '-concepto'" name="concepto" maxlength="150" required [(ngModel)]="e.fila.concepto" />
+              </div>
+              <div class="field">
+                <label [for]="id + '-valor'">Valor</label>
+                <input class="input" [id]="id + '-valor'" name="valor" maxlength="150" required [(ngModel)]="e.fila.valor" placeholder="Ej. Sin costo" />
+              </div>
+            }
+            @default {
+              <div class="field full">
+                <label [for]="id + '-pregunta'">Pregunta</label>
+                <input class="input" [id]="id + '-pregunta'" name="pregunta" maxlength="255" required [(ngModel)]="e.fila.pregunta" />
+              </div>
+              <div class="field full">
+                <label [for]="id + '-respuesta'">Respuesta</label>
+                <textarea class="input" [id]="id + '-respuesta'" name="respuesta" rows="3" maxlength="2000" required [(ngModel)]="e.fila.respuesta"></textarea>
+              </div>
+            }
+          }
+          <div class="field">
+            <label [for]="id + '-orden'">Orden</label>
+            <input class="input" type="number" [id]="id + '-orden'" name="orden" min="1" required [(ngModel)]="e.fila.orden" />
+          </div>
+          <div class="full">
+            <button type="submit" class="btn btn-primary" [disabled]="form.invalid || ocupado()">{{ ocupado() ? 'Guardando…' : 'Guardar fila' }}</button>
+            <button type="button" class="btn btn-secondary" (click)="edicion.set(null)">Cancelar</button>
+          </div>
+        </form>
+      }
+    }
+  </fieldset>
+}
