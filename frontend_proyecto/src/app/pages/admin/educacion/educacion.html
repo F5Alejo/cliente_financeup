@@ -78,6 +78,18 @@
   </app-tabla-admin>
 </section>
 
+<section class="card" aria-labelledby="titulo-escuelas">
+  <app-editor-escuelas />
+</section>
+
+<section class="card" aria-labelledby="titulo-instructores">
+  <app-editor-instructores />
+</section>
+
+<section class="card" aria-labelledby="titulo-textos">
+  <app-editor-textos />
+</section>
+
 @if (modal(); as m) {
   @if (m.tipo === 'formulario') {
     <app-modal
@@ -133,6 +145,25 @@
             }
           </select>
         </div>
+        <label class="field">Portada del curso
+          <input class="input" formControlName="portada" placeholder="assets/img/educacion/presupuesto.webp" />
+          @if (formulario.controls.portada.invalid) { <span class="field-error">Usa la ruta de una imagen dentro de assets/.</span> }
+        </label>
+        <label class="field">Instructor
+          <select class="input" formControlName="idInstructor">
+            <option [ngValue]="0">Sin asignar</option>
+            @for (instructor of instructores(); track instructor.Id) {
+              <option [ngValue]="instructor.Id">{{ instructor.Nombre }}</option>
+            }
+          </select>
+        </label>
+        <label class="field">Estudiantes
+          <input class="input" type="number" min="0" step="1" formControlName="estudiantes" />
+        </label>
+        <label class="field">Calificación (0 a 5)
+          <input class="input" type="number" min="0" max="5" step="0.1" formControlName="calificacion" />
+        </label>
+        <label><input type="checkbox" formControlName="certificado" /> Otorga certificado</label>
       </form>
       @if (errorModal()) {
         <p class="form-error" role="alert">{{ errorModal() }}</p>
@@ -154,4 +185,11 @@
       <button pie type="button" class="btn btn-danger" [disabled]="enviando()" (click)="confirmarEliminacion()">{{ enviando() ? 'Retirando…' : 'Retirar curso' }}</button>
     </app-modal>
   }
+}
+
+@if (temario(); as curso) {
+  <app-modal [titulo]="'Temario de ' + curso.titulo" ancho="lg" (cerrar)="temario.set(null)">
+    <app-editor-temario [curso]="curso.id" />
+    <button pie class="btn btn-secondary" (click)="temario.set(null)">Cerrar</button>
+  </app-modal>
 }

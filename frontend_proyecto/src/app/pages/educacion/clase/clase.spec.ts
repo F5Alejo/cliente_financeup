@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { Subject, of } from 'rxjs';
 import { EducacionService } from '../../../services/educacion';
-import { ClaseComponent } from './clase';
+import { ClaseComponent, recursoVideo } from './clase';
 
 describe('Clase', () => {
   it('identifica la clase activa y muestra el avance del curso en la banda', async () => {
@@ -46,9 +46,94 @@ describe('Clase', () => {
     expect(raiz.querySelector('app-banda-seccion h1')?.textContent?.trim()).toBe(leccion.titulo);
     expect(raiz.querySelector('app-banda-seccion [role="meter"]')?.getAttribute('aria-valuenow')).toBe('50');
     expect(raiz.querySelector('.indice [aria-current="page"]')?.textContent).toContain(leccion.titulo);
-    expect(raiz.querySelector('.player__play')?.getAttribute('aria-label')).toBe('Reproducir clase');
-    const portada = raiz.querySelector('.player img');
-    expect(portada?.getAttribute('alt')).toBe('');
-    expect(portada?.getAttribute('fetchpriority')).toBe('high');
+    expect(raiz.textContent).toContain('Video pendiente');
+    expect(raiz.querySelector('iframe, video')).toBeNull();
+  });
+
+  it('guarda el avance de un archivo de video al recibir ended', async () => {
+    const leccion = { id: 5, titulo: 'Gastos', tipo: 'Video', duracionMin: 6, completada: false };
+    const completar = vi.fn(() => of({ porcentaje: 100 }));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ cursoId: 7, leccionId: 5 })) } },
+        { provide: EducacionService, useValue: {
+          obtenerClase: () => of({ ...leccion, urlVideo: 'https://media.example/clase.mp4' }),
+          cargarCurso: () => of({ id: 7, titulo: 'Presupuesto', lecciones: [leccion], instructor: {}, progreso: 0 }),
+          completarLeccion: completar,
+          cargarAvance: () => {},
+        } },
+      ],
+    });
+    const fixture = TestBed.createComponent(ClaseComponent);
+    await fixture.whenStable();
+    const video = fixture.nativeElement.querySelector('video') as HTMLVideoElement;
+    expect(video.controls).toBe(true);
+    expect(completar).not.toHaveBeenCalled();
+    video.dispatchEvent(new Event('ended'));
+    expect(completar).toHaveBeenCalledWith(5);
+  });
+
+  it('construye iframes solo para proveedores permitidos y reconoce archivos con parámetros', () => {
+    expect(recursoVideo('https://youtu.be/abcdefghijk')?.iframe).toBe('https://www.youtube-nocookie.com/embed/abcdefghijk');
+    expect(recursoVideo('https://vimeo.com/123')?.iframe).toBe('https://player.vimeo.com/video/123');
+    expect(recursoVideo('https://youtube.com.ejemplo.org/watch?v=abcdefghijk')).toBeNull();
+    expect(recursoVideo('javascript:video.mp4')).toBeNull();
+    expect(recursoVideo('https://media.example/clase.webm?v=2')?.archivo).toContain('clase.webm?v=2');
+  });
+
+  it('en una clase quiz pide responder todo, envía las respuestas y al aprobar recarga el avance', async () => {
+    const leccion = { id: 5, titulo: 'Evaluación final', tipo: 'Quiz', duracionMin: 5, completada: false };
+    const curso = { id: 7, titulo: 'Presupuesto', progreso: 80, lecciones: [leccion], imagen: '', instructor: { nombre: 'Laura', cargo: '', iniciales: 'L' } };
+    const responderQuiz = vi.fn(() => of({ aciertos: 2, total: 2, porcentaje: 100, aprobado: true }));
+    const cargarAvance = vi.fn();
+    const cargarCurso = vi.fn(() => of(curso));
+    TestBed.configureTestingModule({
+      imports: [ClaseComponent],
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ cursoId: 7, leccionId: 5 })) } },
+        {
+          provide: EducacionService,
+          useValue: {
+            obtenerClase: () => of({ ...leccion, resumen: '' }),
+            cargarCurso,
+            cargarAvance,
+            responderQuiz,
+            obtenerQuiz: () => of({
+              id_leccion: 5,
+              porcentaje_aprobacion: 70,
+              preguntas: [
+                { id: 1, enunciado: '¿Qué es un presupuesto?', opciones: [{ id: 11, texto: 'Un plan' }, { id: 12, texto: 'Un gasto' }] },
+                { id: 2, enunciado: '¿Cada cuánto se revisa?', opciones: [{ id: 21, texto: 'Cada mes' }, { id: 22, texto: 'Nunca' }] },
+              ],
+            }),
+          },
+        },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(ClaseComponent);
+    await fixture.whenStable();
+    const raiz = fixture.nativeElement as HTMLElement;
+    const componente = fixture.componentInstance;
+
+    expect(raiz.querySelectorAll('.quiz fieldset legend')).toHaveLength(2);
+    expect(raiz.querySelectorAll('input[type="radio"][name="pregunta-1"]')).toHaveLength(2);
+    expect(raiz.textContent).not.toContain('Marcar como vista');
+
+    raiz.querySelector<HTMLInputElement>('input[name="pregunta-1"][value="11"]')!.click();
+    componente.responderQuiz();
+    await fixture.whenStable();
+    expect(raiz.querySelector('.quiz [role="alert"]')?.textContent).toContain('Te falta responder 1 pregunta.');
+    expect(responderQuiz).not.toHaveBeenCalled();
+
+    componente.elegir(2, 21);
+    componente.responderQuiz();
+    await fixture.whenStable();
+    expect(responderQuiz).toHaveBeenCalledWith(5, [{ id_pregunta: 1, id_opcion: 11 }, { id_pregunta: 2, id_opcion: 21 }]);
+    expect(raiz.querySelector('.quiz [role="status"]')?.textContent).toContain('Aprobaste.');
+    expect(cargarAvance).toHaveBeenCalled();
+    expect(cargarCurso).toHaveBeenCalledTimes(2);
   });
 });

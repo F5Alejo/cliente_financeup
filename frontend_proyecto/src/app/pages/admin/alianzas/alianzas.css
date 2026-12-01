@@ -16,3 +16,30 @@
   font-weight: 400;
   color: var(--ui-text-3);
 }
+
+.logo-img {
+  object-fit: contain;
+  background: #ffffff;
+}
+
+.imagen-oferta {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.imagen-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--esp-3);
+  align-items: end;
+}
+
+.imagen-previa {
+  inline-size: 100%;
+  max-inline-size: 12rem;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
