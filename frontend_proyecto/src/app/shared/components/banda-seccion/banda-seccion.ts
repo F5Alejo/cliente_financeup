@@ -1,3 +1,4 @@
+// GUÍA: banda verde de arriba con el título de cada página.
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { EsqueletoComponent } from '../ui/esqueleto/esqueleto';
 import { AlEntrarDirective } from '../../movimiento/al-entrar.directive';

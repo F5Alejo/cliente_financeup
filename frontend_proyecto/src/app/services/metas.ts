@@ -1,3 +1,4 @@
+// GUÍA: SERVICE: habla con el MID por las metas (/metas) y guarda la lista.
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { map, Observable, tap } from 'rxjs';
