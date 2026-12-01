@@ -1,0 +1,72 @@
+<div class="card-head">
+  <div>
+    <h2 class="card-title" id="titulo-escuelas">Escuelas</h2>
+    <p class="card-hint">Agrupan los cursos del catálogo. Una escuela con cursos activos no se puede retirar.</p>
+  </div>
+  <button type="button" class="btn btn-secondary" (click)="editar()" [disabled]="ocupado()">Nueva escuela</button>
+</div>
+
+<div class="card-body">
+  @if (error()) {
+    <p class="form-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (escuela(); as d) {
+    <form class="form-grid" #form="ngForm" novalidate (ngSubmit)="form.valid && guardar(d)" aria-labelledby="titulo-form-escuela">
+      <h3 class="full" id="titulo-form-escuela">{{ d.id ? 'Editar escuela' : 'Nueva escuela' }}</h3>
+      <div class="field">
+        <label for="esc-nombre">Nombre</label>
+        <input id="esc-nombre" class="input" name="nombre" [(ngModel)]="d.nombre" required minlength="3" maxlength="100" #nombre="ngModel" />
+        @if (nombre.invalid && nombre.touched) { <span class="field-error">Escribe un nombre de 3 a 100 caracteres.</span> }
+      </div>
+      <div class="field">
+        <label for="esc-slug">Slug <span class="opcional">(opcional)</span></label>
+        <input id="esc-slug" class="input" name="slug" [(ngModel)]="d.slug" maxlength="60" pattern="[a-z0-9]+(-[a-z0-9]+)*"
+          aria-describedby="esc-slug-ayuda" #slug="ngModel" />
+        <span class="field-hint" id="esc-slug-ayuda">Minúsculas, números y guiones. Vacío: se arma con el nombre.</span>
+        @if (slug.invalid) { <span class="field-error">Usa solo minúsculas, números y guiones (ej. finanzas-personales).</span> }
+      </div>
+      <div class="field full">
+        <label for="esc-descripcion">Descripción <span class="opcional">(opcional)</span></label>
+        <textarea id="esc-descripcion" class="input" name="descripcion" rows="2" maxlength="500" [(ngModel)]="d.descripcion"></textarea>
+      </div>
+      <div class="field">
+        <label for="esc-orden">Orden</label>
+        <input id="esc-orden" class="input" type="number" name="orden" min="1" required [(ngModel)]="d.orden" />
+      </div>
+      <label class="toggle-line"><input type="checkbox" name="activo" [(ngModel)]="d.activo" /> Escuela activa</label>
+      <div class="full">
+        <button type="submit" class="btn btn-primary" [disabled]="form.invalid || ocupado()">{{ ocupado() ? 'Guardando…' : 'Guardar escuela' }}</button>
+        <button type="button" class="btn btn-secondary" (click)="escuela.set(null)">Cancelar</button>
+      </div>
+    </form>
+  }
+
+  <div class="table-wrap">
+    <table class="table" aria-labelledby="titulo-escuelas" [attr.aria-busy]="cargando() || null">
+      <thead>
+        <tr><th scope="col">Orden</th><th scope="col">Escuela</th><th scope="col">Cursos activos</th><th scope="col">Estado</th><th scope="col" class="col-actions">Acciones</th></tr>
+      </thead>
+      <tbody>
+        @for (fila of escuelas(); track fila.id) {
+          <tr>
+            <td class="num">{{ fila.orden }}</td>
+            <td><span class="cell-strong">{{ fila.nombre }}</span><span class="cell-sub">{{ fila.slug }}</span></td>
+            <td class="num">{{ fila.cursos_activos ?? 0 }}</td>
+            <td><span [class]="'badge plain ' + (fila.activo ? 'badge-activo' : 'badge-bloqueado')">{{ fila.activo ? 'Activa' : 'Retirada' }}</span></td>
+            <td class="col-actions">
+              <button type="button" class="btn btn-secondary" (click)="editar(fila)" [attr.aria-label]="'Editar ' + fila.nombre">Editar</button>
+              @if (fila.activo) {
+                <button type="button" class="btn btn-secondary" [disabled]="ocupado()" (click)="retirar(fila)" [attr.aria-label]="'Retirar ' + fila.nombre">Retirar</button>
+              } @else {
+                <button type="button" class="btn btn-secondary" [disabled]="ocupado()" (click)="reactivar(fila)" [attr.aria-label]="'Reactivar ' + fila.nombre">Reactivar</button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="5">{{ cargando() ? 'Cargando escuelas…' : 'Aún no hay escuelas.' }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

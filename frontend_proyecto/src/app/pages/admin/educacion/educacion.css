@@ -6,3 +6,8 @@
   font-weight: 400;
   color: var(--ui-text-3);
 }
+
+.card + .card {
+  margin-top: var(--esp-6);
+}
+
