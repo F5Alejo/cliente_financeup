@@ -31,7 +31,7 @@
 
   <div class="ficha">
     <div class="ficha__grid">
-      <main class="ficha__main">
+      <div class="ficha__main">
         <section class="bloque">
           <h2 class="bloque__titulo">Al terminar vas a poder</h2>
           <ul class="lista-check">
@@ -95,11 +95,23 @@
             }
           </ul>
         </section>
-      </main>
+      </div>
 
       <!-- Panel de acción -->
       <aside class="panel">
-        <div class="panel__cover" [style.backgroundImage]="'url(' + curso.imagen + ')'"></div>
+        <div class="panel__cover">
+          @if (curso.imagen) {
+            <img
+              class="imagen-cobertura vt-portada"
+              [src]="curso.imagen"
+              alt=""
+              width="336"
+              height="168"
+              fetchpriority="high"
+              [style.view-transition-name]="'curso-' + curso.id"
+            />
+          }
+        </div>
 
         <div class="panel__body">
           @if (curso.progreso > 0) {

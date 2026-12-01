@@ -14,6 +14,7 @@ import { ToastService } from '../../shared/services/toast';
 import { IconComponent } from '../../shared/components/icon/icon';
 import { PaletaComandosComponent } from '../../shared/components/paleta-comandos/paleta-comandos';
 import { LogoComponent } from '../../shared/components/logo/logo';
+import { LetrasCambioComponent } from '../../shared/fancy/letras-cambio';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@angular/aria/menu';
 
 interface NavItem {
@@ -32,6 +33,7 @@ interface NavItem {
     RouterLinkActive,
     IconComponent,
     LogoComponent,
+    LetrasCambioComponent,
     Menu,
     MenuItem,
     MenuTrigger,

@@ -103,7 +103,7 @@ else
 fi
 
 # Scripts que se agregaron después: no borran nada y se pueden correr varias veces
-for archivo in 05_permisos.sql 06_codigos_correo.sql 07_admin_correo_proyecto.sql 08_nombres_categorias.sql 09_correos_minuscula.sql; do
+for archivo in 05_permisos.sql 06_codigos_correo.sql 07_admin_correo_proyecto.sql 08_nombres_categorias.sql 09_correos_minuscula.sql 10_imagenes_cursos.sql; do
   psql -d financeup -v ON_ERROR_STOP=1 -q -f "$CRUD/sql/$archivo" >/dev/null 2>&1 \
     || aviso "No se pudo aplicar $archivo. Córrelo a mano: psql -d financeup -f $CRUD/sql/$archivo"
 done

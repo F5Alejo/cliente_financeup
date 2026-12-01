@@ -57,7 +57,7 @@ describe('AlianzasComponent', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(`${API_URL}/ofertas`).flush(tasas.map((tasa, i) => ({
       id: i + 1,
-      slug: `producto-${i + 1}`,
+      slug: ['fintech-luz', 'banco-andino', 'microcredito-ya'][i],
       aliado: 'Aliado',
       categoria: 'Crédito',
       promesa: `Producto ${i + 1}`,
@@ -70,6 +70,11 @@ describe('AlianzasComponent', () => {
     await fixture.whenStable();
 
     const raiz: HTMLElement = fixture.nativeElement;
+    const fotos = raiz.querySelectorAll<HTMLImageElement>('.producto img');
+    expect(fotos).toHaveLength(3);
+    expect(fotos[0].getAttribute('fetchpriority')).toBe('high');
+    expect(fotos[1].getAttribute('loading')).toBe('lazy');
+    expect(fotos[2].getAttribute('loading')).toBe('lazy');
     const marcas = raiz.querySelectorAll('.producto .mejor');
     expect(marcas).toHaveLength(ganadora ? 1 : 0);
     if (ganadora) {

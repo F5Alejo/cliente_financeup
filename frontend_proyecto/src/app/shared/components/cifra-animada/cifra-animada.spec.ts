@@ -2,11 +2,14 @@ import { TestBed } from '@angular/core/testing';
 import { gsap } from 'gsap';
 import { vi } from 'vitest';
 import { CifraAnimadaComponent } from './cifra-animada';
+import { MovimientoService } from '../../movimiento/movimiento.service';
 
 describe('CifraAnimada', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+    localStorage.removeItem('financeup_movimiento_pausado');
+    document.documentElement.classList.remove('sin-movimiento');
   });
 
   function crearCifra(reducir: boolean) {
@@ -58,6 +61,34 @@ describe('CifraAnimada', () => {
 
     preferencia.matches = true;
     preferencia.dispatchEvent(Object.assign(new Event('change'), { matches: true }));
+    ficha.detectChanges();
+    expect(visual?.textContent).toBe(accesible?.textContent);
+  });
+
+  it('usa el formato recibido en la cifra visible y en la oculta', () => {
+    const { ficha } = crearCifra(true);
+    ficha.componentRef.setInput('formato', (n: number) => `${n} %`);
+    ficha.componentRef.setInput('valor', 14);
+    ficha.detectChanges();
+    expect(ficha.nativeElement.querySelector('.visualmente-oculto').textContent).toBe('14 %');
+    expect(ficha.nativeElement.querySelector('[aria-hidden="true"]').textContent).toBe('14 %');
+  });
+
+  it('con pausa global muestra el valor final sin contar', () => {
+    localStorage.setItem('financeup_movimiento_pausado', 'true');
+    const animar = vi.spyOn(gsap, 'to');
+    const { visual, accesible } = crearCifra(false);
+    expect(visual?.textContent).toBe(accesible?.textContent);
+    expect(animar).not.toHaveBeenCalled();
+  });
+
+  it('si se pausa a mitad de la cuenta salta al valor final', () => {
+    const animar = gsap.to.bind(gsap);
+    vi.spyOn(gsap, 'to').mockImplementation((destino, opciones) => animar(destino, { ...opciones, paused: true }));
+    const { ficha, visual, accesible } = crearCifra(false);
+    expect(visual?.textContent).toBe('$\u00a00');
+    TestBed.inject(MovimientoService).alternar();
+    TestBed.tick();
     ficha.detectChanges();
     expect(visual?.textContent).toBe(accesible?.textContent);
   });

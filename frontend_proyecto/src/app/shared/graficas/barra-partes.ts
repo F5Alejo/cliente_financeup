@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { COLOR_OTROS, PALETA_CATEGORICA, pesos } from './comun';
+import { AlEntrarDirective } from '../movimiento/al-entrar.directive';
 
 export interface Parte {
   etiqueta: string;
@@ -11,10 +12,12 @@ export interface Parte {
  * Los bloques van de mayor a menor con los colores en orden fijo; más de seis
  * categorías se agrupan en «Otros». La leyenda lleva valor y porcentaje, así que
  * hace también de tabla. Al pasar o enfocar un bloque o una fila, se resalta su pareja.
+ * Al entrar en vista los bloques se llenan de izquierda a derecha, uno tras otro.
  */
 @Component({
   selector: 'app-barra-partes',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  hostDirectives: [AlEntrarDirective],
   template: `
     <figure class="partes">
       <div class="partes__barra" role="list" [attr.aria-label]="titulo()">
@@ -24,6 +27,7 @@ export interface Parte {
             class="partes__bloque"
             [class.atenuado]="activo() !== null && activo() !== i"
             [style.flex-grow]="p.valor"
+            [style.--i]="i"
             [style.background]="p.color"
             [attr.aria-label]="p.etiqueta + ': ' + formato()(p.valor) + ', ' + p.pct + '%'"
             (mouseenter)="activo.set(i)"
@@ -64,6 +68,16 @@ export interface Parte {
       transition: opacity var(--dur-fast) ease;
     }
     .partes__bloque.atenuado { opacity: 0.3; }
+    @media (prefers-reduced-motion: no-preference) {
+      .partes__bloque { transform-origin: left; }
+      :host(.por-entrar) .partes__bloque { transform: scaleX(0); }
+      :host(.con-entrada) .partes__bloque {
+        animation: partes-llena 520ms var(--ease-sube) backwards;
+        animation-delay: calc(var(--i, 0) * 110ms);
+        transition: opacity var(--dur-fast) ease, flex-grow var(--dur-base) var(--ease-sube);
+      }
+    }
+    @keyframes partes-llena { from { transform: scaleX(0); } }
     .partes__leyenda {
       display: grid;
       gap: 2px;

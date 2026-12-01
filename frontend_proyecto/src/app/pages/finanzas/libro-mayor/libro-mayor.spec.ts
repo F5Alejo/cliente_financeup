@@ -21,6 +21,7 @@ describe('LibroMayor', () => {
 
   it('ofrece registrar el primer movimiento desde la lista vacía', async () => {
     const raiz: HTMLElement = fixture.nativeElement;
+    expect(raiz.querySelector('main')).toBeNull();
     const estado = raiz.querySelector('.bloque--movimientos app-estado-vacio');
     expect(estado?.textContent).toContain('Aún no tienes movimientos.');
     estado?.querySelector('button')?.click();

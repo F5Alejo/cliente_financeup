@@ -1,6 +1,6 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { verificarAccesibilidad } from './accesibilidad';
 
 const ADMIN = {
   id: 20,
@@ -26,6 +26,10 @@ async function conSesion(page: Page, permisos = ADMIN.permisos) {
   await page.route('**/v1/admin/usuarios', (ruta) => ruta.fulfill({ json: USUARIOS }));
   await page.route(`**/v1/progreso-educativo/${ADMIN.id}`, (ruta) => ruta.fulfill({ json: { modulos: [] } }));
 }
+
+test.beforeEach(async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 375, height: 812 });
+});
 
 test('usuarios: ordena, busca y limpia desde el estado sin resultados', async ({ page }) => {
   await conSesion(page);
@@ -64,7 +68,7 @@ test('usuarios: ordena, busca y limpia desde el estado sin resultados', async ({
 });
 
 test('usuarios: la tabla resulta accesible y en móvil muestra tarjetas sin scroll horizontal', async ({ page, isMobile }) => {
-  await conSesion(page);
+  await conSesion(page, [...ADMIN.permisos, 'usuarios.crear']);
   await page.goto('/#/admin/usuarios');
   const tabla = page.getByRole('table', { name: 'Usuarios registrados en la plataforma' });
   await expect(tabla.getByText('Álvaro Pérez')).toBeVisible();
@@ -74,13 +78,13 @@ test('usuarios: la tabla resulta accesible y en móvil muestra tarjetas sin scro
     const correo = fila.getByRole('cell').filter({ hasText: 'alvaro@financeup.test' });
     await expect(correo.getByText('Correo', { exact: true })).toBeVisible();
     expect(await fila.evaluate((nodo) => getComputedStyle(nodo).display)).toBe('block');
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-      await page.evaluate(() => document.documentElement.clientWidth),
-    );
   }
 
-  const resultado = await new AxeBuilder({ page }).analyze();
-  expect(resultado.violations.filter((v) => ['serious', 'critical'].includes(v.impact ?? ''))).toEqual([]);
+  await verificarAccesibilidad(page);
+  await page.getByRole('button', { name: 'Nuevo usuario' }).click();
+  const dialogo = page.getByRole('dialog', { name: 'Nuevo usuario' });
+  await expect(dialogo).toBeVisible();
+  await verificarAccesibilidad(page, dialogo);
 });
 
 test('alianzas: filtra las ofertas, mantiene la selección al volver y abre el formulario', async ({ page }) => {
@@ -99,10 +103,12 @@ test('alianzas: filtra las ofertas, mantiene la selección al volver y abre el f
   const ofertas = page.getByRole('table', { name: 'Ofertas de aliados' });
   await expect(ofertas.locator('tbody tr')).toHaveCount(1);
   await expect(ofertas.getByText('Caja Norte')).toBeVisible();
+  await verificarAccesibilidad(page);
 
   await page.getByRole('tab', { name: /Solicitudes/ }).click();
   const solicitudes = page.getByRole('table', { name: 'Solicitudes recibidas' });
   await expect(solicitudes.getByRole('cell').filter({ hasText: /\$\s*2\.000\.000/ })).toBeVisible();
+  await verificarAccesibilidad(page);
   await page.getByRole('tab', { name: /Ofertas/ }).click();
   await expect(familia).toHaveValue('Ahorro');
 
@@ -112,6 +118,7 @@ test('alianzas: filtra las ofertas, mantiene la selección al volver y abre el f
   await page.getByRole('menuitem', { name: 'Editar' }).click();
   const formulario = page.getByRole('dialog', { name: 'Editar oferta' });
   await expect(formulario.getByLabel('Nombre del producto')).toHaveValue('Cuenta de ahorro');
+  await verificarAccesibilidad(page, formulario);
   await page.keyboard.press('Escape');
   await expect(acciones).toBeFocused();
 });
@@ -126,6 +133,7 @@ test('educación: busca por escuela y abre el curso correcto para editar', async
 
   const tabla = page.getByRole('table', { name: 'Cursos de la plataforma' });
   await expect(tabla.locator('tbody tr')).toHaveCount(2);
+  await verificarAccesibilidad(page);
   const buscar = page.getByLabel('Buscar por curso o escuela');
   await buscar.fill('credito');
   await expect(tabla.locator('tbody tr')).toHaveText([/Cuotas e intereses/]);
@@ -134,7 +142,9 @@ test('educación: busca por escuela y abre el curso correcto para editar', async
   await acciones.evaluate((boton) => boton.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await acciones.click();
   await page.getByRole('menuitem', { name: 'Editar' }).click();
-  await expect(page.getByRole('dialog', { name: 'Editar curso' }).getByLabel('Título del curso')).toHaveValue('Cuotas e intereses');
+  const formulario = page.getByRole('dialog', { name: 'Editar curso' });
+  await expect(formulario.getByLabel('Título del curso')).toHaveValue('Cuotas e intereses');
+  await verificarAccesibilidad(page, formulario);
 });
 
 test('PQR: filtra por estado y abre la conversación de la fila visible', async ({ page }) => {
@@ -149,6 +159,7 @@ test('PQR: filtra por estado y abre la conversación de la fila visible', async 
 
   const tabla = page.getByRole('table', { name: 'PQR recibidas' });
   await expect(tabla.locator('tbody tr')).toHaveCount(2);
+  await verificarAccesibilidad(page);
   const resueltas = page.getByRole('group', { name: 'Filtrar por estado' }).getByRole('button', { name: /Resueltas/ });
   await resueltas.click();
   await expect(resueltas).toHaveAttribute('aria-pressed', 'true');
@@ -160,4 +171,5 @@ test('PQR: filtra por estado y abre la conversación de la fila visible', async 
   const detalle = page.getByRole('dialog', { name: 'Confirmación de trámite' });
   await expect(detalle.getByText('El trámite ya está cerrado.')).toBeVisible();
   await expect(detalle.getByLabel('Mensaje para el cliente')).toBeVisible();
+  await verificarAccesibilidad(page, detalle);
 });

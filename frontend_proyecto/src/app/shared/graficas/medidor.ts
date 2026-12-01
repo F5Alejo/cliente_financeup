@@ -1,16 +1,19 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { AlEntrarDirective } from '../movimiento/al-entrar.directive';
 
 const TRAMOS = 24;
 
 /**
  * Medidor de avance con forma de horizonte: 24 tramos que suben como el logo y
  * se llenan según el avance. Reemplaza los anillos y las barras planas de progreso.
+ * Al entrar en vista los tramos suben y se encienden uno tras otro hasta el avance.
  *
  *   <app-medidor [valor]="1800000" [maximo]="2500000" etiqueta="Avance de Vacaciones" />
  */
 @Component({
   selector: 'app-medidor',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  hostDirectives: [AlEntrarDirective],
   template: `
     <span
       class="medidor"
@@ -24,7 +27,7 @@ const TRAMOS = 24;
       [attr.aria-valuenow]="valorAcotado()"
       [attr.aria-valuetext]="porcentaje() + '%'">
       @for (t of tramos(); track $index) {
-        <i [style.height.%]="t.alto" [class.lleno]="t.lleno"></i>
+        <i [style.height.%]="t.alto" [style.--i]="$index" [class.lleno]="t.lleno"></i>
       }
     </span>
   `,
@@ -38,17 +41,33 @@ const TRAMOS = 24;
       height: var(--medidor-alto, 22px);
     }
     i {
+      --vacio: var(--surface-sunk);
       flex: 1;
       border-radius: 2px 2px 0 0;
-      background: var(--surface-sunk);
+      background: var(--vacio);
+      transform-origin: bottom;
     }
     i.lleno { background: var(--medidor-color, var(--brand-strong)); }
-    .medidor--oscuro i { background: rgba(182, 223, 192, 0.2); }
+    .medidor--oscuro i { --vacio: rgba(182, 223, 192, 0.2); }
     .medidor--oscuro i.lleno { background: var(--lime); }
     .medidor--plano i { height: 100% !important; }
     @media (prefers-reduced-motion: no-preference) {
       .medidor--animado i { transition: background-color var(--dur-base) var(--ease-out); }
+      :host(.por-entrar) i { transform: scaleY(0.2); }
+      :host(.por-entrar) i.lleno { background: var(--vacio); }
+      :host(.con-entrada) i {
+        animation: medidor-sube 480ms var(--ease-sube) backwards;
+        animation-delay: calc(var(--i, 0) * 18ms);
+      }
+      :host(.con-entrada) i.lleno {
+        animation:
+          medidor-sube 480ms var(--ease-sube) backwards,
+          medidor-enciende 260ms ease-out backwards;
+        animation-delay: calc(var(--i, 0) * 18ms), calc(var(--i, 0) * 18ms + 240ms);
+      }
     }
+    @keyframes medidor-sube { from { transform: scaleY(0.2); } }
+    @keyframes medidor-enciende { from { background: var(--vacio); } }
   `,
 })
 export class MedidorComponent {

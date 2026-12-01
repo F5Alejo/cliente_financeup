@@ -19,6 +19,7 @@ import { BarraPartesComponent, Parte } from '../../../shared/graficas/barra-part
 import { MedidorComponent } from '../../../shared/graficas/medidor';
 import { ModalComponent } from '../../../shared/components/modal/modal';
 import { EsqueletoComponent } from '../../../shared/components/ui/esqueleto/esqueleto';
+import { SegmentoDeslizanteDirective } from '../../../shared/movimiento/segmento-deslizante.directive';
 
 /**
  * COMPONENTE: Libro Mayor
@@ -52,6 +53,7 @@ type ColumnaOrden = 'fecha' | 'concepto' | 'categoria' | 'tipo' | 'valor';
 @Component({
   selector: 'app-libro-mayor',
   imports: [
+    SegmentoDeslizanteDirective,
     CifraAnimadaComponent,
     EsqueletoComponent,
     FinanzasMenuComponent,
@@ -365,12 +367,24 @@ export class LibroMayorComponent {
       : datos.tipo === 'gasto' ? 'Gasto registrado.' : 'Ingreso registrado.';
 
     peticion.pipe(finalize(() => this.guardando.set(false))).subscribe({
-      next: () => {
+      next: (guardado) => {
+        if (!enEdicion && guardado?.id != null) this.marcarFilaNueva(guardado.id);
         this.emitirMensaje('exito', mensaje);
         this.mostrarFormulario.set(false);
       },
       error: (error) => this.emitirMensaje('error', mensajeDeError(error)),
     });
+  }
+
+  /** La fila recién registrada se resalta 1,2 s (`fila--nueva` en libro-mayor.css)
+   *  para que el ojo la encuentre en la tabla; luego vuelve a ser una fila más. */
+  readonly filaNueva = signal<number | null>(null);
+  private temporizadorFilaNueva?: ReturnType<typeof setTimeout>;
+
+  private marcarFilaNueva(id: number): void {
+    clearTimeout(this.temporizadorFilaNueva);
+    this.filaNueva.set(id);
+    this.temporizadorFilaNueva = setTimeout(() => this.filaNueva.set(null), 1200);
   }
 
   /** ----- Eliminar con confirmación -----

@@ -151,6 +151,38 @@ test('registrar un ingreso actualiza el saldo y conserva la fila al recargar', a
   await expect(fila).toContainText('+$ 1.250.000');
 });
 
+test('el movimiento recién registrado se marca y luego se desmarca', async ({ page }) => {
+  await abrirLibroMayor(page);
+  await page.getByRole('button', { name: 'Nuevo movimiento' }).click();
+  const dialogo = page.getByRole('dialog', { name: 'Nuevo movimiento' });
+  await dialogo.getByLabel('¿Cuánto gastaste?').fill('42000');
+  await dialogo.getByLabel('Concepto').fill('Café de prueba');
+  await dialogo.getByRole('button', { name: 'Registrar gasto' }).click();
+  await expect(dialogo).toBeHidden();
+
+  const fila = page.getByRole('row', { name: /Café de prueba/ });
+  await expect(fila).toHaveClass(/fila--nueva/);
+  // Las demás filas no se marcan.
+  await expect(page.locator('tr.fila--nueva')).toHaveCount(1);
+  await page.waitForTimeout(1500);
+  await expect(fila).not.toHaveClass(/fila--nueva/);
+});
+
+test('con movimiento reducido el saldo muestra el valor final de inmediato', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await abrirLibroMayor(page);
+  const antes = await leerBanda(page);
+  await page.getByRole('button', { name: 'Nuevo movimiento' }).click();
+  const dialogo = page.getByRole('dialog', { name: 'Nuevo movimiento' });
+  await dialogo.getByLabel('¿Cuánto gastaste?').fill('42000');
+  await dialogo.getByLabel('Concepto').fill('Café de prueba');
+  await dialogo.getByRole('button', { name: 'Registrar gasto' }).click();
+  await expect(dialogo).toBeHidden();
+  // Sin esperar: la cifra visible ya es la final en el primer cuadro.
+  expect((await leerBanda(page)).saldo).toBe(antes.saldo - 42_000);
+  await expect(page.locator('tr.fila--nueva')).toHaveCSS('animation-name', 'none');
+});
+
 test('las filas del esqueleto dan paso a los movimientos con movimiento reducido', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   let entregarMovimientos!: () => void;
@@ -263,7 +295,16 @@ test('un GET fallido muestra el aviso y el mensaje del MID', async ({ page }) =>
 });
 
 test('la página no se desborda a lo ancho (sin scroll horizontal)', async ({ page }) => {
+  await page.route('**/v1/cursos', (ruta) => ruta.fulfill({ json: [{
+    id: 1, nombre: 'Finanzas personales',
+    cursos: [{
+      id: 7, slug: 'tarjetas-responsable', titulo: 'Uso responsable de tarjetas', duracion: '15 minutos',
+      imagen: '/assets/img/educacion/tarjeta-credito.webp', instructor: 'Instructora',
+    }],
+  }] }));
   await abrirLibroMayor(page);
+  await expect(page.getByRole('main')).toHaveCount(1);
+  await expect(page.locator('app-curso-banner img')).toHaveAttribute('loading', 'lazy');
   const anchos = await page.evaluate(() => ({
     pagina: document.documentElement.scrollWidth,
     ventana: document.documentElement.clientWidth,

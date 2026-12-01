@@ -16,6 +16,7 @@ import { BotonComponent } from '../../../shared/components/ui/boton/boton';
 import { GraficaLineaComponent, PuntoLinea } from '../../../shared/graficas/grafica-linea';
 import { BarraPartesComponent, Parte } from '../../../shared/graficas/barra-partes';
 import { EsqueletoComponent } from '../../../shared/components/ui/esqueleto/esqueleto';
+import { SegmentoDeslizanteDirective } from '../../../shared/movimiento/segmento-deslizante.directive';
 
 type Riesgo = Inversion['riesgo'];
 type Reparto = 'inversion' | 'riesgo';
@@ -27,6 +28,7 @@ const NIVEL_RIESGO: Record<Riesgo, number> = { Bajo: 1, Medio: 2, Alto: 3 };
 @Component({
   selector: 'app-inversiones',
   imports: [
+    SegmentoDeslizanteDirective,
     CifraAnimadaComponent,
     EsqueletoComponent,
     FinanzasMenuComponent,
