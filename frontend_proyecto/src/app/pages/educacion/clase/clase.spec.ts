@@ -81,4 +81,59 @@ describe('Clase', () => {
     expect(recursoVideo('javascript:video.mp4')).toBeNull();
     expect(recursoVideo('https://media.example/clase.webm?v=2')?.archivo).toContain('clase.webm?v=2');
   });
+
+  it('en una clase quiz pide responder todo, envía las respuestas y al aprobar recarga el avance', async () => {
+    const leccion = { id: 5, titulo: 'Evaluación final', tipo: 'Quiz', duracionMin: 5, completada: false };
+    const curso = { id: 7, titulo: 'Presupuesto', progreso: 80, lecciones: [leccion], imagen: '', instructor: { nombre: 'Laura', cargo: '', iniciales: 'L' } };
+    const responderQuiz = vi.fn(() => of({ aciertos: 2, total: 2, porcentaje: 100, aprobado: true }));
+    const cargarAvance = vi.fn();
+    const cargarCurso = vi.fn(() => of(curso));
+    TestBed.configureTestingModule({
+      imports: [ClaseComponent],
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ cursoId: 7, leccionId: 5 })) } },
+        {
+          provide: EducacionService,
+          useValue: {
+            obtenerClase: () => of({ ...leccion, resumen: '' }),
+            cargarCurso,
+            cargarAvance,
+            responderQuiz,
+            obtenerQuiz: () => of({
+              id_leccion: 5,
+              porcentaje_aprobacion: 70,
+              preguntas: [
+                { id: 1, enunciado: '¿Qué es un presupuesto?', opciones: [{ id: 11, texto: 'Un plan' }, { id: 12, texto: 'Un gasto' }] },
+                { id: 2, enunciado: '¿Cada cuánto se revisa?', opciones: [{ id: 21, texto: 'Cada mes' }, { id: 22, texto: 'Nunca' }] },
+              ],
+            }),
+          },
+        },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(ClaseComponent);
+    await fixture.whenStable();
+    const raiz = fixture.nativeElement as HTMLElement;
+    const componente = fixture.componentInstance;
+
+    expect(raiz.querySelectorAll('.quiz fieldset legend')).toHaveLength(2);
+    expect(raiz.querySelectorAll('input[type="radio"][name="pregunta-1"]')).toHaveLength(2);
+    expect(raiz.textContent).not.toContain('Marcar como vista');
+
+    raiz.querySelector<HTMLInputElement>('input[name="pregunta-1"][value="11"]')!.click();
+    componente.responderQuiz();
+    await fixture.whenStable();
+    expect(raiz.querySelector('.quiz [role="alert"]')?.textContent).toContain('Te falta responder 1 pregunta.');
+    expect(responderQuiz).not.toHaveBeenCalled();
+
+    componente.elegir(2, 21);
+    componente.responderQuiz();
+    await fixture.whenStable();
+    expect(responderQuiz).toHaveBeenCalledWith(5, [{ id_pregunta: 1, id_opcion: 11 }, { id_pregunta: 2, id_opcion: 21 }]);
+    expect(raiz.querySelector('.quiz [role="status"]')?.textContent).toContain('Aprobaste.');
+    expect(cargarAvance).toHaveBeenCalled();
+    expect(cargarCurso).toHaveBeenCalledTimes(2);
+  });
 });

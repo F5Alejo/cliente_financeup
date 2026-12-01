@@ -8,6 +8,13 @@ import { API_URL } from '../../../services/api';
 import { AuthService } from '../../../services/auth';
 import { AdminEducacionComponent } from './educacion';
 
+/** Atiende lo que piden las tarjetas de escuelas, instructores y textos de la página. */
+function atenderEditores(http: HttpTestingController) {
+  const rutas = [`${API_URL}/admin/escuelas`, `${API_URL}/admin/instructores`, `${API_URL}/admin/textos/educacion`];
+  http.match((r) => r.method === 'GET' && rutas.includes(r.url) && (r.url !== rutas[1] || r.params.has('todos')))
+    .forEach((p) => p.flush([]));
+}
+
 describe('AdminEducacionComponent', () => {
   it('combina escuela y nivel y restaura ambas selecciones al limpiar', async () => {
     TestBed.configureTestingModule({
@@ -37,7 +44,8 @@ describe('AdminEducacionComponent', () => {
     await fixture.whenStable();
     expect(componente.filtroEscuela()).toBe(0);
     expect(componente.filtroNivel()).toBe('');
-    expect(dom.querySelectorAll('tbody tr')).toHaveLength(2);
+    expect(dom.querySelectorAll('app-tabla-admin tbody tr')).toHaveLength(2);
+    atenderEditores(http);
     http.verify();
   });
 
@@ -73,6 +81,7 @@ describe('AdminEducacionComponent', () => {
     http.expectOne(`${API_URL}/admin/cursos/9/lecciones`).flush([{ ...lectura, id: 11 }]);
     http.expectOne(`${API_URL}/admin/cursos/9/detalles`).flush([]);
     expect(editor.lecciones()[0].id).toBe(11);
+    atenderEditores(http);
     http.verify();
   });
 });

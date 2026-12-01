@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { Observable, Subject, of } from 'rxjs';
 import { EducacionService } from '../../../services/educacion';
+import { TEXTOS_POR_DEFECTO, TextosEducacionService, reemplazar } from '../../../services/textos-educacion';
 import { CertificadoComponent } from './certificado';
 
 const CERTIFICADO = {
@@ -19,6 +20,13 @@ describe('Certificado', () => {
       providers: [
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ cursoId: 7 }) } } },
+        {
+          provide: TextosEducacionService,
+          useValue: {
+            cargar: () => {},
+            texto: (clave: string, valores?: Record<string, string>) => reemplazar(TEXTOS_POR_DEFECTO[clave] ?? '', valores),
+          },
+        },
         {
           provide: EducacionService,
           useValue: {

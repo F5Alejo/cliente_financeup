@@ -78,6 +78,18 @@
   </app-tabla-admin>
 </section>
 
+<section class="card" aria-labelledby="titulo-escuelas">
+  <app-editor-escuelas />
+</section>
+
+<section class="card" aria-labelledby="titulo-instructores">
+  <app-editor-instructores />
+</section>
+
+<section class="card" aria-labelledby="titulo-textos">
+  <app-editor-textos />
+</section>
+
 @if (modal(); as m) {
   @if (m.tipo === 'formulario') {
     <app-modal

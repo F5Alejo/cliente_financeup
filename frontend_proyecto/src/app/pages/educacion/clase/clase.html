@@ -47,6 +47,62 @@
           </article>
         }
 
+        <!-- Cuestionario (clases tipo quiz con preguntas) -->
+        @if (esQuiz() && (cargandoQuiz() || errorQuiz() || tieneQuiz())) {
+          <section class="quiz" aria-labelledby="quiz-titulo" [attr.aria-busy]="cargandoQuiz() || null">
+            @if (cargandoQuiz()) {
+              <p role="status">Cargando el cuestionario…</p>
+            } @else if (!quiz() && errorQuiz()) {
+              <div role="alert">
+                <h2 id="quiz-titulo" class="quiz__titulo">No pudimos cargar el cuestionario</h2>
+                <p>{{ errorQuiz() }}</p>
+              </div>
+              <app-boton variante="secundario" (accion)="cargarQuiz()">Intentar de nuevo</app-boton>
+            } @else if (quiz(); as cuestionario) {
+              @if (cuestionario.preguntas.length) {
+                <h2 id="quiz-titulo" class="quiz__titulo">Cuestionario</h2>
+                <p class="quiz__nota">
+                  @if (leccion.completada) { Ya aprobaste esta evaluación; puedes repasarla. }
+                  @else { Apruebas con {{ cuestionario.porcentaje_aprobacion }} % de respuestas correctas o más. }
+                </p>
+                <form novalidate (submit)="$event.preventDefault(); responderQuiz()">
+                  @for (pregunta of cuestionario.preguntas; track pregunta.id; let i = $index) {
+                    <fieldset class="quiz__pregunta" [disabled]="enviandoQuiz() || !!resultado()">
+                      <legend>{{ i + 1 }}. {{ pregunta.enunciado }}</legend>
+                      @for (opcion of pregunta.opciones; track opcion.id) {
+                        <label class="quiz__opcion">
+                          <input type="radio" [name]="'pregunta-' + pregunta.id" [value]="opcion.id"
+                            [checked]="respuestas()[pregunta.id] === opcion.id" (change)="elegir(pregunta.id, opcion.id)" />
+                          <span>{{ opcion.texto }}</span>
+                        </label>
+                      }
+                    </fieldset>
+                  }
+
+                  @if (errorQuiz()) {
+                    <p class="quiz__error" role="alert">{{ errorQuiz() }}</p>
+                  }
+                  <div role="status" aria-live="polite">
+                    @if (resultado(); as r) {
+                      <p class="quiz__resultado" [class.quiz__resultado--ok]="r.aprobado">
+                        <strong>{{ r.aprobado ? 'Aprobaste.' : 'Todavía no apruebas.' }}</strong>
+                        Acertaste {{ r.aciertos }} de {{ r.total }} ({{ r.porcentaje }} %).
+                        @if (!r.aprobado) { Necesitas {{ cuestionario.porcentaje_aprobacion }} %. }
+                      </p>
+                    }
+                  </div>
+
+                  @if (!resultado()) {
+                    <app-boton tipo="submit" [cargando]="enviandoQuiz()">Enviar respuestas</app-boton>
+                  } @else if (!resultado()?.aprobado) {
+                    <app-boton variante="secundario" (accion)="reintentarQuiz()">Intentar de nuevo</app-boton>
+                  }
+                </form>
+              }
+            }
+          </section>
+        }
+
         <!-- Ficha de la clase -->
         <div class="detalle">
           @if (esVideo() || (clase.contenido && clase.contenido !== clase.resumen)) {
@@ -79,7 +135,7 @@
             <app-boton class="acciones__continuar" (accion)="completarYSeguir()">
               {{ siguiente() ? 'Siguiente clase' : 'Terminar el curso' }}
             </app-boton>
-          } @else if (puedeCompletar() && !video()?.archivo) {
+          } @else if (puedeCompletar() && !video()?.archivo && !esperaQuiz()) {
             <app-boton (accion)="marcarComoVista()" [cargando]="guardando()">Marcar como vista</app-boton>
           }
         </div>

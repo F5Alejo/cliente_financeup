@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { AlianzasService, Beneficio, DatosOferta, FamiliaProducto, Oferta, Solicitud } from '../../../services/alianzas';
+import { AlianzasService, Beneficio, DatosOferta, FamiliaProducto, IMAGENES_ALIANZAS, Oferta, Solicitud, rutaLocal } from '../../../services/alianzas';
 import { AuthService } from '../../../services/auth';
 import { mensajeDeError } from '../../../services/api';
 import { MonedaPipe } from '../../../pipes/moneda.pipe';
@@ -12,15 +12,18 @@ import { AccionMenu, RowMenuComponent } from '../../../shared/components/row-men
 import { CeldaTablaDirective, ColumnaTabla, TablaAdminComponent } from '../../../shared/components/tabla-admin/tabla-admin';
 import { ToastService } from '../../../shared/services/toast';
 import { enlazarConShell } from '../../../shared/utils/lista';
+import { EditorAliadosComponent } from './editor-aliados';
+import { EditorFichaComponent } from './editor-ficha';
+import { EditorTextosAlianzasComponent } from './editor-textos-alianzas';
 
-type Vista = 'ofertas' | 'solicitudes';
+type Vista = 'ofertas' | 'solicitudes' | 'aliados' | 'textos';
 
 interface ModalOferta {
-  tipo: 'formulario' | 'eliminar';
+  tipo: 'formulario' | 'eliminar' | 'ficha';
   oferta: Oferta | null;
 }
 
-type CampoConError = 'idAliado' | 'categoria' | 'tasaDesde' | 'montoMaximo' | 'ctaPrimaria';
+type CampoConError = 'idAliado' | 'categoria' | 'tasaDesde' | 'montoMaximo' | 'ctaPrimaria' | 'promesa' | 'calificacion' | 'usuarios' | 'compatibilidad';
 
 const MENSAJES_ERROR: Record<CampoConError, string> = {
   idAliado: 'Elige el aliado.',
@@ -28,11 +31,15 @@ const MENSAJES_ERROR: Record<CampoConError, string> = {
   tasaDesde: 'La tasa va entre 0 y 100.',
   montoMaximo: 'El monto máximo debe ser cero o positivo.',
   ctaPrimaria: 'Indica el texto del botón principal.',
+  promesa: 'La promesa puede tener máximo 200 caracteres.',
+  calificacion: 'La calificación va entre 0 y 5.',
+  usuarios: 'Los usuarios deben ser cero o más.',
+  compatibilidad: 'La compatibilidad va entre 0 y 100.',
 };
 
 @Component({
   selector: 'app-admin-alianzas',
-  imports: [FormsModule, ReactiveFormsModule, MonedaPipe, IconComponent, KpiComponent, ModalComponent, RowMenuComponent, TablaAdminComponent, CeldaTablaDirective],
+  imports: [FormsModule, ReactiveFormsModule, MonedaPipe, IconComponent, KpiComponent, ModalComponent, RowMenuComponent, TablaAdminComponent, CeldaTablaDirective, EditorAliadosComponent, EditorFichaComponent, EditorTextosAlianzasComponent],
   templateUrl: './alianzas.html',
   styleUrl: './alianzas.css',
 })
@@ -42,6 +49,9 @@ export class AdminAlianzasComponent {
   private fb = inject(FormBuilder).nonNullable;
 
   readonly familias: FamiliaProducto[] = ['Créditos', 'Tarjetas', 'Ahorro', 'Comercios'];
+  /** Fotos que ya trae la app en assets/img/alianzas; también se puede escribir otra ruta o un enlace. */
+  readonly imagenes = IMAGENES_ALIANZAS;
+  readonly ruta = rutaLocal;
   /** Aprobar o rechazar solicitudes pide el permiso alianzas.aprobar */
   readonly puedeAprobar = inject(AuthService).puede('alianzas.aprobar');
   readonly columnasOfertas: ColumnaTabla<Oferta>[] = [
@@ -75,7 +85,8 @@ export class AdminAlianzasComponent {
   // Ofertas y solicitudes reales del MID
   ofertas = this.alianzasService.ofertas;
   solicitudes = this.alianzasService.solicitudes;
-  aliados = this.alianzasService.aliados;
+  /** En el formulario solo se ofrecen los aliados activos. */
+  aliadosActivos = this.alianzasService.aliadosActivos;
   cargando = this.alianzasService.cargando;
   error = this.alianzasService.error;
   cargandoSolicitudes = this.alianzasService.cargandoSolicitudesAdmin;
@@ -103,6 +114,18 @@ export class AdminAlianzasComponent {
     ctaPrimaria: ['Solicitar', Validators.required],
     ctaSecundaria: [''],
     destacada: [false],
+    promesa: ['', Validators.maxLength(200)],
+    calificacion: [0, [Validators.min(0), Validators.max(5)]],
+    usuarios: [0, Validators.min(0)],
+    compatibilidad: [0, [Validators.min(0), Validators.max(100)]],
+    urlImagen: [''],
+  });
+
+  /** Valor del campo de imagen, para la vista previa. */
+  private imagenElegida = signal('');
+  vistaPrevia = computed(() => {
+    const ruta = this.imagenElegida().trim();
+    return ruta ? rutaLocal(ruta) : '';
   });
 
   totalOfertas = computed(() => this.ofertas().length);
@@ -118,6 +141,7 @@ export class AdminAlianzasComponent {
   accionesDe(oferta: Oferta): AccionMenu[] {
     return [
       { id: 'editar', etiqueta: 'Editar', icono: 'pencil' },
+      { id: 'ficha', etiqueta: 'Editar ficha', icono: 'list' },
       {
         id: 'destacar',
         etiqueta: oferta.destacada ? 'Quitar de destacadas' : 'Marcar como destacada',
@@ -128,6 +152,7 @@ export class AdminAlianzasComponent {
   }
 
   constructor() {
+    this.formulario.controls.urlImagen.valueChanges.subscribe((ruta) => this.imagenElegida.set(ruta));
     this.cargarOfertas();
     this.cargarSolicitudes();
 
@@ -156,6 +181,7 @@ export class AdminAlianzasComponent {
       this.modal.set({ tipo: 'eliminar', oferta });
     }
     if (id === 'destacar') this.cambiarDestacada(oferta);
+    if (id === 'ficha') this.modal.set({ tipo: 'ficha', oferta });
   }
 
   /** Solo se decide sobre las que siguen abiertas (el MID responde 409 con las demás). */
@@ -207,12 +233,18 @@ export class AdminAlianzasComponent {
       ctaPrimaria: oferta?.ctaPrimaria ?? 'Solicitar',
       ctaSecundaria: oferta?.ctaSecundaria ?? '',
       destacada: oferta?.destacada ?? false,
+      promesa: oferta?.promesa ?? '',
+      calificacion: oferta?.calificacion ?? 0,
+      usuarios: oferta?.usuarios ?? 0,
+      compatibilidad: oferta?.compatibilidad ?? 0,
+      urlImagen: oferta?.urlImagen ?? '',
     };
   }
 
   abrirFormulario(oferta: Oferta | null = null): void {
     this.errorModal.set('');
     this.formulario.reset(this.datosDe(oferta));
+    this.imagenElegida.set(this.formulario.controls.urlImagen.value);
     this.modal.set({ tipo: 'formulario', oferta });
   }
 
@@ -223,6 +255,10 @@ export class AdminAlianzasComponent {
   errorDe(campo: CampoConError): string {
     const control = this.formulario.controls[campo];
     return control.touched && control.invalid ? MENSAJES_ERROR[campo] : '';
+  }
+
+  rutaEnLista(ruta: string): boolean {
+    return this.imagenes.some((imagen) => imagen.ruta === ruta);
   }
 
   iniciales(oferta: Oferta): string {

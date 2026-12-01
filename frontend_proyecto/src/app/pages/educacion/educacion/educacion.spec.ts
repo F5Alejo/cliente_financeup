@@ -30,6 +30,8 @@ describe('EducacionComponent', () => {
 
     expect(raiz.querySelector('[aria-busy="true"]')).toBeNull();
     expect(raiz.textContent).toContain('No pudimos cargar los cursos');
+    // La página también pide los textos editables del encabezado
+    http.match(`${API_URL}/textos/educacion`).forEach((p) => p.flush({}));
     http.verify();
   });
 
@@ -73,6 +75,8 @@ describe('EducacionComponent', () => {
     expect(raiz.querySelector('.pista img')?.getAttribute('loading')).toBe('lazy');
     expect(raiz.querySelector('.mis-cursos a')?.getAttribute('href')).toBe('/educacion/curso/7');
     expect(raiz.querySelector('[role="group"][aria-label="Escuela"] button')?.getAttribute('aria-pressed')).toBe('false');
+    // La página también pide los textos editables del encabezado
+    http.match(`${API_URL}/textos/educacion`).forEach((p) => p.flush({}));
     http.verify();
   });
 
@@ -134,6 +138,8 @@ describe('EducacionComponent', () => {
     expect(estado?.textContent).toContain('Aún no tienes cursos empezados.');
     estado?.querySelector('button')?.click();
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Filtrar cursos');
+    // La página también pide los textos editables del encabezado
+    http.match(`${API_URL}/textos/educacion`).forEach((p) => p.flush({}));
     http.verify();
   });
 });

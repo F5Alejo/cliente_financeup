@@ -1,7 +1,7 @@
 <app-banda-seccion
-  titulo="Antes de solicitar,"
-  acento="compara."
-  texto="Reunimos los créditos, tarjetas y cuentas de los aliados de FinanceUp con sus condiciones completas: tasa, plazo, tarifas y requisitos. Sin letra menuda."
+  [titulo]="texto('banda_titulo')"
+  [acento]="texto('banda_acento')"
+  [texto]="texto('banda_texto')"
   [serie]="horizonteTasas()"
 >
   <label class="banda-buscador-etiqueta" for="buscar-productos">Buscar productos</label>
@@ -97,9 +97,10 @@
       }
     </div>
 
+    @if (perfiles().length) {
     <div class="filtros__grupo" role="group" aria-label="Tu perfil">
       <span class="filtros__label" aria-hidden="true">Tu perfil</span>
-      @for (perfil of perfiles; track perfil) {
+      @for (perfil of perfiles(); track perfil) {
         <button
           type="button"
           class="tag"
@@ -111,6 +112,7 @@
         </button>
       }
     </div>
+    }
 
     @if (hayFiltros()) {
       <button type="button" class="limpiar" (click)="limpiarFiltros()">Quitar filtros</button>
@@ -237,7 +239,7 @@
                 [style.view-transition-name]="'oferta-' + producto.id"
               />
             }
-            <span class="marca" [style.background]="producto.logoBg">{{ producto.logoText }}</span>
+            <app-marca-aliado class="marca" [oferta]="producto" />
             <p class="producto__aliado">{{ producto.aliado }}</p>
             <p class="producto__familia">{{ producto.categoria }}</p>
             @if (producto.id === productoMenorTasa()) {
@@ -250,6 +252,13 @@
 
           <div class="producto__cuerpo">
             <h2 class="producto__promesa">{{ producto.promesa }}</h2>
+            @if (producto.etiquetas.length) {
+              <ul class="etiquetas" aria-label="Etiquetas del producto">
+                @for (etiqueta of producto.etiquetas; track etiqueta) {
+                  <li>{{ etiqueta }}</li>
+                }
+              </ul>
+            }
             <p class="producto__desc">{{ producto.descripcion }}</p>
 
             <ul class="beneficios">
@@ -309,7 +318,7 @@
                 {{ producto.ctaPrimaria }}
               </button>
               <button type="button" class="btn btn--enlace" (click)="verProducto(producto)">
-                Conocer el producto
+                {{ producto.ctaSecundaria }}
                 <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
                   <path
                     d="M9 6l6 6-6 6"

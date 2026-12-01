@@ -1,0 +1,69 @@
+<div class="card-head">
+  <div>
+    <h2 class="card-title" id="titulo-instructores">Instructores</h2>
+    <p class="card-hint">Los retirados dejan de aparecer al asignar el instructor de un curso.</p>
+  </div>
+  <button type="button" class="btn btn-secondary" (click)="editar()" [disabled]="ocupado()">Nuevo instructor</button>
+</div>
+
+<div class="card-body">
+  @if (error()) {
+    <p class="form-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (instructor(); as d) {
+    <form class="form-grid" #form="ngForm" novalidate (ngSubmit)="form.valid && guardar(d)" aria-labelledby="titulo-form-instructor">
+      <h3 class="full" id="titulo-form-instructor">{{ d.id ? 'Editar instructor' : 'Nuevo instructor' }}</h3>
+      <div class="field">
+        <label for="ins-nombre">Nombre</label>
+        <input id="ins-nombre" class="input" name="nombre" [(ngModel)]="d.nombre" required minlength="3" maxlength="150" #nombre="ngModel" />
+        @if (nombre.invalid && nombre.touched) { <span class="field-error">Escribe un nombre de 3 a 150 caracteres.</span> }
+      </div>
+      <div class="field">
+        <label for="ins-cargo">Cargo <span class="opcional">(opcional)</span></label>
+        <input id="ins-cargo" class="input" name="cargo" [(ngModel)]="d.cargo" maxlength="150" />
+      </div>
+      <div class="field">
+        <label for="ins-iniciales">Iniciales <span class="opcional">(opcional)</span></label>
+        <input id="ins-iniciales" class="input" name="iniciales" [(ngModel)]="d.iniciales" maxlength="5" aria-describedby="ins-iniciales-ayuda" />
+        <span class="field-hint" id="ins-iniciales-ayuda">Vacío: se toman del nombre.</span>
+      </div>
+      <label class="toggle-line"><input type="checkbox" name="activo" [(ngModel)]="d.activo" /> Instructor activo</label>
+      <div class="full">
+        <button type="submit" class="btn btn-primary" [disabled]="form.invalid || ocupado()">{{ ocupado() ? 'Guardando…' : 'Guardar instructor' }}</button>
+        <button type="button" class="btn btn-secondary" (click)="instructor.set(null)">Cancelar</button>
+      </div>
+    </form>
+  }
+
+  <div class="table-wrap">
+    <table class="table" aria-labelledby="titulo-instructores" [attr.aria-busy]="cargando() || null">
+      <thead>
+        <tr><th scope="col">Instructor</th><th scope="col">Estado</th><th scope="col" class="col-actions">Acciones</th></tr>
+      </thead>
+      <tbody>
+        @for (fila of instructores(); track fila.id) {
+          <tr>
+            <td>
+              <div class="person">
+                <span class="avatar" aria-hidden="true">{{ fila.iniciales }}</span>
+                <div><span class="cell-strong">{{ fila.nombre }}</span><span class="cell-sub">{{ fila.cargo }}</span></div>
+              </div>
+            </td>
+            <td><span [class]="'badge plain ' + (fila.activo ? 'badge-activo' : 'badge-bloqueado')">{{ fila.activo ? 'Activo' : 'Retirado' }}</span></td>
+            <td class="col-actions">
+              <button type="button" class="btn btn-secondary" (click)="editar(fila)" [attr.aria-label]="'Editar ' + fila.nombre">Editar</button>
+              @if (fila.activo) {
+                <button type="button" class="btn btn-secondary" [disabled]="ocupado()" (click)="retirar(fila)" [attr.aria-label]="'Retirar ' + fila.nombre">Retirar</button>
+              } @else {
+                <button type="button" class="btn btn-secondary" [disabled]="ocupado()" (click)="reactivar(fila)" [attr.aria-label]="'Reactivar ' + fila.nombre">Reactivar</button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="3">{{ cargando() ? 'Cargando instructores…' : 'Aún no hay instructores.' }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

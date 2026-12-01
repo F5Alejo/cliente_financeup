@@ -39,6 +39,7 @@ describe('AlianzasComponent', () => {
     expect(estadoSolicitudes?.textContent).toContain('Aún no has radicado solicitudes');
     estadoSolicitudes?.querySelector('button')?.click();
     expect(document.activeElement?.id).toBe('buscar-productos');
+    http.expectOne(`${API_URL}/textos/alianzas`).flush({});
     http.verify();
   });
 
@@ -82,6 +83,37 @@ describe('AlianzasComponent', () => {
       expect(marcas[0].closest('article')?.querySelector('h2')?.textContent).toBe(ganadora);
     }
     expect(raiz.querySelectorAll('.ficha__tasa')).toHaveLength(tasas.length);
+    http.expectOne(`${API_URL}/textos/alianzas`).flush({});
+    http.verify();
+  });
+  it('pone primero las destacadas y luego por compatibilidad, con perfiles, etiquetas y textos de la base', async () => {
+    TestBed.configureTestingModule({
+      imports: [AlianzasComponent],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(AlianzasComponent);
+    const http = TestBed.inject(HttpTestingController);
+    const base = { aliado: 'Aliado', categoria: 'Crédito', descripcion: '', familia: 'creditos', tasa_desde: 10, monto_maximo: 1000000, plazo_maximo: 12 };
+    http.expectOne(`${API_URL}/ofertas`).flush([
+      { ...base, id: 1, slug: 'a', promesa: 'Baja compatibilidad', compatibilidad: 40, perfiles: ['Independiente'] },
+      { ...base, id: 2, slug: 'b', promesa: 'Alta compatibilidad', compatibilidad: 90, perfiles: ['Asalariado', 'Independiente'] },
+      { ...base, id: 3, slug: 'c', promesa: 'Destacada', compatibilidad: 10, destacada: true, etiquetas: ['100% digital'], cta_secundaria: 'Ver tarifas' },
+    ]);
+    http.expectOne(`${API_URL}/textos/alianzas`).flush({ banda_acento: 'elige bien.' });
+    await fixture.whenStable();
+
+    const raiz: HTMLElement = fixture.nativeElement;
+    const promesas = [...raiz.querySelectorAll('.producto__promesa')].map((h) => h.textContent?.trim());
+    expect(promesas).toEqual(['Destacada', 'Alta compatibilidad', 'Baja compatibilidad']);
+
+    const perfiles = [...raiz.querySelectorAll('[aria-label="Tu perfil"] button')].map((b) => b.textContent?.trim());
+    expect(perfiles).toEqual(['Asalariado', 'Independiente']);
+
+    const destacada = raiz.querySelectorAll('article')[0];
+    expect(destacada.querySelector('.etiquetas')?.textContent).toContain('100% digital');
+    expect(destacada.querySelector('.btn--enlace')?.textContent).toContain('Ver tarifas');
+    expect(raiz.querySelectorAll('article')[1].querySelector('.btn--enlace')?.textContent).toContain('Conocer el producto');
+    expect(raiz.textContent).toContain('elige bien.');
     http.verify();
   });
 });
