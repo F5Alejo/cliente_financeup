@@ -81,7 +81,7 @@ describe('AlianzasComponent', () => {
       expect(marcas[0].textContent).toContain('Menor tasa');
       expect(marcas[0].closest('article')?.querySelector('h2')?.textContent).toBe(ganadora);
     }
-    expect(raiz.querySelectorAll('.ficha__tasa')).toHaveLength(tasas.filter((tasa) => tasa !== null).length);
+    expect(raiz.querySelectorAll('.ficha__tasa')).toHaveLength(tasas.length);
     http.verify();
   });
 });

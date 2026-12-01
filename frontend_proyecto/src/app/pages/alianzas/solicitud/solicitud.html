@@ -39,6 +39,8 @@
               <dt>Monto solicitado</dt>
               <dd>{{ formatCOP(solicitud.monto) }}</dd>
             </div>
+          }
+          @if (solicitud.plazoMeses) {
             <div>
               <dt>Plazo</dt>
               <dd>{{ solicitud.plazoMeses }} meses</dd>
@@ -201,7 +203,7 @@
                     name="monto"
                     [min]="montoMinimo()"
                     [max]="producto.montoMaximo"
-                    [step]="producto.montoMaximo / 40"
+                    step="any"
                     [(ngModel)]="monto"
                   />
                   <span class="campo__ayuda">
@@ -212,6 +214,8 @@
                   }
                 </label>
 
+              }
+              @if (plazosDisponibles().length) {
                 <div class="campo">
                   <span class="campo__label">Plazo en meses</span>
                   <div class="plazos">
@@ -290,6 +294,8 @@
                     <dt>Monto</dt>
                     <dd>{{ formatCOP(monto) }}</dd>
                   </div>
+                }
+                @if (plazoMeses) {
                   <div>
                     <dt>Plazo</dt>
                     <dd>{{ plazoMeses }} meses</dd>
@@ -333,17 +339,15 @@
           </div>
 
           <dl class="resumen__datos">
-            @if (esCifra(producto.tasaDesde)) {
+            <div>
+              <dt>Tasa</dt>
+              <dd>{{ formatTasa(producto.tasaDesde) }}</dd>
+            </div>
+            @if (pideMonto() && plazoMeses) {
               <div>
-                <dt>Tasa</dt>
-                <dd>{{ formatTasa(producto.tasaDesde) }}</dd>
+                <dt>Cuota estimada</dt>
+                <dd class="resumen__fuerte">{{ formatCOP(cuotaEstimada()) }}</dd>
               </div>
-              @if (pideMonto()) {
-                <div>
-                  <dt>Cuota estimada</dt>
-                  <dd class="resumen__fuerte">{{ formatCOP(cuotaEstimada()) }}</dd>
-                </div>
-              }
             }
             @if (producto.aprobacion) {
               <div>

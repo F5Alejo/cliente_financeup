@@ -173,7 +173,16 @@
           <textarea id="of-desc" class="input" rows="2" formControlName="descripcion"></textarea>
         </div>
         <div class="field">
-          <label for="of-tasa">Tasa desde (% mensual)</label>
+          <label for="of-beneficio">Beneficio (opcional)</label>
+          <select id="of-beneficio" class="input" formControlName="beneficio">
+            <option [ngValue]="null">Sin beneficio</option>
+            <option>0% Interés</option>
+            <option>Cashback</option>
+            <option>Sin Cuota</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="of-tasa">Tasa desde (% E.A., opcional)</label>
           <input id="of-tasa" class="input" type="number" min="0" max="100" step="0.01" formControlName="tasaDesde" />
           @if (errorDe('tasaDesde')) { <span class="field-error">{{ errorDe('tasaDesde') }}</span> }
         </div>
@@ -188,6 +197,7 @@
         <div class="field">
           <label for="of-monto-max">Monto máximo</label>
           <input id="of-monto-max" class="input" type="number" min="0" step="1000" formControlName="montoMaximo" />
+          <span class="field-hint">Deja ambos montos en 0 si el producto no maneja monto.</span>
           @if (errorDe('montoMaximo')) { <span class="field-error">{{ errorDe('montoMaximo') }}</span> }
         </div>
         <div class="field">

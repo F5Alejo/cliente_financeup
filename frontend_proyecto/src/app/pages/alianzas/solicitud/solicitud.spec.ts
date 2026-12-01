@@ -17,7 +17,7 @@ describe('SolicitudComponent', () => {
         {
           provide: ActivatedRoute,
           useValue: {
-            snapshot: { paramMap: convertToParamMap({ productoId: 7 }) },
+            snapshot: { queryParamMap: convertToParamMap({ monto: '2000000', plazo: '9' }), paramMap: convertToParamMap({ productoId: 7 }) },
             paramMap: of(convertToParamMap({ productoId: 7 })),
           },
         },
@@ -46,7 +46,18 @@ describe('SolicitudComponent', () => {
     await fixture.whenStable();
     const resumen = raiz.querySelector('aside[aria-label="Resumen del producto"]');
     expect(resumen?.querySelector('h2')?.textContent).toBe('Ten a la mano');
-    expect(resumen?.querySelector('.resumen__datos')?.textContent).not.toContain('Tasa');
+    expect(resumen?.querySelector('.resumen__datos')?.textContent).toContain('Consultar');
+    expect(fixture.componentInstance.monto).toBe(0);
+    expect(fixture.componentInstance.plazoMeses).toBe(0);
+    fixture.componentInstance.cargarProducto();
+    http.expectOne(`${API_URL}/ofertas/7`).flush({
+      id: 7, aliado: 'Fintech Luz', tasa_desde: 12, monto_maximo: 8000000, plazo_minimo: 5, plazo_maximo: 24,
+    });
+    expect(fixture.componentInstance.monto).toBe(2000000);
+    expect(fixture.componentInstance.plazoMeses).toBe(9);
+    expect(fixture.componentInstance.plazosDisponibles()).toContain(5);
+    expect(fixture.componentInstance.plazosDisponibles()).toContain(9);
+    expect(fixture.componentInstance.cuotaEstimada()).toBe(232898);
     http.verify();
   });
 });

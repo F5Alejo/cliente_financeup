@@ -1,3 +1,4 @@
+import { calcularCuota } from '../../../shared/utils/cuota';
 import { BotonComponent } from '../../../shared/components/ui/boton/boton';
 import { Component, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -18,7 +19,7 @@ interface Acuse {
   aliado: string;
   monto: number;
   plazoMeses: number;
-  cuotaEstimada: number;
+  cuotaEstimada: number | null;
   asesor: string;
   fecha: string;
   estado: string;
@@ -79,11 +80,19 @@ export class SolicitudComponent {
     this.alianzasService.obtenerFicha(this.productoId).subscribe({
       next: (ficha) => {
         this.producto.set(ficha);
-        // Se arranca en el 25% del monto máximo, sin bajar del mínimo del producto
-        if (ficha.montoMaximo > 0) {
-          this.monto = Math.max(ficha.montoMinimo, Math.round(ficha.montoMaximo * 0.25));
-          this.plazoMeses = this.plazosDisponibles().find((p) => p >= 24) ?? ficha.plazoMaximo;
+        const parametros = this.ruta.snapshot.queryParamMap;
+        const monto = Number(parametros.get('monto')?.trim() || NaN);
+        const plazo = Number(parametros.get('plazo')?.trim() || NaN);
+        this.monto = Number.isFinite(monto) && monto >= this.montoMinimo() && monto <= ficha.montoMaximo
+          ? monto : Math.max(ficha.montoMinimo, Math.round(ficha.montoMaximo * 0.25));
+        const plazos = plazosPosibles(ficha.plazoMinimo, ficha.plazoMaximo);
+        if (Number.isInteger(plazo) && plazo > 0 && plazo >= ficha.plazoMinimo && plazo <= ficha.plazoMaximo) {
+          this.plazoMeses = plazo;
+          if (!plazos.includes(plazo)) plazos.push(plazo);
+        } else {
+          this.plazoMeses = plazos.find((p) => p >= 24) ?? ficha.plazoMaximo;
         }
+        this.plazosDisponibles.set(plazos.sort((a, b) => a - b));
         this.cargando.set(false);
       },
       error: (error) => {
@@ -94,34 +103,24 @@ export class SolicitudComponent {
   }
 
   readonly pideMonto = computed(() => (this.producto()?.montoMaximo ?? 0) > 0);
-  readonly esCifra = Number.isFinite;
 
   readonly montoMinimo = computed(() => {
     const producto = this.producto();
     if (!producto) return 0;
-    return producto.montoMinimo || producto.montoMaximo / 20;
+    return producto.montoMinimo;
   });
 
-  readonly plazosDisponibles = computed(() => {
-    const producto = this.producto();
-    return producto ? plazosPosibles(producto.plazoMinimo, producto.plazoMaximo) : [];
-  });
+  readonly plazosDisponibles = signal<number[]>([]);
 
-  // monto, plazo e ingresos son campos del formulario (no signals), por eso estos dos son métodos
-  cuotaEstimada(): number {
-    const producto = this.producto();
-    if (!producto || !this.pideMonto() || this.plazoMeses === 0 || !this.esCifra(producto.tasaDesde)) return 0;
-
-    const tasa = producto.tasaDesde / 100 / 12;
-    if (tasa === 0) return Math.round(this.monto / this.plazoMeses);
-
-    return Math.round((this.monto * tasa) / (1 - Math.pow(1 + tasa, -this.plazoMeses)));
+  cuotaEstimada(): number | null {
+    return calcularCuota(this.monto, this.plazoMeses, this.producto()?.tasaDesde ?? null);
   }
 
   /** Peso de la cuota sobre el ingreso declarado: el dato que define la aprobación. */
   cargaIngreso(): number {
-    if (!this.ingresos || !this.cuotaEstimada()) return 0;
-    return Math.round((this.cuotaEstimada() / this.ingresos) * 100);
+    const cuota = this.cuotaEstimada();
+    if (!this.ingresos || !cuota) return 0;
+    return Math.round((cuota / this.ingresos) * 100);
   }
 
   // ---------- Validación ----------
@@ -198,7 +197,7 @@ export class SolicitudComponent {
       .radicarSolicitud({
         idProducto: producto.id,
         monto: this.pideMonto() ? this.monto : 0,
-        plazoMeses: this.pideMonto() ? this.plazoMeses : 0,
+        plazoMeses: this.plazoMeses,
         nombre: this.nombre.trim(),
         documento: this.documento.trim(),
         correo: this.correo.trim(),
@@ -213,7 +212,6 @@ export class SolicitudComponent {
             ...respuesta,
             aliado: producto.aliado,
             correo: this.correo.trim(),
-            fecha: new Date().toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }),
           });
           this.toastService.success(`Solicitud radicada con el número ${respuesta.radicado}.`);
         },
@@ -231,7 +229,8 @@ export class SolicitudComponent {
 
   // ---------- Formato ----------
 
-  formatCOP(valor: number): string {
+  formatCOP(valor: number | null): string {
+    if (valor === null) return 'Consultar';
     return new Intl.NumberFormat('es-CO', {
       style: 'currency',
       currency: 'COP',
@@ -239,7 +238,8 @@ export class SolicitudComponent {
     }).format(valor);
   }
 
-  formatTasa(tasa: number): string {
+  formatTasa(tasa: number | null): string {
+    if (tasa === null) return 'Consultar';
     return tasa === 0 ? '0%' : `${tasa.toString().replace('.', ',')}% E.A.`;
   }
 

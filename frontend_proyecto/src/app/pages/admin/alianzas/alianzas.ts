@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { AlianzasService, DatosOferta, FamiliaProducto, Oferta, Solicitud } from '../../../services/alianzas';
+import { AlianzasService, Beneficio, DatosOferta, FamiliaProducto, Oferta, Solicitud } from '../../../services/alianzas';
 import { AuthService } from '../../../services/auth';
 import { mensajeDeError } from '../../../services/api';
 import { MonedaPipe } from '../../../pipes/moneda.pipe';
@@ -26,7 +26,7 @@ const MENSAJES_ERROR: Record<CampoConError, string> = {
   idAliado: 'Elige el aliado.',
   categoria: 'Escribe el nombre del producto (mínimo 3 letras).',
   tasaDesde: 'La tasa va entre 0 y 100.',
-  montoMaximo: 'El monto máximo debe ser mayor a 0.',
+  montoMaximo: 'El monto máximo debe ser cero o positivo.',
   ctaPrimaria: 'Indica el texto del botón principal.',
 };
 
@@ -92,9 +92,10 @@ export class AdminAlianzasComponent {
     categoria: ['', [Validators.required, Validators.minLength(3)]],
     descripcion: [''],
     familia: ['Créditos' as FamiliaProducto],
-    tasaDesde: [0, [Validators.required, Validators.min(0), Validators.max(100)]],
+    beneficio: this.fb.control<Beneficio | null>(null),
+    tasaDesde: this.fb.control<number | null>(null, [Validators.min(0), Validators.max(100)]),
     montoMinimo: [0, Validators.min(0)],
-    montoMaximo: [0, [Validators.required, Validators.min(1)]],
+    montoMaximo: [0, [Validators.required, Validators.min(0)]],
     plazoMinimo: [0, Validators.min(0)],
     plazoMaximo: [0, Validators.min(0)],
     aprobacion: [''],
@@ -195,7 +196,8 @@ export class AdminAlianzasComponent {
       categoria: oferta?.categoria ?? '',
       descripcion: oferta?.descripcion ?? '',
       familia: oferta?.familia ?? 'Créditos',
-      tasaDesde: oferta?.tasaDesde ?? 0,
+      beneficio: oferta?.beneficio ?? null,
+      tasaDesde: oferta?.tasaDesde ?? null,
       montoMinimo: oferta?.montoMinimo ?? 0,
       montoMaximo: oferta?.montoMaximo ?? 0,
       plazoMinimo: oferta?.plazoMinimo ?? 0,
