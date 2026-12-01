@@ -1,0 +1,54 @@
+@if (error()) {
+  <p role="alert" class="form-error">{{ error() }}</p>
+  <button class="btn btn-secondary" (click)="cargar()">Volver a cargar</button>
+}
+<fieldset [disabled]="ocupado()">
+  <legend>Clases</legend>
+  <ul>
+    @for (fila of lecciones(); track fila.id) {
+      <li>{{ fila.orden }} · {{ fila.titulo }} {{ fila.activo ? '' : '(retirada)' }}
+        <button class="btn btn-secondary" (click)="editarLeccion(fila)" [attr.aria-label]="'Editar ' + fila.titulo">Editar</button>
+        @if (fila.activo) { <button class="btn btn-secondary" (click)="retirarLeccion(fila.id)" [attr.aria-label]="'Retirar ' + fila.titulo">Retirar</button> }
+      </li>
+    }
+  </ul>
+  <button class="btn btn-secondary" (click)="editarLeccion()">Añadir clase</button>
+  @if (leccion(); as d) {
+    <form class="form-grid" #form="ngForm" (ngSubmit)="form.valid && guardarLeccion(d)">
+      <label class="field">Título <input class="input" name="titulo" [(ngModel)]="d.titulo" required maxlength="200" /></label>
+      <label class="field">Tipo <select class="input" name="tipo" [(ngModel)]="d.tipo">
+        <option value="video">Video</option><option value="lectura">Lectura</option><option value="quiz">Quiz</option>
+      </select></label>
+      <label class="field full">Resumen <textarea class="input" name="resumen" [(ngModel)]="d.resumen"></textarea></label>
+      <label class="field full">Cuerpo de lectura <textarea class="input" name="cuerpo" rows="5" [(ngModel)]="d.cuerpo"></textarea></label>
+      <label class="field full">URL del video <input class="input" name="video" [(ngModel)]="d.url_video" maxlength="500" /></label>
+      <label class="field">Duración en minutos <input class="input" type="number" name="minutos" min="0" required [(ngModel)]="d.minutos" /></label>
+      <label class="field">Orden <input class="input" type="number" name="orden" min="1" required [(ngModel)]="d.orden" /></label>
+      <label><input type="checkbox" name="activo" [(ngModel)]="d.activo" /> Clase activa</label>
+      <button class="btn btn-primary" [disabled]="form.invalid">Guardar clase</button>
+    </form>
+  }
+</fieldset>
+<fieldset [disabled]="ocupado()">
+  <legend>Aprendizajes y requisitos</legend>
+  <ul>
+    @for (fila of detalles(); track fila.id) {
+      <li>{{ fila.orden }} · {{ fila.tipo }} · {{ fila.texto }} {{ fila.activo ? '' : '(retirado)' }}
+        <button class="btn btn-secondary" (click)="editarDetalle(fila)" [attr.aria-label]="'Editar ' + fila.texto">Editar</button>
+        @if (fila.activo) { <button class="btn btn-secondary" (click)="retirarDetalle(fila.id)" [attr.aria-label]="'Retirar ' + fila.texto">Retirar</button> }
+      </li>
+    }
+  </ul>
+  <button class="btn btn-secondary" (click)="editarDetalle()">Añadir detalle</button>
+  @if (detalle(); as d) {
+    <form class="form-grid" #form="ngForm" (ngSubmit)="form.valid && guardarDetalle(d)">
+      <label class="field">Tipo <select class="input" name="tipo" [(ngModel)]="d.tipo">
+        <option value="aprendizaje">Aprendizaje</option><option value="requisito">Requisito</option>
+      </select></label>
+      <label class="field">Orden <input class="input" type="number" name="orden" min="1" required [(ngModel)]="d.orden" /></label>
+      <label class="field full">Texto <textarea class="input" name="texto" maxlength="255" required [(ngModel)]="d.texto"></textarea></label>
+      <label><input type="checkbox" name="activo" [(ngModel)]="d.activo" /> Detalle activo</label>
+      <button class="btn btn-primary" [disabled]="form.invalid">Guardar detalle</button>
+    </form>
+  }
+</fieldset>

@@ -1,3 +1,4 @@
+import { DomSanitizer } from '@angular/platform-browser';
 import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, Subscription, catchError, finalize, forkJoin, map, of, switchMap, tap } from 'rxjs';
@@ -11,8 +12,34 @@ import { IconComponent } from '../../../shared/components/icon/icon';
 import { MedidorComponent } from '../../../shared/graficas/medidor';
 import { EsqueletoComponent } from '../../../shared/components/ui/esqueleto/esqueleto';
 
-// La clase simulada avanza en 14 segundos, sin importar su duración real.
-const SEGUNDOS_SIMULADOS = 14;
+export function recursoVideo(texto: string) {
+  if (!texto) return null;
+  let url: URL;
+  try {
+    url = new URL(texto, document.baseURI);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+  if (url.username || url.password) return null;
+  if (/\.(mp4|webm)$/i.test(url.pathname)) return { archivo: url.href };
+  if (url.protocol !== 'https:' || url.port) return null;
+
+  const ruta = url.pathname.split('/');
+  let id = '';
+  if (url.hostname === 'youtu.be') id = ruta[1];
+  if (['youtube.com', 'www.youtube.com', 'm.youtube.com'].includes(url.hostname)) {
+    if (url.pathname === '/watch') id = url.searchParams.get('v') ?? '';
+    if (ruta[1] === 'embed' || ruta[1] === 'shorts') id = ruta[2];
+  }
+  if (/^[a-zA-Z0-9_-]{11}$/.test(id)) {
+    return { iframe: `https://www.youtube-nocookie.com/embed/${id}` };
+  }
+  if (url.hostname === 'vimeo.com' || url.hostname === 'www.vimeo.com') id = ruta[1];
+  else if (url.hostname === 'player.vimeo.com' && ruta[1] === 'video') id = ruta[2];
+  else return null;
+  return /^\d+$/.test(id) ? { iframe: `https://player.vimeo.com/video/${id}` } : null;
+}
 
 @Component({
   selector: 'app-clase',
@@ -38,14 +65,20 @@ export class ClaseComponent implements OnDestroy {
   readonly cargando = signal(false);
   readonly guardando = signal(false);
 
-  readonly reproduciendo = signal(false);
-  readonly avance = signal(0);
-  private temporizador: ReturnType<typeof setInterval> | null = null;
+  private sanitizer = inject(DomSanitizer);
+  readonly falloVideo = signal(false);
+  readonly video = computed(() => this.esVideo() && !this.falloVideo() ? recursoVideo(this.clase()?.urlVideo ?? '') : null);
+  readonly iframe = computed(() => {
+    const url = this.video()?.iframe;
+    return url ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : null;
+  });
+  readonly puedeCompletar = computed(() =>
+    !this.esVideo() || !!this.video() || !!this.clase()?.contenido?.trim()
+  );
 
   constructor() {
     this.ruta.paramMap.subscribe((params) => {
       this.cursoId = Number(params.get('cursoId'));
-      this.detener();
       this.leccionId = Number(params.get('leccionId'));
       this.cargar();
     });
@@ -53,7 +86,6 @@ export class ClaseComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.peticionClase?.unsubscribe();
-    this.detener();
   }
 
   /** Pide la clase y el temario del curso al MID. */
@@ -61,6 +93,7 @@ export class ClaseComponent implements OnDestroy {
     this.peticionClase?.unsubscribe();
     this.errorCarga.set('');
     this.clase.set(null);
+    this.falloVideo.set(false);
     this.cargando.set(true);
 
     // Se muestran juntos el contenido y su progreso, aunque respondan en distinto orden.
@@ -76,7 +109,6 @@ export class ClaseComponent implements OnDestroy {
           this.errorCarga.set('La clase no aparece en el temario de este curso.');
           return;
         }
-        this.avance.set(leccion.completada ? 100 : 0);
       },
       error: (error) => this.errorCarga.set(mensajeDeError(error)),
     });
@@ -113,50 +145,8 @@ export class ClaseComponent implements OnDestroy {
     () => this.curso()?.lecciones.filter((l) => l.completada).length ?? 0
   );
 
-  // ---------- Reproducción simulada ----------
-
-  alternarPlay(): void {
-    if (this.reproduciendo()) {
-      this.detener();
-      return;
-    }
-
-    if (this.avance() >= 100) {
-      this.avance.set(0);
-    }
-
-    this.reproduciendo.set(true);
-    const paso = 100 / (SEGUNDOS_SIMULADOS * 4);
-
-    this.temporizador = setInterval(() => {
-      const nuevo = Math.min(100, this.avance() + paso);
-      this.avance.set(nuevo);
-
-      if (nuevo >= 100) {
-        this.detener();
-        this.marcarVista().subscribe();
-      }
-    }, 250);
-  }
-
-  private detener(): void {
-    this.reproduciendo.set(false);
-    if (this.temporizador) {
-      clearInterval(this.temporizador);
-      this.temporizador = null;
-    }
-  }
-
-  /** Minuto que se muestra en el reproductor según el avance simulado. */
-  tiempoActual(): string {
-    const clase = this.clase();
-    if (!clase) return '0:00';
-    const segundos = Math.round((this.avance() / 100) * clase.duracionMin * 60);
-    return `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, '0')}`;
-  }
-
-  tiempoTotal(): string {
-    return `${this.clase()?.duracionMin ?? 0}:00`;
+  marcarComoVista(): void {
+    this.marcarVista().subscribe();
   }
 
   // ---------- Progreso ----------
@@ -173,7 +163,7 @@ export class ClaseComponent implements OnDestroy {
     this.guardando.set(true);
     return this.educacionService.completarLeccion(leccion.id).pipe(
       tap(() => {
-        this.avance.set(100);
+        this.educacionService.cargarAvance();
         this.toastService.success(`Clase completada: ${leccion.titulo}`);
       }),
       switchMap(() => this.recargarCurso()),

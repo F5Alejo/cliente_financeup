@@ -5,7 +5,7 @@
   @if (certificado()) {
     <div banda-lado class="tarjeta-banda entrega__acciones">
       <button type="button" class="boton-lima" (click)="descargar()">Imprimir certificado</button>
-      <button type="button" class="boton-fantasma" (click)="volverAlCurso()">Volver al curso</button>
+      @if (curso()) { <button type="button" class="boton-fantasma" (click)="volverAlCurso()">Volver al curso</button> }
       <button type="button" class="boton-fantasma" (click)="seguirAprendiendo()">Elegir otro curso</button>
     </div>
   } @else if (cargando()) {

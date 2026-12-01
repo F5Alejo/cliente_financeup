@@ -1,3 +1,5 @@
+import { By } from '@angular/platform-browser';
+import { EditorTemarioComponent } from './editor-temario';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -36,6 +38,41 @@ describe('AdminEducacionComponent', () => {
     expect(componente.filtroEscuela()).toBe(0);
     expect(componente.filtroNivel()).toBe('');
     expect(dom.querySelectorAll('tbody tr')).toHaveLength(2);
+    http.verify();
+  });
+
+  it('abre el temario del curso recién creado y vincula la primera lectura', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        { provide: AuthService, useValue: { obtenerUsuario: () => null } }],
+    });
+    const fixture = TestBed.createComponent(AdminEducacionComponent);
+    const panel = fixture.componentInstance;
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(`${API_URL}/cursos`).flush([{ id: 1, nombre: 'Ahorro', cursos: [] }]);
+    panel.abrirFormulario();
+    http.expectOne(`${API_URL}/admin/instructores`).flush([{ Id: 4, Nombre: 'Laura' }]);
+    panel.formulario.patchValue({ titulo: 'Mi presupuesto', idInstructor: 4, certificado: true });
+    panel.guardar();
+    const alta = http.expectOne(`${API_URL}/admin/cursos`);
+    expect(alta.request.body.id_instructor).toBe(4);
+    alta.flush({ id: 9 });
+    http.expectOne(`${API_URL}/cursos`).flush([]);
+    fixture.detectChanges();
+    http.expectOne(`${API_URL}/admin/cursos/9/lecciones`).flush([]);
+    http.expectOne(`${API_URL}/admin/cursos/9/detalles`).flush([]);
+    const editor = fixture.debugElement.query(By.directive(EditorTemarioComponent)).componentInstance as EditorTemarioComponent;
+    editor.editarLeccion();
+    const lectura = { ...editor.leccion()!, titulo: 'Gastos', cuerpo: 'Anota tus gastos.' };
+    editor.guardarLeccion(lectura);
+    const clase = http.expectOne(`${API_URL}/admin/cursos/9/lecciones`);
+    expect(clase.request.method).toBe('POST');
+    expect(clase.request.body.cuerpo).toBe(lectura.cuerpo);
+    clase.flush({ id: 11 });
+    http.expectOne(`${API_URL}/cursos`).flush([]);
+    http.expectOne(`${API_URL}/admin/cursos/9/lecciones`).flush([{ ...lectura, id: 11 }]);
+    http.expectOne(`${API_URL}/admin/cursos/9/detalles`).flush([]);
+    expect(editor.lecciones()[0].id).toBe(11);
     http.verify();
   });
 });
