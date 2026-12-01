@@ -49,6 +49,16 @@
   </dl>
 </app-banda-seccion>
 
+@if (aliadosCinta().length >= 3) {
+  <app-cinta class="cinta" etiqueta="Entidades aliadas">
+    <ul class="cinta-lista" role="list">
+      @for (aliado of aliadosCinta(); track aliado.nombre) {
+        <li><app-icon nombre="landmark" [tamano]="18" /> {{ aliado.nombre }} <span class="cinta-tipo">{{ aliado.tipo }}</span></li>
+      }
+    </ul>
+  </app-cinta>
+}
+
 <div class="vitrina">
   <!-- Familias de producto -->
   @if (familias().length > 2) {
@@ -124,7 +134,7 @@
         @if (solicitudesEnCarga) {
           <span class="visualmente-oculto" role="status">Cargando…</span>
         }
-        <div class="comparativo__scroll">
+        <div class="comparativo__scroll" tabindex="0" role="region" aria-label="Tabla de mis solicitudes">
           <table class="tabla">
             <thead>
               <tr>
@@ -215,20 +225,23 @@
         <article appTarjetaFoco class="producto">
           <div class="producto__id">
             @if (producto.imagen) {
+              @let prioritaria = producto.id === productoImagenPrioritaria();
               <img
-                class="producto__foto"
+                class="producto__foto vt-portada"
                 [src]="producto.imagen"
                 alt=""
-                loading="lazy"
+                [attr.loading]="prioritaria ? null : 'lazy'"
+                [attr.fetchpriority]="prioritaria ? 'high' : null"
                 width="208"
                 height="124"
+                [style.view-transition-name]="'oferta-' + producto.id"
               />
             }
             <span class="marca" [style.background]="producto.logoBg">{{ producto.logoText }}</span>
             <p class="producto__aliado">{{ producto.aliado }}</p>
             <p class="producto__familia">{{ producto.categoria }}</p>
             @if (producto.id === productoMenorTasa()) {
-              <span class="mejor"><app-icon nombre="check-circle" [tamano]="14" /> Menor tasa</span>
+              <span class="mejor destello"><app-icon nombre="check-circle" [tamano]="14" /> <mark appResaltador class="mejor__texto">Menor tasa</mark></span>
             }
             @if (producto.destacada) {
               <span class="sello">Recomendado para ti</span>
@@ -334,7 +347,7 @@
           Compara los productos de {{ familiaActiva() }}
         </h2>
 
-        <div class="comparativo__scroll">
+        <div class="comparativo__scroll" tabindex="0" role="region" aria-label="Tabla comparativa de productos">
           <table class="tabla" aria-labelledby="comparativo-titulo">
             <thead>
               <tr>

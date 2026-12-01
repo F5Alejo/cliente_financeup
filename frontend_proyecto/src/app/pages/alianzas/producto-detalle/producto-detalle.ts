@@ -1,3 +1,4 @@
+import { CifraAnimadaComponent } from '../../../shared/components/cifra-animada/cifra-animada';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -16,7 +17,7 @@ type Pestana = 'Características' | 'Requisitos' | 'Tarifas' | 'Preguntas';
 @Component({
   selector: 'app-producto-detalle',
   standalone: true,
-  imports: [EsqueletoComponent, CommonModule, BandaSeccionComponent, IconComponent, BarraPartesComponent, GraficaLineaComponent],
+  imports: [CifraAnimadaComponent, EsqueletoComponent, CommonModule, BandaSeccionComponent, IconComponent, BarraPartesComponent, GraficaLineaComponent],
   templateUrl: './producto-detalle.html',
   styleUrl: './producto-detalle.css',
 })
@@ -47,10 +48,12 @@ export class ProductoDetalleComponent {
   }
 
   // ---------- Simulador ----------
-  // Solo tiene sentido en productos con monto y plazo (créditos y compras diferidas).
+  readonly esCifra = Number.isFinite;
+
+  // La cuota depende del monto, el plazo y la tasa publicada.
   readonly simulable = computed(() => {
     const producto = this.producto();
-    return !!producto && producto.montoMaximo > 0 && producto.plazoMaximo > 0;
+    return !!producto && producto.montoMaximo > 0 && producto.plazoMaximo > 0 && this.esCifra(producto.tasaDesde);
   });
 
   readonly monto = signal(0);

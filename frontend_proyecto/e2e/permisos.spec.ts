@@ -57,15 +57,10 @@ function menu(page: Page) {
   return page.getByRole('complementary', { name: 'Navegación de administración' });
 }
 
-async function abrirMenuEnMovil(page: Page) {
-  const abrir = page.getByRole('button', { name: 'Abrir menú' });
-  if (await abrir.isVisible()) await abrir.click();
-}
-
-test('gerente: el menú solo trae las pantallas de sus permisos', async ({ page }) => {
+test('gerente: el menú solo trae las pantallas de sus permisos', async ({ page, isMobile }) => {
   await conSesion(page, GERENTE);
   await page.goto('/#/admin');
-  await abrirMenuEnMovil(page);
+  if (isMobile) await page.getByRole('button', { name: 'Abrir menú' }).click();
 
   for (const visible of ['Usuarios', 'Finanzas', 'Alianzas', 'PQR / Soporte', 'Reportes', 'Auditoría']) {
     await expect(menu(page).getByRole('link', { name: visible, exact: true })).toBeVisible();

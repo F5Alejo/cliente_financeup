@@ -41,35 +41,205 @@ app-banda-seccion {
   background: var(--surface);
 }
 
+.mis-cursos__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--esp-2) var(--esp-4);
+}
+
+.mis-cursos__resumen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-1) var(--esp-3);
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+.mis-cursos__resumen b {
+  color: var(--ink);
+  font-weight: 700;
+}
+
 .mis-cursos__lista {
-  margin: var(--esp-2) 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: var(--esp-2);
+  margin: var(--esp-3) 0 0;
   padding: 0;
   list-style: none;
 }
 
-.mis-cursos__lista li {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  column-gap: var(--esp-3);
-  border-top: 1px solid var(--line);
+/* Tarjeta compacta: toda la tarjeta es el enlace (el ::after del enlace la cubre). */
+.mi-curso {
+  position: relative;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--esp-3);
+  padding: var(--esp-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--paper);
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
 }
 
-.mis-cursos__lista a {
+.mi-curso:hover {
+  border-color: color-mix(in srgb, var(--brand-strong) 40%, var(--line));
+  box-shadow: 0 6px 18px -12px rgba(0, 0, 0, 0.35);
+}
+
+.mi-curso:has(.mi-curso__enlace:focus-visible) {
+  outline: 2px solid var(--brand-strong);
+  outline-offset: 2px;
+}
+
+.mi-curso__cover {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  background: var(--brand-wash);
+  color: var(--brand-strong);
+}
+
+.mi-curso__cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mi-curso__cuerpo {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mi-curso__enlace {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: var(--ink);
+  font-weight: 650;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.mi-curso__enlace::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.mi-curso__enlace:focus-visible {
+  outline: none;
+}
+
+.mi-curso__meta {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+}
+
+.mi-curso__avance {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  margin-top: 4px;
+}
+
+.mi-curso__barra {
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.mi-curso__barra > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brand-strong);
+}
+
+.mi-curso__estado {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  color: var(--brand-strong);
-  font-weight: 600;
-}
-
-.mis-cursos__lista span {
+  gap: 4px;
+  min-width: 5.5em;
+  justify-content: flex-end;
   color: var(--ink-soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
-.rail:focus,
-.mis-cursos__lista a:focus-visible {
+.mi-curso--empezado .mi-curso__estado {
+  color: var(--brand-strong);
+}
+
+.mi-curso--terminado .mi-curso__estado {
+  color: var(--brand-strong);
+}
+
+.mi-curso--terminado .mi-curso__barra > span {
+  background: var(--verde-500, var(--brand-strong));
+}
+
+.mi-curso__flecha {
+  color: var(--ink-soft);
+  transition: translate var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.mi-curso:hover .mi-curso__flecha {
+  translate: 3px 0;
+  color: var(--brand-strong);
+}
+
+.mis-cursos__mas {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-top: var(--esp-2);
+  padding: 0 var(--esp-3);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--brand-strong);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
+}
+
+.mis-cursos__mas:hover {
+  border-color: var(--brand-strong);
+  background: var(--brand-wash);
+}
+
+.mis-cursos__mas:focus-visible {
+  outline: 2px solid var(--brand-strong);
+  outline-offset: 2px;
+}
+
+.mis-cursos__giro {
+  transition: rotate var(--dur-fast) ease;
+}
+
+.mis-cursos__mas[aria-expanded='true'] .mis-cursos__giro {
+  rotate: 180deg;
+}
+
+.rail:focus {
   outline: 2px solid var(--brand-strong);
   outline-offset: 2px;
 }
@@ -89,9 +259,8 @@ app-banda-seccion {
 .seguir__cover {
   aspect-ratio: 1;
   border-radius: var(--r-md);
+  overflow: hidden;
   background-color: var(--verde-800);
-  background-size: cover;
-  background-position: center;
 }
 
 .seguir__titulo {
@@ -336,8 +505,6 @@ app-banda-seccion {
 .curso__cover {
   position: relative;
   height: 146px;
-  background-size: cover;
-  background-position: center;
   /* Si la imagen no carga queda el verde de marca, no un gris vacío */
   background-color: var(--verde-800);
 }

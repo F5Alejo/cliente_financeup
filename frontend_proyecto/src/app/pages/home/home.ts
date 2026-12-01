@@ -3,10 +3,11 @@ import {
   Component,
   computed,
   DestroyRef,
-  DOCUMENT,
+  effect,
   ElementRef,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { gsap } from 'gsap';
@@ -18,9 +19,20 @@ import { IconComponent } from '../../shared/components/icon/icon';
 import { LogoComponent } from '../../shared/components/logo/logo';
 import { MonedaPipe } from '../../pipes/moneda.pipe';
 import { MedidorComponent } from '../../shared/graficas/medidor';
-
-const CLAVE_PAUSA = 'financeup_inicio_movimiento_pausado';
-const CLASE_PAUSA = 'inicio-movimiento-pausado';
+import { MovimientoService } from '../../shared/movimiento/movimiento.service';
+import { CambioScrollComponent } from '../../shared/fancy/cambio-scroll';
+import { CintaComponent } from '../../shared/fancy/cinta';
+import { CorteVerticalComponent } from '../../shared/fancy/corte-vertical';
+import { FlotarDirective } from '../../shared/fancy/flotar.directive';
+import { LetrasCambioComponent } from '../../shared/fancy/letras-cambio';
+import { LineaElasticaComponent } from '../../shared/fancy/linea-elastica';
+import { MedioEntreTextoComponent } from '../../shared/fancy/medio-entre-texto';
+import { ParallaxPunteroDirective } from '../../shared/fancy/parallax-puntero.directive';
+import { PesoLetraComponent } from '../../shared/fancy/peso-letra';
+import { ResaltadorDirective } from '../../shared/fancy/resaltador.directive';
+import { TarjetasApiladasComponent } from '../../shared/fancy/tarjetas-apiladas';
+import { TextoEnRutaComponent } from '../../shared/fancy/texto-en-ruta';
+import { TextoProximidadComponent } from '../../shared/fancy/texto-proximidad';
 
 interface Movimiento {
   concepto: string;
@@ -49,27 +61,75 @@ interface PasoInicio {
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, IconComponent, LogoComponent, MonedaPipe, MedidorComponent],
+  imports: [
+    RouterLink,
+    IconComponent,
+    LogoComponent,
+    MonedaPipe,
+    MedidorComponent,
+    CambioScrollComponent,
+    CintaComponent,
+    CorteVerticalComponent,
+    FlotarDirective,
+    LetrasCambioComponent,
+    LineaElasticaComponent,
+    MedioEntreTextoComponent,
+    ParallaxPunteroDirective,
+    PesoLetraComponent,
+    ResaltadorDirective,
+    TarjetasApiladasComponent,
+    TextoEnRutaComponent,
+    TextoProximidadComponent,
+  ],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
 export class HomeComponent {
   private readonly raiz = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly documento = inject(DOCUMENT);
+  private readonly movimiento = inject(MovimientoService);
   private animaciones?: gsap.MatchMedia;
+  private dibujada = false;
+  private readonly destruir = inject(DestroyRef);
 
-  readonly movimientoPausado = signal(this.leerPausa());
-  readonly manifiesto = 'Entender tu dinero empieza por mirar lo que haces con él.'.split(' ');
+  /** La pausa es global (MovimientoService); este botón y el del pie la comparten. */
+  readonly movimientoPausado = this.movimiento.pausado;
+  /** Con el pie a la vista, el botón flotante se esconde para no tapar el del pie. */
+  readonly enPie = signal(false);
+  /** Frase del manifiesto en partes; las marcadas llevan el trazo del resaltador. */
+  readonly manifiesto: { texto: string; marca?: boolean }[] = [
+    { texto: 'Entender' },
+    { texto: 'tu dinero', marca: true },
+    { texto: 'empieza' },
+    { texto: 'por' },
+    { texto: 'mirar' },
+    { texto: 'lo que haces', marca: true },
+    { texto: 'con' },
+    { texto: 'él.' },
+  ];
+  /** Lo que corre en la cinta mientras el MID no trae aliados. */
+  readonly modulosCinta = [
+    { nombre: 'Finanzas', icono: 'wallet' },
+    { nombre: 'Educación', icono: 'graduation-cap' },
+    { nombre: 'Alianzas', icono: 'landmark' },
+    { nombre: 'Certificados', icono: 'check-circle' },
+    { nombre: 'Centro de ayuda', icono: 'life-buoy' },
+  ] as const;
 
   constructor(
     private router: Router,
     private authService: AuthService,
   ) {
-    afterNextRender(() => this.aplicarPausa(true));
-    inject(DestroyRef).onDestroy(() => {
-      this.animaciones?.revert();
-      this.documento.documentElement.classList.remove(CLASE_PAUSA);
+    afterNextRender(() => {
+      this.dibujada = true;
+      this.aplicarPausa(true);
+      this.vigilarPie();
     });
+    // La pausa puede cambiar desde aquí o desde el pie.
+    effect(() => {
+      this.movimiento.pausado();
+      if (this.dibujada) untracked(() => this.aplicarPausa());
+    });
+    this.destruir.onDestroy(() => this.animaciones?.revert());
     if (this.educacion.escuelas().length === 0) this.educacion.cargarCatalogo();
     if (this.alianzas.ofertas().length === 0) this.alianzas.cargarOfertas();
   }
@@ -99,6 +159,10 @@ export class HomeComponent {
   private readonly educacion = inject(EducacionService);
   private readonly alianzas = inject(AlianzasService);
   readonly cursos = computed(() => this.educacion.todosLosCursos().slice(0, 3));
+  /** Portada que se abre entre las palabras del módulo de Educación. */
+  readonly portadaCurso = computed(
+    () => this.cursos().find((c) => c.imagen)?.imagen || 'assets/img/educacion/presupuesto.webp',
+  );
   readonly productos = computed(() =>
     [...this.alianzas.ofertas()]
       .sort((a, b) => Number(b.destacada) - Number(a.destacada))
@@ -109,7 +173,7 @@ export class HomeComponent {
       .ofertas()
       .map((oferta) => oferta.aliado?.trim())
       .filter(Boolean);
-    return [...new Set(nombres)].slice(0, 3);
+    return [...new Set(nombres)].slice(0, 10);
   });
 
   pasosPqr: PasoPqr[] = [
@@ -162,33 +226,25 @@ export class HomeComponent {
   }
 
   alternarMovimiento(): void {
-    this.movimientoPausado.update((pausado) => !pausado);
-    this.aplicarPausa();
-
-    try {
-      this.documento.defaultView?.localStorage.setItem(
-        CLAVE_PAUSA,
-        String(this.movimientoPausado()),
-      );
-    } catch {
-      // La pausa también funciona si el navegador bloquea el almacenamiento.
-    }
+    this.movimiento.alternar();
   }
 
-  private leerPausa(): boolean {
-    try {
-      return this.documento.defaultView?.localStorage.getItem(CLAVE_PAUSA) === 'true';
-    } catch {
-      return false;
-    }
+  private vigilarPie(): void {
+    const fin = this.raiz.nativeElement.querySelector('.fin-inicio');
+    if (!fin || typeof IntersectionObserver !== 'function') return;
+    // Con el pie revelado el final de la home puede subir por encima de la ventana:
+    // pasado el final también se está en el pie.
+    const observador = new IntersectionObserver(([entrada]) =>
+      this.enPie.set(entrada.isIntersecting || entrada.boundingClientRect.top < 0),
+    );
+    observador.observe(fin);
+    this.destruir.onDestroy(() => observador.disconnect());
   }
 
   private aplicarPausa(revelarTitular = false): void {
     this.animaciones?.revert();
     this.animaciones = undefined;
-    const pausado = this.movimientoPausado();
-    this.documento.documentElement.classList.toggle(CLASE_PAUSA, pausado);
-    if (!pausado) this.animar(revelarTitular);
+    if (!this.movimiento.pausado()) this.animar(revelarTitular);
   }
 
   private animar(revelarTitular: boolean): void {
@@ -201,7 +257,7 @@ export class HomeComponent {
       () => {
         // El contenido queda visible cuando se revierte el contexto.
         if (revelarTitular) {
-          gsap.from(buscar('.hero-palabra'), {
+          gsap.from(buscar('.hero-titulo .tp__palabra'), {
             opacity: 0,
             y: 10,
             duration: 0.35,
@@ -239,6 +295,19 @@ export class HomeComponent {
             },
           },
         );
+
+        // Cada vista previa se abre desde un recorte al entrar.
+        for (const vista of buscar('.modulo .vista')) {
+          gsap.fromTo(
+            vista,
+            { clipPath: 'inset(12% 12% 12% 12% round 24px)' },
+            {
+              clipPath: 'inset(-8% -8% -8% -8% round 24px)',
+              ease: 'none',
+              scrollTrigger: { trigger: vista, start: 'top 92%', end: 'top 50%', scrub: true },
+            },
+          );
+        }
 
         gsap.from(buscar('.inicio-barra'), {
           scaleY: 0,

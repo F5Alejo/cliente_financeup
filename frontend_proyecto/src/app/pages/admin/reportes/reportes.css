@@ -19,7 +19,8 @@
 
 .filtro-derecha {
   display: flex;
-  align-items: center;
+  align-items: end;
+  flex-wrap: wrap;
   gap: 14px;
   padding-bottom: 8px;
 }
@@ -31,7 +32,7 @@
 
 .secciones {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 16px;
 }
 

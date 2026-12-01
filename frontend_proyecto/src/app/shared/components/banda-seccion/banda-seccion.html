@@ -3,7 +3,7 @@
     <span class="banda__brillo"></span>
     <div class="banda__horizonte" [class.banda__horizonte--datos]="conDatos()">
       @for (alto of horizonte(); track $index) {
-        <span [style.height.%]="alto"></span>
+        <span [style.height.%]="alto" [style.--i]="$index"></span>
       }
     </div>
   </div>
@@ -16,10 +16,12 @@
           <span class="visualmente-oculto">{{ titulo() }}</span>
           <app-esqueleto alto="1lh" ancho="75%" />
         } @else {
-          {{ titulo() }}
+          <app-corte-vertical [texto]="titulo()" />
         }
         @if (acento()) {
-          <span class="banda__acento">{{ acento() }}</span>
+          <span class="banda__acento"><app-corte-vertical [texto]="acento()" [desde]="palabrasTitulo()" /></span>
+        } @else {
+          <span class="banda__acento banda__acento--libre"><ng-content select="[banda-acento]" /></span>
         }
       </h1>
       @if (texto()) {

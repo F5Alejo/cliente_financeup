@@ -2,46 +2,64 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  DOCUMENT,
+  ElementRef,
   OnChanges,
+  effect,
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
 import { gsap } from 'gsap';
 import { MonedaPipe } from '../../../pipes/moneda.pipe';
+import { MovimientoService } from '../../movimiento/movimiento.service';
 
+/**
+ * Cifra que cuenta hasta su valor. El valor final siempre está en el texto oculto,
+ * así un lector de pantalla no oye la cuenta. Sin movimiento (reducido o pausa
+ * global) o dentro del Admin, muestra el valor final de una vez.
+ * `formato` reemplaza al formato de moneda (por ejemplo, `n => n + ' %'`).
+ */
 @Component({
   selector: 'app-cifra-animada',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MonedaPipe],
   template: `
-    <span aria-hidden="true">{{ visible() | moneda }}</span>
-    <span class="visualmente-oculto">{{ valor() | moneda }}</span>
+    @if (formato(); as f) {
+      <span aria-hidden="true">{{ f(visible()) }}</span>
+      <span class="visualmente-oculto">{{ f(valor()) }}</span>
+    } @else {
+      <span aria-hidden="true">{{ visible() | moneda }}</span>
+      <span class="visualmente-oculto">{{ valor() | moneda }}</span>
+    }
   `,
   styles: ':host { position: relative; }',
 })
 export class CifraAnimadaComponent implements OnChanges {
   readonly valor = input.required<number>();
+  readonly formato = input<((n: number) => string) | null>(null);
   protected readonly visible = signal(0);
 
-  private readonly preferencia = inject(DOCUMENT).defaultView?.matchMedia?.(
-    '(prefers-reduced-motion: reduce)',
-  );
+  private readonly movimiento = inject(MovimientoService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private animacion?: gsap.core.Tween;
 
   constructor() {
-    this.preferencia?.addEventListener('change', this.cambiarPreferencia);
-    inject(DestroyRef).onDestroy(() => {
-      this.preferencia?.removeEventListener('change', this.cambiarPreferencia);
-      this.animacion?.kill();
+    // Si la persona pausa o reduce el movimiento a mitad de la cuenta, salta al final.
+    effect(() => {
+      if (this.movimiento.permitido()) return;
+      untracked(() => {
+        this.animacion?.kill();
+        this.visible.set(this.valor());
+      });
     });
+    inject(DestroyRef).onDestroy(() => this.animacion?.kill());
   }
 
   ngOnChanges(): void {
     const destino = this.valor();
     this.animacion?.kill();
-    if (!this.preferencia || this.preferencia.matches || !Number.isFinite(destino)) {
+    if (!this.movimiento.permitido() || !Number.isFinite(destino) || this.host.closest('.admin-ui')) {
       this.visible.set(destino);
       return;
     }
@@ -56,10 +74,4 @@ export class CifraAnimadaComponent implements OnChanges {
       onUpdate: () => this.visible.set(actual.monto),
     });
   }
-
-  private readonly cambiarPreferencia = (evento: MediaQueryListEvent): void => {
-    if (!evento.matches) return;
-    this.animacion?.kill();
-    this.visible.set(this.valor());
-  };
 }

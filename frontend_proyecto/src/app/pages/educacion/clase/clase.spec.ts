@@ -25,7 +25,7 @@ describe('Clase', () => {
               titulo: 'Presupuesto personal',
               progreso: 50,
               lecciones: [leccion, { id: 6, titulo: 'Fija una meta', duracionMin: 7, completada: false }],
-              imagen: '',
+              imagen: 'assets/img/educacion/presupuesto.webp',
               instructor: { nombre: 'Laura Gómez', cargo: '', iniciales: 'LG' },
             }),
           },
@@ -47,5 +47,8 @@ describe('Clase', () => {
     expect(raiz.querySelector('app-banda-seccion [role="meter"]')?.getAttribute('aria-valuenow')).toBe('50');
     expect(raiz.querySelector('.indice [aria-current="page"]')?.textContent).toContain(leccion.titulo);
     expect(raiz.querySelector('.player__play')?.getAttribute('aria-label')).toBe('Reproducir clase');
+    const portada = raiz.querySelector('.player img');
+    expect(portada?.getAttribute('alt')).toBe('');
+    expect(portada?.getAttribute('fetchpriority')).toBe('high');
   });
 });

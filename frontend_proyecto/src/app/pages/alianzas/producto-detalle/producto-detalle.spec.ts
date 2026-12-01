@@ -37,6 +37,18 @@ describe('ProductoDetalleComponent', () => {
 
     expect(raiz.querySelector('[aria-busy="true"]')).toBeNull();
     expect(raiz.textContent).toContain('Intentar de nuevo');
+
+    fixture.componentInstance.cargar();
+    http.expectOne(`${API_URL}/ofertas/7`).flush({
+      id: 7, slug: 'fintech-luz', aliado: 'Fintech Luz', categoria: 'Tarjeta digital',
+      promesa: 'Tarjeta para compras', tasa_desde: null, monto_maximo: 0, plazo_maximo: 0,
+    });
+    await fixture.whenStable();
+    expect(raiz.querySelector('main')).toBeNull();
+    expect(raiz.querySelector('.condiciones')?.textContent).not.toContain('Tasa de interés');
+    const portada = raiz.querySelector('.lateral__foto');
+    expect(portada?.getAttribute('alt')).toBe('');
+    expect(portada?.getAttribute('fetchpriority')).toBe('high');
     http.verify();
   });
 });

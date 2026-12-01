@@ -56,7 +56,7 @@
   </div>
 </app-banda-seccion>
 
-<main class="panel">
+<div class="panel">
   @if (error()) {
     <app-estado-vacio titulo="No pudimos cargar tus movimientos." [texto]="error()" icono="list">
       <app-boton variante="secundario" (accion)="recargar()">Intentar de nuevo</app-boton>
@@ -136,7 +136,7 @@
   <section class="bloque bloque--movimientos" aria-labelledby="mov-titulo">
     <div class="bloque__cabeza">
       <h2 id="mov-titulo" tabindex="-1">Movimientos <span class="conteo cifra">{{ movimientosFiltrados.length }}</span></h2>
-      <div class="segmentos" role="group" aria-label="Filtrar por tipo">
+      <div class="segmentos" role="group" aria-label="Filtrar por tipo" appSegmentoDeslizante>
         @for (t of tipos; track t.id) {
           <button type="button" class="segmento" [class.segmento--activo]="tipoFiltro() === t.id" [attr.aria-pressed]="tipoFiltro() === t.id" (click)="tipoFiltro.set(t.id)">{{ t.etiqueta }}</button>
         }
@@ -230,7 +230,7 @@
               }
             } @else {
               @for (m of movimientosVisibles; track m.id) {
-                <tr [class.fila--borrando]="idAEliminar() === m.id">
+                <tr [class.fila--borrando]="idAEliminar() === m.id" [class.fila--nueva]="filaNueva() === m.id">
                   <td class="col-fecha cifra">{{ fechaCorta(m.fecha) }}</td>
                   <th scope="row">
                     <span class="concepto">
@@ -295,7 +295,7 @@
   <app-curso-banner
     texto="¿Sabes cuánto te cuesta pagar solo la cuota mínima de tu tarjeta?"
     cursoId="tarjetas-responsable" />
-</main>
+</div>
 
 <!-- 5) FORMULARIO: AGREGAR / EDITAR MOVIMIENTO (componente propio con Signal Forms) -->
 @if (mostrarFormulario()) {

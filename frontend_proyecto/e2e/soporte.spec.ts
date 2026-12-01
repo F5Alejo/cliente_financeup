@@ -82,6 +82,10 @@ for (const pantalla of PANTALLAS) {
 test('centro de ayuda: el enlace de una categoría funciona con el teclado', async ({ page }) => {
   await page.goto('/#/centro-ayuda');
   await expect(page.locator('app-banda-seccion .banda__acento')).toHaveText('ayudarte?');
+  // El ejemplo se escribe solo, pero el lector oye directamente el último ejemplo.
+  const ejemplo = page.locator('.banda-buscador-ejemplo');
+  await expect(ejemplo.locator('app-maquina-escribir .visualmente-oculto')).toHaveText('olvidé mi contraseña');
+  await expect(ejemplo.locator('app-maquina-escribir .me')).toHaveAttribute('aria-hidden', 'true');
   await expect(page.getByRole('button', { name: 'Acciones rápidas' })).toHaveCount(0);
   await page.keyboard.press('Control+k');
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -149,6 +153,8 @@ test('Mis PQR carga sus tarjetas y abre el detalle', async ({ page }) => {
   await page.goto('/#/pqr');
   await expect(page.locator('.pqr-grid[aria-busy="true"] app-esqueleto').first()).toBeVisible();
   await expect(page.getByRole('heading', { name: DETALLE_PQR.titulo })).toBeVisible();
+  // El radicado se revuelve al pasar el cursor, pero se lee siempre completo.
+  await expect(page.locator('.pqr-card__data app-revuelto .visualmente-oculto')).toHaveText(DETALLE_PQR.radicado);
   await page.getByRole('button', { name: 'Ver detalle' }).click();
   await expect(page.locator('[aria-busy="true"] .detalle-pqr app-esqueleto').first()).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: DETALLE_PQR.titulo })).toBeVisible();

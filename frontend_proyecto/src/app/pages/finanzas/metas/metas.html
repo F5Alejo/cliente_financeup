@@ -36,7 +36,7 @@
   </div>
 </app-banda-seccion>
 
-<main class="panel">
+<div class="panel">
   @if (error()) {
     <app-estado-vacio titulo="No pudimos cargar tus metas." [texto]="error()" icono="target">
       <app-boton variante="secundario" (accion)="recargar()">Intentar de nuevo</app-boton>
@@ -139,7 +139,8 @@
 
           @if (meta.cumplida) {
             <p class="meta__estado"
-              [class.meta__estado--nuevo]="metaRecienCumplida() === meta.id">
+              [class.meta__estado--nuevo]="metaRecienCumplida() === meta.id"
+              [class.destello]="metaRecienCumplida() === meta.id">
               <app-icon nombre="check-circle" [tamano]="16" /> Cumplida
             </p>
           } @else {
@@ -208,4 +209,4 @@
   <app-curso-banner
     texto="Separar un % de tu ingreso cada mes para tus metas es más fácil con una regla simple"
     cursoId="presupuesto-50-30-20" />
-</main>
+</div>

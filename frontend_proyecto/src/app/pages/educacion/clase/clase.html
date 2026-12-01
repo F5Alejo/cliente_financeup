@@ -31,7 +31,10 @@
 
         <!-- Reproductor / lectura -->
         @if (esVideo()) {
-          <div class="player" [style.backgroundImage]="'url(' + curso.imagen + ')'">
+          <div class="player">
+            @if (curso.imagen) {
+              <img class="imagen-cobertura" [src]="curso.imagen" alt="" width="960" height="540" fetchpriority="high" />
+            }
             <span class="player__scrim"></span>
 
             <button

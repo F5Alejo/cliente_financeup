@@ -87,11 +87,30 @@ describe('EducacionService', () => {
     expect(curso.slug).toBe('presupuesto-50-30-20');
     expect(curso.nivel).toBe('Básico');
     expect(curso.formato).toBe('Artículo');
-    expect(curso.imagen).toBe('assets/cursos/presupuesto.svg');
+    expect(curso.imagen).toBe('assets/img/educacion/presupuesto.webp');
     expect(curso.resumenLecciones).toBe('4 lecciones + evaluación');
     expect(curso.instructor.nombre).toBe('Mariana Escobar Uribe');
     expect(curso.instructor.iniciales).toBe('ME');
     expect(curso.progreso).toBe(0);
+  });
+
+  it('un curso sin foto propia usa su ruta solo si es un archivo de la app', () => {
+    crear(false);
+    service.cargarCatalogo();
+    const base = CATALOGO_MID[0].cursos[0];
+    http.expectOne(`${API_URL}/cursos`).flush([
+      {
+        ...CATALOGO_MID[0],
+        cursos: [
+          { ...base, id: 20, slug: 'nuevo-local', imagen: '/assets/cursos/nuevo.svg' },
+          { ...base, id: 21, slug: 'nuevo-externo', imagen: 'https://example.com/thumb1.jpg' },
+        ],
+      },
+    ]);
+
+    const [local, externo] = service.escuelas()[0].cursos;
+    expect(local.imagen).toBe('assets/cursos/nuevo.svg');
+    expect(externo.imagen).toBe('');
   });
 
   it('con sesión suma el avance de cada curso (progreso-educativo)', () => {
