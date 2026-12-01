@@ -9,6 +9,9 @@
       <li>{{ fila.orden }} · {{ fila.titulo }} {{ fila.activo ? '' : '(retirada)' }}
         <button class="btn btn-secondary" (click)="editarLeccion(fila)" [attr.aria-label]="'Editar ' + fila.titulo">Editar</button>
         @if (fila.activo) { <button class="btn btn-secondary" (click)="retirarLeccion(fila.id)" [attr.aria-label]="'Retirar ' + fila.titulo">Retirar</button> }
+        @if (fila.tipo === 'quiz' && fila.id) {
+          <button class="btn btn-secondary" (click)="quizDe.set(fila)" [attr.aria-label]="'Preguntas de ' + fila.titulo" [attr.aria-expanded]="quizDe()?.id === fila.id">Preguntas</button>
+        }
       </li>
     }
   </ul>
@@ -52,3 +55,11 @@
     </form>
   }
 </fieldset>
+
+@if (quizDe(); as q) {
+  <section class="quiz-admin" aria-labelledby="titulo-quiz-admin">
+    <h3 id="titulo-quiz-admin">Cuestionario de «{{ q.titulo }}»</h3>
+    <app-editor-quiz [leccion]="q.id" />
+    <button class="btn btn-secondary" (click)="quizDe.set(null)">Cerrar preguntas</button>
+  </section>
+}

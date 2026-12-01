@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
-import { AlianzasService, DatosOferta } from './alianzas';
+import { AlianzasService, DatosOferta, TEXTOS_ALIANZAS, rellenarTexto, rutaLocal } from './alianzas';
 import { API_URL } from './api';
 
 // Así responde el MID GET /v1/ofertas
@@ -292,6 +292,11 @@ describe('AlianzasService', () => {
     ctaPrimaria: 'Solicitar',
     ctaSecundaria: '',
     destacada: false,
+    promesa: ' Desembolso el mismo día ',
+    calificacion: 4.5,
+    usuarios: 1200,
+    compatibilidad: 80,
+    urlImagen: ' /assets/img/alianzas/libre-inversion.webp ',
   };
 
   const CUERPO_OFERTA = {
@@ -310,6 +315,11 @@ describe('AlianzasService', () => {
     cta_primaria: 'Solicitar',
     cta_secundaria: '',
     destacada: false,
+    promesa: 'Desembolso el mismo día',
+    calificacion: 4.5,
+    usuarios: 1200,
+    compatibilidad: 80,
+    url_imagen: '/assets/img/alianzas/libre-inversion.webp',
   };
 
   it('la lista trae el aliado y los mínimos para poder editar', () => {
@@ -328,7 +338,118 @@ describe('AlianzasService', () => {
     service.cargarAliados();
     http.expectOne(`${API_URL}/admin/aliados`).flush([{ id: 3, nombre: 'Banco Andino', tipo: 'banco' }]);
 
-    expect(service.aliados()).toEqual([{ id: 3, nombre: 'Banco Andino', tipo: 'Bancos' }]);
+    expect(service.aliados()).toEqual([
+      { id: 3, nombre: 'Banco Andino', tipo: 'Bancos', siglas: '', color: '', descripcion: '', urlLogo: '', activo: true },
+    ]);
+  });
+
+  it('el formulario de ofertas solo ofrece los aliados activos', () => {
+    crear(true);
+    service.cargarAliados();
+    http.expectOne(`${API_URL}/admin/aliados`).flush([
+      { id: 3, nombre: 'Banco Andino', tipo: 'banco', activo: true },
+      { id: 4, nombre: 'Banco Viejo', tipo: 'banco', activo: false },
+    ]);
+
+    expect(service.aliados().length).toBe(2);
+    expect(service.aliadosActivos().map((a) => a.id)).toEqual([3]);
+  });
+
+  it('guardar un aliado manda el tipo con el código de la base y recarga aliados y vitrina', () => {
+    crear(true);
+    service
+      .guardarAliado({ nombre: ' Banco Sur ', tipo: 'Fintech', siglas: 'bs', color: '#123456', descripcion: '', urlLogo: '', activo: true }, 9)
+      .subscribe();
+
+    const peticion = http.expectOne(`${API_URL}/admin/aliados/9`);
+    expect(peticion.request.method).toBe('PUT');
+    expect(peticion.request.body).toEqual({
+      nombre: 'Banco Sur',
+      tipo: 'fintech',
+      siglas: 'BS',
+      color: '#123456',
+      descripcion: '',
+      url_logo: '',
+      activo: true,
+    });
+    peticion.flush({ mensaje: 'Aliado actualizado', id: 9 });
+
+    http.expectOne(`${API_URL}/admin/aliados`).flush([]);
+    http.expectOne(`${API_URL}/ofertas`).flush([]);
+  });
+
+  it('crear un asesor usa POST bajo su aliado', () => {
+    crear(true);
+    service
+      .guardarAsesor(3, { nombre: 'Luisa', apellido: 'Gómez', email: ' luisa@banco.co ', telefono: '', especialidad: 'Créditos', activo: true })
+      .subscribe();
+
+    const peticion = http.expectOne(`${API_URL}/admin/aliados/3/asesores`);
+    expect(peticion.request.method).toBe('POST');
+    expect(peticion.request.body.email).toBe('luisa@banco.co');
+    peticion.flush({ mensaje: 'Asesor creado', id: 1 });
+  });
+
+  it('una fila de la ficha va por PUT si tiene id y por POST si es nueva, con solo sus campos', () => {
+    crear(true);
+    service.guardarFila(6, 'tarifas', { id: 0, concepto: ' Cuota ', valor: '$0', orden: 2 }).subscribe();
+    const nueva = http.expectOne(`${API_URL}/admin/ofertas/6/tarifas`);
+    expect(nueva.request.method).toBe('POST');
+    expect(nueva.request.body).toEqual({ concepto: 'Cuota', valor: '$0', orden: 2 });
+    nueva.flush({ mensaje: 'ok', id: 5 });
+
+    service.guardarFila(6, 'detalles', { id: 11, tipo: 'perfil', texto: 'Score Alto', orden: 1 }).subscribe();
+    const editada = http.expectOne(`${API_URL}/admin/ofertas/6/detalles/11`);
+    expect(editada.request.method).toBe('PUT');
+    expect(editada.request.body).toEqual({ tipo: 'perfil', texto: 'Score Alto', orden: 1 });
+    editada.flush({ mensaje: 'ok', id: 11 });
+  });
+
+  // ---- Imagen, logo y textos ----
+
+  it('usa la foto de la base y si no hay, la de respaldo del slug', () => {
+    crear(false);
+    service.cargarOfertas();
+    http.expectOne(`${API_URL}/ofertas`).flush([
+      { ...OFERTA_MID, url_imagen: '/assets/img/alianzas/ahorro.webp', url_logo: '/assets/img/aliados/luz.svg' },
+      { ...OFERTA_MID, id: 7, slug: 'banco-andino', url_imagen: '' },
+    ]);
+
+    const [conFoto, sinFoto] = service.ofertas();
+    expect(conFoto.imagen).toBe('assets/img/alianzas/ahorro.webp');
+    expect(conFoto.urlLogo).toBe('assets/img/aliados/luz.svg');
+    expect(sinFoto.imagen).toBe('assets/img/alianzas/libre-inversion.webp');
+    expect(sinFoto.urlLogo).toBe('');
+  });
+
+  it('rutaLocal quita la barra inicial y deja igual los enlaces externos', () => {
+    expect(rutaLocal('/assets/x.webp')).toBe('assets/x.webp');
+    expect(rutaLocal('https://cdn.co/x.webp')).toBe('https://cdn.co/x.webp');
+  });
+
+  it('los textos usan el de la base y si no hay, el de respaldo, con sus marcadores', () => {
+    crear(false);
+    expect(service.texto('banda_acento')).toBe(TEXTOS_ALIANZAS['banda_acento']);
+
+    service.cargarTextos();
+    service.cargarTextos();
+    http.expectOne(`${API_URL}/textos/alianzas`).flush({ banda_acento: 'elige bien.', ficha_nota_tarifas: 'Tarifas de {aliado}.' });
+
+    expect(service.texto('banda_acento')).toBe('elige bien.');
+    expect(service.texto('ficha_nota_tarifas', { aliado: 'Fintech Luz' })).toBe('Tarifas de Fintech Luz.');
+    expect(rellenarTexto('Hola {nombre} {otro}', { nombre: 'Ana' })).toBe('Hola Ana {otro}');
+  });
+
+  it('guardar un texto lo deja aplicado sin recargar', () => {
+    crear(true);
+    service.guardarTexto('banda_titulo', '  Compara primero ').subscribe();
+
+    const peticion = http.expectOne(`${API_URL}/admin/textos/alianzas/banda_titulo`);
+    expect(peticion.request.method).toBe('PUT');
+    expect(peticion.request.body).toEqual({ valor: 'Compara primero' });
+    peticion.flush({ mensaje: 'Texto guardado' });
+
+    expect(service.texto('banda_titulo')).toBe('Compara primero');
   });
 
   it('crear una oferta manda la familia con el código de la base y recarga la lista', () => {

@@ -58,6 +58,7 @@ describe('SolicitudComponent', () => {
     expect(fixture.componentInstance.plazosDisponibles()).toContain(5);
     expect(fixture.componentInstance.plazosDisponibles()).toContain(9);
     expect(fixture.componentInstance.cuotaEstimada()).toBe(232898);
+    http.expectOne(`${API_URL}/textos/alianzas`).flush({});
     http.verify();
   });
 });

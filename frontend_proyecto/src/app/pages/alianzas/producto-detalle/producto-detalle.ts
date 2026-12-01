@@ -12,13 +12,14 @@ import { IconComponent } from '../../../shared/components/icon/icon';
 import { BarraPartesComponent, Parte } from '../../../shared/graficas/barra-partes';
 import { GraficaLineaComponent, PuntoLinea } from '../../../shared/graficas/grafica-linea';
 import { EsqueletoComponent } from '../../../shared/components/ui/esqueleto/esqueleto';
+import { MarcaAliadoComponent } from '../marca-aliado/marca-aliado';
 
 type Pestana = 'Características' | 'Requisitos' | 'Tarifas' | 'Preguntas';
 
 @Component({
   selector: 'app-producto-detalle',
   standalone: true,
-  imports: [CifraAnimadaComponent, EsqueletoComponent, CommonModule, BandaSeccionComponent, IconComponent, BarraPartesComponent, GraficaLineaComponent],
+  imports: [CifraAnimadaComponent, EsqueletoComponent, CommonModule, BandaSeccionComponent, IconComponent, BarraPartesComponent, GraficaLineaComponent, MarcaAliadoComponent],
   templateUrl: './producto-detalle.html',
   styleUrl: './producto-detalle.css',
 })
@@ -26,6 +27,9 @@ export class ProductoDetalleComponent {
   private readonly ruta = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly alianzasService = inject(AlianzasService);
+
+  /** Textos editables de la página (con respaldo si el MID no responde). */
+  readonly texto = this.alianzasService.texto.bind(this.alianzasService);
 
   private productoId = 0;
   private readonly destroyRef = inject(DestroyRef);
@@ -61,6 +65,7 @@ export class ProductoDetalleComponent {
   readonly plazoMeses = signal(24);
 
   constructor() {
+    this.alianzasService.cargarTextos();
     // Se escucha la ruta porque desde "productos parecidos" se cambia de id sin salir de la página
     this.ruta.paramMap.pipe(takeUntilDestroyed()).subscribe((parametros) => {
       this.productoId = Number(parametros.get('productoId'));

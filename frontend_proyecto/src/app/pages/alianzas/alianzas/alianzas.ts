@@ -10,6 +10,7 @@ import { AuthService } from '../../../services/auth';
 import { EsqueletoComponent } from '../../../shared/components/ui/esqueleto/esqueleto';
 import { EstadoVacioComponent } from '../../../shared/components/estado-vacio/estado-vacio';
 import { BotonComponent } from '../../../shared/components/ui/boton/boton';
+import { MarcaAliadoComponent } from '../marca-aliado/marca-aliado';
 import {
   AlianzasService,
   Beneficio,
@@ -23,7 +24,7 @@ type FiltroFamilia = 'Todos' | FamiliaProducto;
 @Component({
   selector: 'app-alianzas',
   standalone: true,
-  imports: [CintaComponent, ResaltadorDirective, EsqueletoComponent, BandaSeccionComponent, IconComponent, MonedaPipe, TarjetaFocoDirective, EstadoVacioComponent, BotonComponent],
+  imports: [CintaComponent, ResaltadorDirective, EsqueletoComponent, BandaSeccionComponent, IconComponent, MonedaPipe, TarjetaFocoDirective, EstadoVacioComponent, BotonComponent, MarcaAliadoComponent],
   templateUrl: './alianzas.html',
   styleUrl: './alianzas.css',
 })
@@ -44,8 +45,12 @@ export class AlianzasComponent {
   readonly errorSolicitudes = this.alianzasService.errorSolicitudes;
   readonly conSesion = this.authService.estaAutenticado();
 
+  /** Textos editables de la página (con respaldo si el MID no responde). */
+  readonly texto = this.alianzasService.texto.bind(this.alianzasService);
+
   constructor() {
     this.cargar();
+    this.alianzasService.cargarTextos();
   }
 
   cargar(): void {
@@ -63,7 +68,11 @@ export class AlianzasComponent {
   });
 
   readonly beneficios: Beneficio[] = ['0% Interés', 'Cashback', 'Sin Cuota'];
-  readonly perfiles: Perfil[] = ['Score Alto', 'Historial Nuevo'];
+  /** Los perfiles salen de las ofertas publicadas (los define el admin en cada ficha). */
+  readonly perfiles = computed<Perfil[]>(() => {
+    const perfiles = new Set(this.ofertas().flatMap((oferta) => oferta.perfiles));
+    return [...perfiles].sort((a, b) => a.localeCompare(b, 'es'));
+  });
 
   readonly familiaActiva = signal<FiltroFamilia>('Todos');
   readonly beneficioSeleccionado = signal<Beneficio | null>(null);
@@ -120,7 +129,7 @@ export class AlianzasComponent {
           oferta.descripcion.toLowerCase().includes(texto)
         );
       })
-      .sort((a, b) => b.compatibilidad - a.compatibilidad);
+      .sort((a, b) => Number(b.destacada) - Number(a.destacada) || b.compatibilidad - a.compatibilidad);
   });
 
   readonly productoImagenPrioritaria = computed(() => this.productos().find((producto) => producto.imagen)?.id);

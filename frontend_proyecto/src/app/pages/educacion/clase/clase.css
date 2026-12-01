@@ -252,3 +252,74 @@ app-banda-seccion {
 .sala__grid .indice > app-esqueleto + app-esqueleto {
   margin-top: var(--esp-2);
 }
+
+/* Cuestionario de las clases tipo quiz */
+.quiz {
+  margin-top: var(--esp-4);
+  padding: clamp(var(--esp-4), 4vw, var(--esp-8));
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.quiz__titulo {
+  margin: 0 0 var(--esp-2);
+  font-size: 1.25rem;
+}
+
+.quiz__nota {
+  margin: 0 0 var(--esp-4);
+  color: var(--ink-soft);
+}
+
+.quiz__pregunta {
+  margin: 0 0 var(--esp-4);
+  padding: 0;
+  border: 0;
+}
+
+.quiz__pregunta legend {
+  margin-bottom: var(--esp-2);
+  font-weight: 600;
+}
+
+.quiz__opcion {
+  display: flex;
+  gap: var(--esp-2);
+  align-items: center;
+  min-height: 44px;
+  padding: var(--esp-2) var(--esp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md, 8px);
+  cursor: pointer;
+}
+
+.quiz__opcion + .quiz__opcion {
+  margin-top: var(--esp-2);
+}
+
+.quiz__opcion:has(input:checked) {
+  border-color: currentColor;
+}
+
+.quiz__opcion input {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: none;
+}
+
+.quiz__error {
+  color: var(--peligro);
+  font-weight: 600;
+}
+
+.quiz__resultado {
+  margin: 0 0 var(--esp-4);
+  padding: var(--esp-3);
+  border-radius: var(--r-md, 8px);
+  background: var(--peligro-flojo);
+}
+
+.quiz__resultado--ok {
+  background: var(--exito-flojo);
+}

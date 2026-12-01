@@ -464,4 +464,129 @@ export class EducacionService {
   retirarCurso(id: number): Observable<unknown> {
     return this.http.delete(`${API_URL}/admin/cursos/${id}`).pipe(tap(() => this.cargarCatalogo()));
   }
+
+  // ---------- Escuelas e instructores (solo admin) ----------
+
+  /** Todas las escuelas, también las retiradas, con cuántos cursos activos tiene cada una. */
+  escuelasAdmin() {
+    return this.http.get<EscuelaAdmin[]>(`${API_URL}/admin/escuelas`);
+  }
+
+  /** Crea la escuela o la edita si trae id. Recarga el catálogo para que se vea el cambio. */
+  guardarEscuela(datos: EscuelaAdmin) {
+    const peticion = datos.id
+      ? this.http.put<{ id: number; slug: string }>(`${API_URL}/admin/escuelas/${datos.id}`, datos)
+      : this.http.post<{ id: number; slug: string }>(`${API_URL}/admin/escuelas`, datos);
+    return peticion.pipe(tap(() => this.cargarCatalogo()));
+  }
+
+  /** El MID la deja inactiva; responde 409 si aún tiene cursos activos. */
+  retirarEscuela(id: number) {
+    return this.http.delete(`${API_URL}/admin/escuelas/${id}`).pipe(tap(() => this.cargarCatalogo()));
+  }
+
+  /** Todos los instructores, también los retirados (el formulario de cursos usa solo los activos). */
+  instructoresAdmin() {
+    return this.http.get<InstructorCompleto[]>(`${API_URL}/admin/instructores`, { params: { todos: 'true' } });
+  }
+
+  guardarInstructor(datos: InstructorCompleto) {
+    if (datos.id) return this.http.put<{ id: number }>(`${API_URL}/admin/instructores/${datos.id}`, datos);
+    return this.http.post<{ id: number }>(`${API_URL}/admin/instructores`, datos);
+  }
+
+  retirarInstructor(id: number) {
+    return this.http.delete(`${API_URL}/admin/instructores/${id}`);
+  }
+
+  // ---------- Cuestionarios de las clases tipo quiz ----------
+
+  /** Preguntas de la clase sin la respuesta correcta. */
+  obtenerQuiz(leccionId: number) {
+    return this.http.get<QuizClase>(`${API_URL}/clase/${leccionId}/quiz`);
+  }
+
+  /** El MID califica con el usuario de la sesión; si aprueba, marca la clase como vista. */
+  responderQuiz(leccionId: number, respuestas: { id_pregunta: number; id_opcion: number }[]) {
+    return this.http.post<ResultadoQuiz>(`${API_URL}/clase/${leccionId}/quiz/responder`, { respuestas });
+  }
+
+  preguntasAdmin(leccionId: number) {
+    return this.http.get<PreguntaAdmin[]>(`${API_URL}/admin/lecciones/${leccionId}/preguntas`);
+  }
+
+  /** La pregunta viaja con sus opciones; el MID exige exactamente una correcta. */
+  guardarPregunta(leccionId: number, datos: PreguntaAdmin) {
+    if (datos.id) return this.http.put<{ id: number }>(`${API_URL}/admin/preguntas/${datos.id}`, datos);
+    return this.http.post<{ id: number }>(`${API_URL}/admin/lecciones/${leccionId}/preguntas`, datos);
+  }
+
+  retirarPregunta(id: number) {
+    return this.http.delete(`${API_URL}/admin/preguntas/${id}`);
+  }
+
+  // ---------- Textos de la página (solo admin) ----------
+
+  textosAdmin() {
+    return this.http.get<TextoAdmin[]>(`${API_URL}/admin/textos/educacion`);
+  }
+
+  /** Solo cambia el valor; las claves las define la base. */
+  guardarTexto(clave: string, valor: string) {
+    return this.http.put(`${API_URL}/admin/textos/educacion/${encodeURIComponent(clave)}`, { valor });
+  }
+}
+
+export interface EscuelaAdmin {
+  id: number;
+  nombre: string;
+  descripcion: string;
+  slug: string;
+  orden: number;
+  activo: boolean;
+  cursos_activos?: number;
+}
+
+export interface InstructorCompleto {
+  id: number;
+  nombre: string;
+  cargo: string;
+  iniciales: string;
+  activo: boolean;
+}
+
+export interface OpcionAdmin {
+  id: number;
+  texto: string;
+  es_correcta: boolean;
+  orden: number;
+  activo: boolean;
+}
+
+export interface PreguntaAdmin {
+  id: number;
+  enunciado: string;
+  orden: number;
+  activo: boolean;
+  opciones: OpcionAdmin[];
+}
+
+export interface QuizClase {
+  id_leccion: number;
+  porcentaje_aprobacion: number;
+  preguntas: { id: number; enunciado: string; opciones: { id: number; texto: string }[] }[];
+}
+
+export interface ResultadoQuiz {
+  aciertos: number;
+  total: number;
+  porcentaje: number;
+  aprobado: boolean;
+}
+
+export interface TextoAdmin {
+  clave: string;
+  valor: string;
+  descripcion: string;
+  fecha_modificacion: string;
 }

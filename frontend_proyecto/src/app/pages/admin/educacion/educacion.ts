@@ -3,7 +3,10 @@ import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angu
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { mensajeDeError } from '../../../services/api';
+import { EditorEscuelasComponent } from './editor-escuelas';
+import { EditorInstructoresComponent } from './editor-instructores';
 import { EditorTemarioComponent } from './editor-temario';
+import { EditorTextosComponent } from './editor-textos';
 import { EducacionService, InstructorAdmin } from '../../../services/educacion';
 import { Curso, FormatoCurso, NivelCurso } from '../../educacion/educacion/educacion.model';
 import { IconComponent } from '../../../shared/components/icon/icon';
@@ -45,7 +48,7 @@ const MENSAJES_ERROR: Record<string, string> = {
 
 @Component({
   selector: 'app-admin-educacion',
-  imports: [EditorTemarioComponent, FormsModule, ReactiveFormsModule, IconComponent, KpiComponent, ModalComponent, RowMenuComponent, TablaAdminComponent, CeldaTablaDirective],
+  imports: [EditorEscuelasComponent, EditorInstructoresComponent, EditorTemarioComponent, EditorTextosComponent, FormsModule, ReactiveFormsModule, IconComponent, KpiComponent, ModalComponent, RowMenuComponent, TablaAdminComponent, CeldaTablaDirective],
   templateUrl: './educacion.html',
   styleUrl: './educacion.css',
 })

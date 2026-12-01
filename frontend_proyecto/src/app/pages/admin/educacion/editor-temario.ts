@@ -3,10 +3,11 @@ import { FormsModule } from '@angular/forms';
 import { Observable, forkJoin } from 'rxjs';
 import { mensajeDeError } from '../../../services/api';
 import { DetalleAdmin, EducacionService, LeccionAdmin } from '../../../services/educacion';
+import { EditorQuizComponent } from './editor-quiz';
 
 @Component({
   selector: 'app-editor-temario',
-  imports: [FormsModule],
+  imports: [EditorQuizComponent, FormsModule],
   templateUrl: './editor-temario.html',
 })
 export class EditorTemarioComponent implements OnInit {
@@ -18,6 +19,8 @@ export class EditorTemarioComponent implements OnInit {
   detalle = signal<DetalleAdmin | null>(null);
   ocupado = signal(false);
   error = signal('');
+  /** Clase tipo quiz cuyas preguntas se están editando. */
+  quizDe = signal<LeccionAdmin | null>(null);
 
   ngOnInit() { this.cargar(); }
 

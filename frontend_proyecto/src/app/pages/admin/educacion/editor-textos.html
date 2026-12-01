@@ -1,0 +1,38 @@
+<div class="card-head">
+  <div>
+    <h2 class="card-title" id="titulo-textos">Textos de la página</h2>
+    <p class="card-hint">Frases del encabezado de Educación y del certificado. Las palabras entre llaves, como {{ '{curso}' }}, se cambian por el dato real.</p>
+  </div>
+</div>
+
+<div class="card-body">
+  @if (error()) {
+    <p class="form-error" role="alert">{{ error() }}</p>
+    <button type="button" class="btn btn-secondary" (click)="cargar()">Volver a cargar</button>
+  } @else if (cargando()) {
+    <p role="status">Cargando textos…</p>
+  } @else if (!filas().length) {
+    <p>No hay textos para editar. Revisa que la base tenga la migración 13.</p>
+  }
+
+  @for (fila of filas(); track fila.clave) {
+    @let id = idDe(fila.clave);
+    <form class="field texto-fila" novalidate (ngSubmit)="guardar(fila)" [attr.aria-labelledby]="id + '-clave'">
+      <label [for]="id"><code [id]="id + '-clave'">{{ fila.clave }}</code></label>
+      <span class="field-hint" [id]="id + '-ayuda'">{{ fila.descripcion }}</span>
+      <textarea class="input" [id]="id" [name]="id" rows="2" maxlength="2000"
+        [attr.aria-describedby]="id + '-ayuda' + (fila.error ? ' ' + id + '-error' : '')"
+        [attr.aria-invalid]="fila.error ? true : null"
+        [(ngModel)]="fila.borrador"></textarea>
+      @if (fila.error) {
+        <span class="field-error" [id]="id + '-error'" role="alert">{{ fila.error }}</span>
+      }
+      <div>
+        <button type="submit" class="btn btn-primary" [disabled]="fila.guardando || !cambio(fila)">{{ fila.guardando ? 'Guardando…' : 'Guardar' }}</button>
+        @if (cambio(fila)) {
+          <button type="button" class="btn btn-secondary" (click)="fila.borrador = fila.valor">Deshacer</button>
+        }
+      </div>
+    </form>
+  }
+</div>

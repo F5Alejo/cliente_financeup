@@ -11,6 +11,7 @@ import { ToastService } from '../../../shared/services/toast';
 import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
 import { IconComponent } from '../../../shared/components/icon/icon';
 import { EsqueletoComponent } from '../../../shared/components/ui/esqueleto/esqueleto';
+import { MarcaAliadoComponent } from '../marca-aliado/marca-aliado';
 
 /** Lo que se muestra en el acuse cuando el MID radica la solicitud. */
 interface Acuse {
@@ -29,7 +30,7 @@ interface Acuse {
 @Component({
   selector: 'app-solicitud',
   standalone: true,
-  imports: [EsqueletoComponent, BotonComponent, CommonModule, FormsModule, RouterLink, BandaSeccionComponent, IconComponent],
+  imports: [EsqueletoComponent, BotonComponent, CommonModule, FormsModule, RouterLink, BandaSeccionComponent, IconComponent, MarcaAliadoComponent],
   templateUrl: './solicitud.html',
   styleUrl: './solicitud.css',
 })
@@ -47,7 +48,10 @@ export class SolicitudComponent {
   readonly cargando = signal(true);
   readonly errorCarga = signal('');
 
-  readonly pasos = ['Tus datos', 'Condiciones', 'Confirmación'];
+  /** Textos editables de la página (con respaldo si el MID no responde). */
+  readonly texto = this.alianzasService.texto.bind(this.alianzasService);
+
+  readonly pasos = computed(() => [this.texto('solicitud_paso_1'), this.texto('solicitud_paso_2'), this.texto('solicitud_paso_3')]);
   readonly paso = signal(0);
   readonly enviando = signal(false);
   readonly radicado = signal<Acuse | null>(null);
@@ -71,6 +75,7 @@ export class SolicitudComponent {
       this.correo = usuario.email;
     }
 
+    this.alianzasService.cargarTextos();
     this.cargarProducto();
   }
 

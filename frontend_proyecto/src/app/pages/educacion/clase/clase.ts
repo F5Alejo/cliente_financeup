@@ -3,7 +3,7 @@ import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, Subscription, catchError, finalize, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { Clase, Curso, Leccion } from '../educacion/educacion.model';
-import { EducacionService } from '../../../services/educacion';
+import { EducacionService, QuizClase, ResultadoQuiz } from '../../../services/educacion';
 import { mensajeDeError } from '../../../services/api';
 import { ToastService } from '../../../shared/services/toast';
 import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
@@ -76,6 +76,19 @@ export class ClaseComponent implements OnDestroy {
     !this.esVideo() || !!this.video() || !!this.clase()?.contenido?.trim()
   );
 
+  // Cuestionario: solo en clases tipo quiz que tengan preguntas activas
+  private peticionQuiz?: Subscription;
+  readonly quiz = signal<QuizClase | null>(null);
+  readonly cargandoQuiz = signal(false);
+  readonly errorQuiz = signal('');
+  readonly enviandoQuiz = signal(false);
+  readonly respuestas = signal<Record<number, number>>({});
+  readonly resultado = signal<ResultadoQuiz | null>(null);
+  readonly esQuiz = computed(() => this.clase()?.tipo === 'Quiz');
+  readonly tieneQuiz = computed(() => (this.quiz()?.preguntas.length ?? 0) > 0);
+  /** Mientras se sabe si hay preguntas, o si las hay, no se puede marcar como vista a mano. */
+  readonly esperaQuiz = computed(() => this.esQuiz() && (this.cargandoQuiz() || this.tieneQuiz() || !!this.errorQuiz() && !this.quiz()));
+
   constructor() {
     this.ruta.paramMap.subscribe((params) => {
       this.cursoId = Number(params.get('cursoId'));
@@ -86,6 +99,7 @@ export class ClaseComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.peticionClase?.unsubscribe();
+    this.peticionQuiz?.unsubscribe();
   }
 
   /** Pide la clase y el temario del curso al MID. */
@@ -94,6 +108,10 @@ export class ClaseComponent implements OnDestroy {
     this.errorCarga.set('');
     this.clase.set(null);
     this.falloVideo.set(false);
+    this.peticionQuiz?.unsubscribe();
+    this.quiz.set(null);
+    this.errorQuiz.set('');
+    this.cargandoQuiz.set(false);
     this.cargando.set(true);
 
     // Se muestran juntos el contenido y su progreso, aunque respondan en distinto orden.
@@ -109,6 +127,7 @@ export class ClaseComponent implements OnDestroy {
           this.errorCarga.set('La clase no aparece en el temario de este curso.');
           return;
         }
+        if (this.esQuiz()) this.cargarQuiz();
       },
       error: (error) => this.errorCarga.set(mensajeDeError(error)),
     });
@@ -144,6 +163,64 @@ export class ClaseComponent implements OnDestroy {
   readonly leccionesHechas = computed(
     () => this.curso()?.lecciones.filter((l) => l.completada).length ?? 0
   );
+
+  // ---------- Cuestionario ----------
+
+  /** Trae las preguntas sin la respuesta correcta (la califica el MID). */
+  cargarQuiz(): void {
+    this.peticionQuiz?.unsubscribe();
+    this.errorQuiz.set('');
+    this.resultado.set(null);
+    this.respuestas.set({});
+    this.cargandoQuiz.set(true);
+    this.peticionQuiz = this.educacionService.obtenerQuiz(this.leccionId)
+      .pipe(finalize(() => this.cargandoQuiz.set(false)))
+      .subscribe({
+        next: (quiz) => this.quiz.set(quiz),
+        error: (error) => this.errorQuiz.set(mensajeDeError(error)),
+      });
+  }
+
+  elegir(idPregunta: number, idOpcion: number): void {
+    this.respuestas.update((actuales) => ({ ...actuales, [idPregunta]: idOpcion }));
+    this.errorQuiz.set('');
+  }
+
+  responderQuiz(): void {
+    const quiz = this.quiz();
+    if (!quiz || this.enviandoQuiz()) return;
+
+    const elegidas = this.respuestas();
+    const faltan = quiz.preguntas.filter((pregunta) => !elegidas[pregunta.id]).length;
+    if (faltan) {
+      this.errorQuiz.set(faltan === 1 ? 'Te falta responder 1 pregunta.' : `Te faltan ${faltan} preguntas por responder.`);
+      return;
+    }
+
+    this.enviandoQuiz.set(true);
+    this.errorQuiz.set('');
+    const respuestas = quiz.preguntas.map((pregunta) => ({ id_pregunta: pregunta.id, id_opcion: elegidas[pregunta.id] }));
+    this.educacionService.responderQuiz(this.leccionId, respuestas).pipe(
+      tap((resultado) => {
+        this.resultado.set(resultado);
+        if (resultado.aprobado) {
+          this.educacionService.cargarAvance();
+          this.toastService.success(`Aprobaste: ${this.clase()?.titulo ?? 'cuestionario'}`);
+        }
+      }),
+      switchMap((resultado) => (resultado.aprobado ? this.recargarCurso() : of(null))),
+      finalize(() => this.enviandoQuiz.set(false))
+    ).subscribe({
+      error: (error) => this.errorQuiz.set(mensajeDeError(error)),
+    });
+  }
+
+  /** Borra las respuestas para intentarlo otra vez. */
+  reintentarQuiz(): void {
+    this.resultado.set(null);
+    this.respuestas.set({});
+    this.errorQuiz.set('');
+  }
 
   marcarComoVista(): void {
     this.marcarVista().subscribe();
