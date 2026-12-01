@@ -1,3 +1,4 @@
+import { CifraAnimadaComponent } from '../../../shared/components/cifra-animada/cifra-animada';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -16,7 +17,7 @@ type Pestana = 'Características' | 'Requisitos' | 'Tarifas' | 'Preguntas';
 @Component({
   selector: 'app-producto-detalle',
   standalone: true,
-  imports: [EsqueletoComponent, CommonModule, BandaSeccionComponent, IconComponent, BarraPartesComponent, GraficaLineaComponent],
+  imports: [CifraAnimadaComponent, EsqueletoComponent, CommonModule, BandaSeccionComponent, IconComponent, BarraPartesComponent, GraficaLineaComponent],
   templateUrl: './producto-detalle.html',
   styleUrl: './producto-detalle.css',
 })

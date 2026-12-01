@@ -51,6 +51,33 @@ app-banda-seccion {
   color: #f2faf4;
 }
 
+/* Línea entre pasos: crece hacia abajo cuando el paso siguiente está en curso. */
+.acceso-pasos li {
+  position: relative;
+}
+
+.acceso-pasos li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 34px;
+  bottom: -12px;
+  left: 14.5px;
+  width: 1px;
+  background: var(--lime);
+  scale: 1 0;
+  transform-origin: top;
+}
+
+.acceso-pasos li:has(+ li[aria-current='step'])::after {
+  scale: 1 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .acceso-pasos li::after {
+    transition: scale 480ms var(--ease-sube);
+  }
+}
+
 /* El paso en curso se enciende en lima */
 .acceso-pasos li[aria-current='step'] .acceso-pasos__num {
   border-color: var(--lime);
@@ -281,6 +308,28 @@ app-banda-seccion {
   --boton-radio: var(--r-pill);
 }
 
+/* Enlace con forma de botón primario (por ejemplo, «Ir a iniciar sesión»). */
+a.acceso-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--esp-12);
+  border-radius: var(--r-pill);
+  background: var(--primario);
+  color: var(--texto-sobre-primario);
+  font-weight: var(--peso-semi);
+  text-decoration: none;
+}
+
+a.acceso-boton:hover {
+  background: var(--primario-hover);
+}
+
+a.acceso-boton:focus-visible {
+  outline: 2px solid var(--brand-strong);
+  outline-offset: 2px;
+}
+
 .acceso-enlace {
   display: inline-flex;
   align-items: center;
@@ -336,6 +385,8 @@ app-banda-seccion {
   }
 }
 
-.acceso-listo {
-  color: var(--positive);
+.acceso-isotipo {
+  display: block;
+  width: 44px;
+  height: 44px;
 }

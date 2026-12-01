@@ -221,9 +221,13 @@
 }
 
 .perfil-nombre {
+  max-width: 14ch;
+  overflow: hidden;
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .perfil-dropdown {
@@ -317,6 +321,34 @@
   left: 0.5rem;
   right: 0.5rem;
   border-top: 1px solid var(--line);
+}
+
+/* Desde tablet el menú va en una sola línea: se aprieta un poco en vez de partirse. */
+@media (min-width: 769px) {
+  .header-container {
+    gap: 0.75rem;
+  }
+
+  .main-nav {
+    flex-wrap: nowrap;
+    gap: 0;
+  }
+
+  .nav-link {
+    padding-inline: 0.55rem;
+  }
+}
+
+/* En tablet no cabe el nombre: queda solo el avatar (el nombre sigue para el lector). */
+@media (min-width: 769px) and (max-width: 1023px) {
+  .perfil-nombre {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
 }
 
 @media (max-width: 768px) {

@@ -1,3 +1,5 @@
+import { CintaComponent } from '../../../shared/fancy/cinta';
+import { ResaltadorDirective } from '../../../shared/fancy/resaltador.directive';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
@@ -21,7 +23,7 @@ type FiltroFamilia = 'Todos' | FamiliaProducto;
 @Component({
   selector: 'app-alianzas',
   standalone: true,
-  imports: [EsqueletoComponent, BandaSeccionComponent, IconComponent, MonedaPipe, TarjetaFocoDirective, EstadoVacioComponent, BotonComponent],
+  imports: [CintaComponent, ResaltadorDirective, EsqueletoComponent, BandaSeccionComponent, IconComponent, MonedaPipe, TarjetaFocoDirective, EstadoVacioComponent, BotonComponent],
   templateUrl: './alianzas.html',
   styleUrl: './alianzas.css',
 })
@@ -138,6 +140,13 @@ export class AlianzasComponent {
 
   // ---------- Cifras del encabezado ----------
   readonly totalProductos = computed(() => this.ofertas().length);
+
+  /** Aliados distintos para la cinta bajo la banda (sin repetir si tienen varios productos). */
+  readonly aliadosCinta = computed(() => {
+    const vistos = new Map<string, string>();
+    for (const o of this.ofertas()) if (o.aliado && !vistos.has(o.aliado)) vistos.set(o.aliado, o.tipo);
+    return [...vistos].map(([nombre, tipo]) => ({ nombre, tipo }));
+  });
 
   readonly esCifra = Number.isFinite;
 

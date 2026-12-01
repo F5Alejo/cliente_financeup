@@ -1,3 +1,4 @@
+import { MaquinaEscribirComponent } from '../../../shared/fancy/maquina-escribir';
 import { Component, computed, inject, OnDestroy, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ToastService } from '../../../shared/services/toast';
@@ -54,7 +55,7 @@ interface SupportBlock {
 
 @Component({
   selector: 'app-centro-ayuda',
-  imports: [RouterLink, BandaSeccionComponent, IconComponent],
+  imports: [RouterLink, BandaSeccionComponent, IconComponent, MaquinaEscribirComponent],
   templateUrl: './centro-ayuda.html',
   styleUrl: './centro-ayuda.css',
 })
@@ -71,6 +72,8 @@ export class CentroAyudaConponent implements OnDestroy {
   subtitle: string =
     'Encuentra respuestas rápidas, revisa tus solicitudes o habla directamente con un asesor.';
   searchPlaceholder: string = 'Buscar en preguntas frecuentes...';
+  /** Se escriben una vez debajo del buscador; el último es el que oye el lector. */
+  readonly ejemplosBusqueda = ['cómo registro un gasto', 'tasa de un crédito', 'olvidé mi contraseña'] as const;
 
   busqueda = signal('');
   private readonly actualizacionHorario = signal(0);
