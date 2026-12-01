@@ -157,7 +157,7 @@ export class AlianzasComponent {
   );
 
   private readonly tasas = computed(() =>
-    this.ofertasConCosto().map((oferta) => oferta.tasaDesde).filter(this.esCifra)
+    this.ofertasConCosto().map((oferta) => oferta.tasaDesde).filter((tasa): tasa is number => Number.isFinite(tasa))
   );
 
   readonly tasaMinima = computed(() => this.tasas().length ? Math.min(...this.tasas()) : null);
@@ -181,7 +181,7 @@ export class AlianzasComponent {
   );
 
   formatTasa(tasa: number | null): string {
-    if (!this.esCifra(tasa) || tasa === null) return '';
+    if (!this.esCifra(tasa) || tasa === null) return 'Consultar';
     return `${tasa.toString().replace('.', ',')} % E.A.`;
   }
 

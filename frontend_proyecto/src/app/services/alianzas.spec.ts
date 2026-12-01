@@ -176,13 +176,15 @@ describe('AlianzasService', () => {
       producto: 'Tarjeta de crédito digital',
       monto: 3000000,
       plazo_meses: 24,
-      cuota_estimada: 151234.5,
+      cuota_estimada: 151235,
+      fecha_generacion: '2026-09-22T17:20:30Z',
       estado: 'En estudio',
       asesor: 'Laura Pérez',
     });
 
     expect(radicada.radicado).toBe('SOL-123456');
-    expect(radicada.cuotaEstimada).toBe(151234.5);
+    expect(radicada.cuotaEstimada).toBe(151235);
+    expect(radicada.fecha).toBe('22 de septiembre de 2026');
     expect(radicada.asesor).toBe('Laura Pérez');
   });
 
@@ -279,6 +281,7 @@ describe('AlianzasService', () => {
     categoria: '  Crédito libre inversión ',
     descripcion: 'Para lo que necesites',
     familia: 'Créditos',
+    beneficio: 'Cashback',
     tasaDesde: 1.2,
     montoMinimo: 1000000,
     montoMaximo: 50000000,
@@ -296,6 +299,7 @@ describe('AlianzasService', () => {
     categoria: 'Crédito libre inversión',
     descripcion: 'Para lo que necesites',
     familia: 'creditos',
+    beneficio: 'cashback',
     tasa_desde: 1.2,
     monto_minimo: 1000000,
     monto_maximo: 50000000,

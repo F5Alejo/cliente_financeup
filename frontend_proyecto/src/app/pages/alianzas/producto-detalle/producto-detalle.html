@@ -24,12 +24,10 @@
       </div>
 
       <dl class="condiciones">
-        @if (esCifra(producto.tasaDesde)) {
-          <div>
-            <dt>Tasa de interés</dt>
-            <dd>{{ formatTasa(producto.tasaDesde) }}</dd>
-          </div>
-        }
+        <div>
+          <dt>Tasa de interés</dt>
+          <dd>{{ formatTasa(producto.tasaDesde) }}</dd>
+        </div>
         <div>
           <dt>Monto máximo</dt>
           <dd>{{ producto.montoMaximo ? formatCOP(producto.montoMaximo) : 'Sin tope' }}</dd>
@@ -183,7 +181,7 @@
                 type="range"
                 [min]="montoMinimo()"
                 [max]="producto.montoMaximo"
-                [step]="producto.montoMaximo / 40"
+                step="any"
                 [value]="monto()"
                 (input)="onMontoChange($event)"
               />
@@ -232,7 +230,7 @@
               <app-grafica-linea [puntos]="saldoDeuda()" titulo="Saldo pendiente al cierre de cada mes" [alto]="140" [desdeCero]="true" [maxEtiquetas]="4" />
             </div>
 
-            <button type="button" class="btn btn--solido btn--ancho" (click)="solicitar()">
+            <button type="button" class="btn btn--solido btn--ancho" (click)="solicitar(true)">
               Solicitar con estas condiciones
             </button>
           </section>
@@ -243,8 +241,7 @@
               @if (producto.montoMaximo > 0 && producto.plazoMaximo > 0) {
                 El aliado aún no ha publicado una tasa para calcular la cuota.
               } @else {
-                Este producto no maneja monto ni plazo. Puedes abrirlo y empezar a usarlo
-                apenas te confirmen.
+                Este producto no tiene cuotas periódicas.
               }
             </p>
             <button type="button" class="btn btn--solido btn--ancho" (click)="solicitar()">
@@ -270,9 +267,7 @@
                 <li>
                   <button type="button" class="apoyo__enlace" (click)="verRelacionado(relacionado.id)">
                     {{ relacionado.categoria }}
-                    @if (esCifra(relacionado.tasaDesde)) {
-                      · {{ formatTasa(relacionado.tasaDesde) }}
-                    }
+                    · {{ formatTasa(relacionado.tasaDesde) }}
                   </button>
                 </li>
               }

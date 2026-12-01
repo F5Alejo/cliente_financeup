@@ -1,3 +1,4 @@
+import { calcularCuota, tasaMensual } from '../../../shared/utils/cuota';
 import { CifraAnimadaComponent } from '../../../shared/components/cifra-animada/cifra-animada';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -93,11 +94,10 @@ export class ProductoDetalleComponent {
     });
   }
 
-  /** Monto mínimo del deslizador: el del producto o, si no tiene, un 5% del máximo. */
   readonly montoMinimo = computed(() => {
     const producto = this.producto();
     if (!producto) return 0;
-    return producto.montoMinimo || producto.montoMaximo / 20;
+    return producto.montoMinimo;
   });
 
   readonly plazosDisponibles = computed(() => {
@@ -105,19 +105,9 @@ export class ProductoDetalleComponent {
     return producto ? plazosPosibles(producto.plazoMinimo, producto.plazoMaximo) : [];
   });
 
-  readonly cuotaMensual = computed(() => {
-    const producto = this.producto();
-    if (!producto) return 0;
-
-    const tasaMensual = producto.tasaDesde / 100 / 12;
-    const n = this.plazoMeses();
-    const capital = this.monto();
-
-    if (n === 0) return 0;
-    if (tasaMensual === 0) return Math.round(capital / n);
-
-    return Math.round((capital * tasaMensual) / (1 - Math.pow(1 + tasaMensual, -n)));
-  });
+  readonly cuotaMensual = computed(() =>
+    calcularCuota(this.monto(), this.plazoMeses(), this.producto()?.tasaDesde ?? null) ?? 0
+  );
 
   /** Cuánto de lo que pagas es capital y cuánto intereses. */
   readonly partesPago = computed<Parte[]>(() => [
@@ -129,8 +119,8 @@ export class ProductoDetalleComponent {
   readonly saldoDeuda = computed<PuntoLinea[]>(() => {
     const producto = this.producto();
     const n = this.plazoMeses();
-    if (!producto || n <= 0) return [];
-    const tasa = producto.tasaDesde / 100 / 12;
+    if (!producto || producto.tasaDesde === null || n <= 0) return [];
+    const tasa = tasaMensual(producto.tasaDesde);
     const cuota = this.cuotaMensual();
     let saldo = this.monto();
     const puntos: PuntoLinea[] = [{ etiqueta: 'Hoy', valor: saldo }];
@@ -168,7 +158,8 @@ export class ProductoDetalleComponent {
     }).format(valor);
   }
 
-  formatTasa(tasa: number): string {
+  formatTasa(tasa: number | null): string {
+    if (tasa === null) return 'Consultar';
     return tasa === 0 ? '0%' : `${tasa.toString().replace('.', ',')}% E.A.`;
   }
 
@@ -179,8 +170,10 @@ export class ProductoDetalleComponent {
   }
 
   // ---------- Navegación ----------
-  solicitar(): void {
-    this.router.navigate(['/alianzas/producto', this.productoId, 'solicitud']);
+  solicitar(conCondiciones = false): void {
+    this.router.navigate(['/alianzas/producto', this.productoId, 'solicitud'], {
+      queryParams: conCondiciones ? { monto: this.monto(), plazo: this.plazoMeses() } : undefined,
+    });
   }
 
   verRelacionado(id: number): void {

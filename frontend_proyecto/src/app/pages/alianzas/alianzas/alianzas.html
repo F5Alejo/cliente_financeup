@@ -278,12 +278,10 @@
               esCifra(producto.montoMaximo)
             ) {
               <dl class="ficha">
-                @if (esCifra(producto.tasaDesde)) {
-                  <div class="ficha__tasa">
-                    <dt>Tasa</dt>
-                    <dd class="cifra">{{ formatTasa(producto.tasaDesde) }}</dd>
-                  </div>
-                }
+                <div class="ficha__tasa">
+                  <dt>Tasa</dt>
+                  <dd class="cifra">{{ formatTasa(producto.tasaDesde) }}</dd>
+                </div>
                 @if (esCifra(producto.plazoMaximo)) {
                   <div class="ficha__plazo">
                     <dt>Plazo</dt>

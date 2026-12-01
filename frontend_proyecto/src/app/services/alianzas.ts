@@ -43,7 +43,7 @@ export interface Oferta {
   // Datos de la tarjeta
   categoria: string;
   promesa: string;
-  tasaDesde: number;
+  tasaDesde: number | null;
   montoMinimo: number;
   montoMaximo: number;
   plazoMinimo: number;
@@ -63,7 +63,7 @@ export interface Oferta {
 export interface FichaOferta extends Oferta {
   documentos: string[];
   preguntas: Pregunta[];
-  relacionadas: { id: number; categoria: string; tasaDesde: number }[];
+  relacionadas: { id: number; categoria: string; tasaDesde: number | null }[];
 }
 
 /** Banco o comercio que el admin elige al crear una oferta. */
@@ -75,11 +75,12 @@ export interface Aliado {
 
 /** Lo que el admin llena en el formulario de una oferta. */
 export interface DatosOferta {
+  beneficio: Beneficio | null;
   idAliado: number;
   categoria: string;
   descripcion: string;
   familia: FamiliaProducto;
-  tasaDesde: number;
+  tasaDesde: number | null;
   montoMinimo: number;
   montoMaximo: number;
   plazoMinimo: number;
@@ -111,7 +112,8 @@ export interface SolicitudRadicada {
   producto: string;
   monto: number;
   plazoMeses: number;
-  cuotaEstimada: number;
+  cuotaEstimada: number | null;
+  fecha: string;
   estado: string;
   asesor: string;
 }
@@ -156,8 +158,8 @@ interface OfertaMid {
   promesa: string;
   meta: string;
   familia: string;
-  beneficio: string;
-  tasa_desde: number;
+  beneficio: string | null;
+  tasa_desde: number | null;
   monto_minimo?: number;
   monto_maximo: number;
   plazo_minimo?: number;
@@ -179,7 +181,7 @@ interface OfertaMid {
 interface FichaMid extends OfertaMid {
   documentos: string[] | null;
   preguntas: Pregunta[] | null;
-  relacionadas: { id: number; categoria: string; tasa_desde: number }[] | null;
+  relacionadas: { id: number; categoria: string; tasa_desde: number | null }[] | null;
 }
 
 interface SolicitudAdminMid {
@@ -270,6 +272,7 @@ export function plazosPosibles(minimo: number, maximo: number): number[] {
   const plazos = [3, 6, 12, 18, 24, 36, 48, 60, 84, 120, 240, 360].filter(
     (p) => p >= minimo && p <= maximo
   );
+  if (minimo > 0 && !plazos.includes(minimo)) plazos.unshift(minimo);
   if (!plazos.includes(maximo)) plazos.push(maximo);
   return plazos;
 }
@@ -290,7 +293,7 @@ function aOferta(o: OfertaMid): Oferta {
     ctaSecundaria: o.cta_secundaria || 'Conocer el producto',
     tipo: TIPOS[o.tipo] ?? 'Bancos',
     familia: FAMILIAS[o.familia] ?? 'Créditos',
-    beneficio: BENEFICIOS[o.beneficio] ?? null,
+    beneficio: o.beneficio ? BENEFICIOS[o.beneficio] ?? null : null,
     perfiles: (o.perfiles ?? []) as Perfil[],
     categoria: o.categoria,
     promesa: o.promesa || o.categoria,
@@ -392,6 +395,7 @@ export class AlianzasService {
           producto: r.producto,
           monto: r.monto,
           plazoMeses: r.plazo_meses,
+          fecha: fechaLarga(r.fecha_generacion),
           cuotaEstimada: r.cuota_estimada,
           estado: r.estado,
           asesor: r.asesor,
@@ -488,6 +492,7 @@ export class AlianzasService {
       categoria: datos.categoria.trim(),
       descripcion: datos.descripcion.trim(),
       familia: CODIGO_FAMILIA[datos.familia],
+      beneficio: Object.keys(BENEFICIOS).find((codigo) => BENEFICIOS[codigo] === datos.beneficio) ?? null,
       tasa_desde: datos.tasaDesde,
       monto_minimo: datos.montoMinimo,
       monto_maximo: datos.montoMaximo,
