@@ -13,15 +13,15 @@
   <div class="hero-inner">
     <div class="hero-copy">
       <h1 id="inicio-titulo" class="hero-titulo">
-        <span class="hero-palabra">Tus</span>{{ ' ' }}<span class="hero-palabra">finanzas,</span>{{ ' ' }}
-        <span class="hero-up">
-          <span class="hero-palabra">hacia</span>{{ ' ' }}<span class="hero-palabra">arriba.</span>
-        </span>
+        <app-texto-proximidad texto="Tus finanzas," zona=".hero-titulo" />{{ ' ' }}
+        <span class="hero-up"
+          ><app-texto-proximidad texto="hacia arriba." zona=".hero-titulo"
+        /></span>
       </h1>
       <p class="hero-subtitulo">Organiza tu dinero y aprende a tu ritmo.</p>
       <div class="hero-acciones">
         <button type="button" class="boton-lima" (click)="onEmpezar()">
-          {{ textoBotonPrincipal }} <app-icon nombre="arrow-up-right" [tamano]="18" />
+          <app-letras-cambio [texto]="textoBotonPrincipal" modo="3d" /> <app-icon nombre="arrow-up-right" [tamano]="18" />
         </button>
         @if (!autenticado) {
           <a routerLink="/login" class="boton-fantasma">Entrar</a>
@@ -30,39 +30,48 @@
       </div>
     </div>
 
-    <div class="hero-simbolo" aria-hidden="true">
-      <div class="barras">
+    <div class="hero-simbolo" aria-hidden="true" appParallaxPuntero="16">
+      <span class="hero-chip hero-chip--meta" appFlotar data-profundidad="1.2"
+        ><app-icon nombre="target" [tamano]="14" /> Meta al 72 %</span
+      >
+      <span class="hero-chip hero-chip--ingreso" appFlotar [retraso]="1.4" data-profundidad="0.8"
+        ><app-icon nombre="arrow-up-right" [tamano]="14" /> +$500.000</span
+      >
+      <div class="barras" data-profundidad="0.35">
         @for (alto of barrasHero; track $index) {
           <span class="barra" [style.height.%]="alto"></span>
         }
       </div>
-      <svg class="flecha" viewBox="0 0 400 300" preserveAspectRatio="none">
+      <svg class="flecha" data-profundidad="0.6" viewBox="0 0 400 300" preserveAspectRatio="none">
         <polyline points="10,250 110,190 180,215 300,95 385,20" pathLength="1" />
         <polyline points="335,20 385,20 385,70" pathLength="1" />
       </svg>
     </div>
   </div>
 
-  <div class="cinta">
-    @if (nombresAliados().length) {
-      <ul class="cinta-lista" aria-label="Entidades aliadas" role="list">
+  @if (nombresAliados().length) {
+    <app-cinta class="cinta" etiqueta="Entidades aliadas">
+      <ul class="cinta-lista" role="list">
         @for (nombre of nombresAliados(); track nombre) {
           <li><app-icon nombre="landmark" [tamano]="20" /> {{ nombre }}</li>
         }
       </ul>
-    } @else {
-      <ul class="cinta-lista" aria-label="Módulos de FinanceUp" role="list">
-        <li><app-icon nombre="wallet" [tamano]="20" /> Finanzas</li>
-        <li><app-icon nombre="graduation-cap" [tamano]="20" /> Educación</li>
-        <li><app-icon nombre="landmark" [tamano]="20" /> Alianzas</li>
+    </app-cinta>
+  } @else {
+    <app-cinta class="cinta" etiqueta="Módulos de FinanceUp">
+      <ul class="cinta-lista" role="list">
+        @for (m of modulosCinta; track m.nombre) {
+          <li><app-icon [nombre]="m.icono" [tamano]="20" /> {{ m.nombre }}</li>
+        }
       </ul>
-    }
-  </div>
+    </app-cinta>
+  }
 </section>
 
 <button
   type="button"
   class="pausa"
+  [class.pausa--oculta]="enPie()"
   [attr.aria-pressed]="movimientoPausado()"
   (click)="alternarMovimiento()"
 >
@@ -72,18 +81,26 @@
 
 <section class="manifiesto" aria-label="Manifiesto de FinanceUp">
   <p class="manifiesto-frase">
-    @for (palabra of manifiesto; track $index) {
-      <span class="manifiesto-palabra">{{ palabra }}</span
-      >{{ ' ' }}
+    @for (parte of manifiesto; track $index) {
+      @if (parte.marca) {
+        <span class="manifiesto-palabra"><mark appResaltador class="manifiesto-marca">{{ parte.texto }}</mark></span
+        >{{ ' ' }}
+      } @else {
+        <span class="manifiesto-palabra">{{ parte.texto }}</span
+        >{{ ' ' }}
+      }
     }
   </p>
 </section>
 
-<!-- ===== MÓDULOS: lo que de verdad hace la app ===== -->
+<app-linea-elastica class="separador" />
+
+<!-- ===== MÓDULOS: lo que de verdad hace la app (se apilan al bajar) ===== -->
+<app-tarjetas-apiladas class="modulos">
 <section class="modulo">
   <div class="modulo-inner">
     <div class="modulo-texto">
-      <h2 class="modulo-titulo">Sabes cuánto entra, cuánto sale y cuánto te queda.</h2>
+      <h2 class="modulo-titulo"><app-corte-vertical texto="Sabes cuánto entra, cuánto sale y cuánto te queda." /></h2>
       <p class="modulo-desc">
         Anota cada ingreso y gasto en tu libro mayor, míralos por categoría y separa dinero para tus
         metas e inversiones.
@@ -133,7 +150,13 @@
 <section class="modulo modulo-verde">
   <div class="modulo-inner modulo-inner-invertido">
     <div class="modulo-texto">
-      <h2 class="modulo-titulo">Aprende en clases cortas y llévate tu certificado.</h2>
+      <h2 class="modulo-titulo">
+        <app-medio-entre-texto
+          antes="Aprende en clases cortas"
+          despues="y llévate tu certificado."
+          [src]="portadaCurso()"
+        />
+      </h2>
       <p class="modulo-desc">
         Cursos de presupuesto, crédito, deudas e inversión explicados con ejemplos de Colombia.
         Avanzas a tu ritmo y al terminar descargas el certificado.
@@ -171,7 +194,7 @@
 <section class="modulo">
   <div class="modulo-inner">
     <div class="modulo-texto">
-      <h2 class="modulo-titulo">Pide crédito a entidades aliadas sin salir de la app.</h2>
+      <h2 class="modulo-titulo"><app-corte-vertical texto="Pide crédito a entidades aliadas sin salir de la app." /></h2>
       <p class="modulo-desc">
         Compara créditos, tarjetas y cuentas de ahorro, revisa los requisitos antes de aplicar y
         envía tu solicitud desde aquí.
@@ -208,7 +231,7 @@
 <section class="modulo modulo-gris">
   <div class="modulo-inner modulo-inner-invertido">
     <div class="modulo-texto">
-      <h2 class="modulo-titulo">Si algo falla, te responde una persona.</h2>
+      <h2 class="modulo-titulo"><app-corte-vertical texto="Si algo falla, te responde una persona." /></h2>
       <p class="modulo-desc">
         Escríbenos, llama a la línea de ayuda o radica una PQR y síguela con su número hasta que
         quede resuelta.
@@ -238,10 +261,14 @@
   </div>
 </section>
 
+</app-tarjetas-apiladas>
+
+<app-linea-elastica class="separador" />
+
 <!-- ===== TRES PASOS: barras que suben como el logo ===== -->
 <section class="inicio">
   <div class="inicio-inner">
-    <h2 class="inicio-titulo">Empieza en tres pasos.</h2>
+    <h2 class="inicio-titulo"><app-corte-vertical texto="Empieza en tres pasos." /></h2>
     <div class="inicio-pasos">
       <svg
         class="inicio-flecha"
@@ -256,7 +283,7 @@
           <li class="inicio-paso">
             <div class="inicio-columna" aria-hidden="true">
               <span class="inicio-barra" [style.height.%]="paso.alto"
-                ><b>{{ i + 1 }}</b></span
+                ><b><app-cambio-scroll [texto]="'0' + (i + 1)" /></b></span
               >
             </div>
             <div class="inicio-texto">
@@ -280,10 +307,13 @@
   <div class="cierre-inner">
     <div class="cierre-marca" aria-hidden="true">
       <span class="cierre-halo"></span>
-      <app-logo variante="isotipo" tono="claro" class="cierre-simbolo" decorativo />
+      <app-logo variante="isotipo" tono="claro" class="cierre-simbolo" decorativo armar />
     </div>
-    <h2 class="cierre-titulo">Empieza hoy a ordenar tu dinero.</h2>
+    <h2 class="cierre-titulo">
+      <app-peso-letra texto="Empieza hoy a ordenar tu dinero." [pesoBase]="600" [pesoMax]="800" />
+    </h2>
     <p class="cierre-desc">Crear tu cuenta es gratis y en minutos tienes tu primer registro.</p>
+    <app-texto-en-ruta class="cierre-ruta" texto="cada registro suma hacia arriba" />
     <div class="hero-acciones cierre-acciones">
       <button type="button" class="boton-lima" (click)="onEmpezar()">
         {{ textoBotonPrincipal }} <app-icon nombre="arrow-up-right" [tamano]="18" />
@@ -292,3 +322,6 @@
     </div>
   </div>
 </section>
+
+<!-- Al verse el final de la home aparece el pie, que trae su propio botón de pausa. -->
+<div class="fin-inicio" aria-hidden="true"></div>

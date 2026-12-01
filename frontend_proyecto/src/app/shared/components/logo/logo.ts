@@ -1,4 +1,16 @@
-import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import {
+  afterNextRender,
+  booleanAttribute,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  input,
+} from '@angular/core';
+import { MovimientoService } from '../../movimiento/movimiento.service';
 
 import { COMPOSICIONES, ISOTIPO, LETRAS, TamanoOptico, VarianteLogo } from './logo-trazos';
 
@@ -9,6 +21,10 @@ export type TonoLogo = 'color' | 'claro' | 'mono';
  * Logo de FinanceUp en SVG en línea (sin peticiones ni ids repetidos).
  * El alto lo pone quien lo usa (`height` en el host); el ancho sale de la proporción.
  * Versiones y reglas de uso: DESIGN.md › Logo.
+ *
+ * Con `armar`, el logo se arma al entrar en vista: suben las columnas, aparecen la
+ * curva y la flecha y entra la palabra (≤ 1,2 s, una vez). Sin movimiento, dentro
+ * del Admin o sin `armar`, se pinta completo y sin animación.
  */
 @Component({
   selector: 'app-logo',
@@ -63,6 +79,7 @@ export type TonoLogo = 'color' | 'claro' | 'mono';
       width: auto;
       overflow: visible;
     }
+    .logo__barra { transform-box: fill-box; transform-origin: 50% 100%; }
     .logo__barra,
     .logo__flecha { fill: var(--logo-barras); }
     .logo__curva { fill: var(--logo-curva); }
@@ -78,8 +95,63 @@ export class LogoComponent {
   /** true cuando el enlace o el contenedor ya dice "FinanceUp" */
   decorativo = input(false, { transform: booleanAttribute });
   etiqueta = input('FinanceUp');
+  /** Se arma desde sus columnas al entrar en vista (confirmaciones, cierre de la home, certificado). */
+  armar = input(false, { transform: booleanAttribute });
 
   protected readonly letras = LETRAS;
   protected comp = computed(() => COMPOSICIONES[this.tamano()][this.variante()]);
   protected iso = computed(() => ISOTIPO[this.tamano()]);
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly movimiento = inject(MovimientoService);
+  private contexto?: gsap.Context;
+  private vivo = true;
+  private observador?: IntersectionObserver;
+
+  constructor() {
+    afterNextRender(() => void this.preparar());
+    // Si la persona pausa a mitad, el logo queda completo.
+    effect(() => {
+      if (!this.movimiento.permitido()) this.quitar();
+    });
+    inject(DestroyRef).onDestroy(() => {
+      this.vivo = false;
+      this.quitar();
+    });
+  }
+
+  /** GSAP se carga solo aquí: el logo del encabezado va en el paquete inicial y no lo necesita. */
+  private async preparar(): Promise<void> {
+    if (!this.armar() || !this.movimiento.permitido() || this.host.closest('.admin-ui')) return;
+    const { gsap } = await import('gsap');
+    if (!this.vivo || !this.movimiento.permitido()) return;
+    let linea!: gsap.core.Timeline;
+    this.contexto = gsap.context(() => {
+      linea = gsap.timeline({ paused: true, defaults: { ease: 'power3.out' } });
+      linea
+        .from('.logo__barra', { scaleY: 0, duration: 0.5, stagger: 0.08 })
+        .from('.logo__curva, .logo__flecha', { opacity: 0, y: 6, duration: 0.4, stagger: 0.08 }, '-=0.2')
+        .from('.logo__fin, .logo__up', { opacity: 0, x: -8, duration: 0.4, stagger: 0.08 }, '-=0.15');
+    }, this.host);
+    const Observador = globalThis.IntersectionObserver;
+    if (typeof Observador !== 'function') {
+      linea.play();
+      return;
+    }
+    this.observador = new Observador(
+      (entradas) => {
+        if (!entradas.some((e) => e.isIntersecting)) return;
+        this.observador?.disconnect();
+        linea.play();
+      },
+      { threshold: 0.4 },
+    );
+    this.observador.observe(this.host);
+  }
+
+  private quitar(): void {
+    this.observador?.disconnect();
+    this.contexto?.revert();
+    this.contexto = undefined;
+  }
 }

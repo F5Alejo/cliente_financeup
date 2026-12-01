@@ -19,7 +19,7 @@
   @if (certificado(); as diploma) {
     <article class="diploma" aria-labelledby="diploma-nombre">
       <header class="diploma__marca">
-        <app-logo variante="horizontal" tamano="grande" />
+        <app-logo variante="horizontal" tamano="grande" armar />
         @if (escuela()?.nombre; as escuela) {
           <p>{{ escuela }}</p>
         }
@@ -44,9 +44,11 @@
             <div><dt>Instructor</dt><dd>{{ instructor }}</dd></div>
           }
           @if (diploma.codigo) {
-            <div><dt>Código</dt><dd>{{ diploma.codigo }}</dd></div>
+            <div><dt>Código</dt><dd><app-revuelto [texto]="diploma.codigo" [duracion]="1100" /></dd></div>
           }
         </dl>
+
+        <span class="diploma__sello" aria-hidden="true"><app-icon nombre="check-circle" [tamano]="28" /></span>
 
         <svg class="diploma__horizonte" viewBox="0 0 144 80" aria-hidden="true" focusable="false">
           <path d="M0 66h12v14H0z M22 60h12v20H22z M44 52h12v28H44z M66 42h12v38H66z

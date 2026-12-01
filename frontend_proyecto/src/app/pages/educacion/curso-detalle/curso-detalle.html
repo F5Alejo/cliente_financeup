@@ -101,7 +101,15 @@
       <aside class="panel">
         <div class="panel__cover">
           @if (curso.imagen) {
-            <img class="imagen-cobertura" [src]="curso.imagen" alt="" width="336" height="168" fetchpriority="high" />
+            <img
+              class="imagen-cobertura vt-portada"
+              [src]="curso.imagen"
+              alt=""
+              width="336"
+              height="168"
+              fetchpriority="high"
+              [style.view-transition-name]="'curso-' + curso.id"
+            />
           }
         </div>
 

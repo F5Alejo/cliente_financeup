@@ -95,6 +95,46 @@
   fill: var(--verde-200);
 }
 
+.diploma__sello {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--brand-strong);
+  color: var(--lime);
+  box-shadow: 0 0 0 4px var(--neutro-0), 0 0 0 5px var(--brand-strong);
+}
+
+/* En pantalla, el diploma se descubre de arriba abajo y al final cae el sello.
+   Al imprimir (o sin movimiento) sale entero desde el principio. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .diploma[aria-labelledby] {
+    animation: diploma-revela 700ms var(--ease-sube) both;
+  }
+
+  .diploma__sello {
+    animation: sello-cae 420ms var(--ease-sube) 750ms backwards;
+  }
+}
+
+@keyframes diploma-revela {
+  from {
+    clip-path: inset(0 0 100% 0 round var(--r-lg));
+  }
+  to {
+    clip-path: inset(0 0 0 0 round var(--r-lg));
+  }
+}
+
+@keyframes sello-cae {
+  from {
+    opacity: 0;
+    scale: 1.15;
+  }
+}
+
 @media print {
   :host {
     background: var(--neutro-0);

@@ -1,5 +1,5 @@
 <figure class="linea" [style.--linea-color]="color()">
-  <div class="linea__lienzo" [style.height.px]="alto()">
+  <div class="linea__lienzo" appTarjetaFoco [style.height.px]="alto()">
     <div class="linea__rejilla" aria-hidden="true">
       @for (m of marcas(); track m.pct) {
         <div class="linea__marca" [class.linea__marca--base]="m.pct === 0" [style.bottom.%]="m.pct">
@@ -20,7 +20,7 @@
       (blur)="activo.set(null)">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         <path class="linea__area" [attr.d]="area()" />
-        <polyline class="linea__trazo" [attr.points]="trazo()" />
+        <polyline class="linea__trazo" pathLength="1" [attr.points]="trazo()" />
       </svg>
 
       @if (ultimo(); as u) {
@@ -37,7 +37,7 @@
           [style.left.%]="p.x"
           aria-live="polite">
           <span>{{ p.etiqueta }}</span>
-          <strong class="cifra">{{ formato()(p.valor) }}</strong>
+          <strong class="cifra"><app-cifra-animada [valor]="p.valor" [formato]="formato()" /></strong>
         </div>
       }
     </div>

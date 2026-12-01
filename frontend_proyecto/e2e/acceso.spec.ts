@@ -58,6 +58,8 @@ test('login: tras la clave pasa al código con el foco puesto y muestra el error
   await expect(page.getByLabel('Contraseña', { exact: true })).toHaveAttribute('type', 'text');
 
   const continuar = page.getByRole('button', { name: 'Continuar' });
+  // Las letras 3D son solo dibujo: el botón se llama igual y responde al instante.
+  await expect(continuar.locator('app-letras-cambio')).toHaveCount(1);
   await continuar.click();
   await expect(continuar).toHaveAttribute('aria-busy', 'true');
   await expect(continuar).toBeDisabled();
@@ -65,6 +67,11 @@ test('login: tras la clave pasa al código con el foco puesto y muestra el error
   const codigo = page.getByLabel('Código de verificación');
   await expect(codigo).toBeFocused();
   await expect(page.locator('.acceso-pasos li').nth(1)).toHaveAttribute('aria-current', 'step');
+  // La línea entre pasos se llena hasta el paso en curso y el isotipo se arma en la tarjeta.
+  await expect
+    .poll(() => page.locator('.acceso-pasos li').first().evaluate((li) => getComputedStyle(li, '::after').scale))
+    .toBe('1');
+  await expect(page.locator('.acceso-tarjeta app-logo[data-variante="isotipo"] svg')).toHaveAttribute('aria-hidden', 'true');
 
   await codigo.fill('123456');
   await page.getByRole('button', { name: 'Verificar y entrar' }).click();
@@ -245,6 +252,7 @@ test('recuperar: correo, código y clave nueva hasta la confirmación, con el fo
   await expect(guardar).toHaveAttribute('aria-busy', 'true');
 
   await expect(page.getByRole('heading', { name: 'Contraseña actualizada' })).toBeFocused();
-  await expect(page.getByRole('link', { name: 'Ir a iniciar sesión' })).toBeVisible();
+  await expect(page.locator('.acceso-tarjeta app-logo[data-variante="isotipo"] svg')).toHaveAttribute('aria-hidden', 'true');
+  await expect(page.getByRole('link', { name: 'Ir a iniciar sesión' })).toHaveCSS('text-decoration-line', 'none');
   await sinGraves(page);
 });

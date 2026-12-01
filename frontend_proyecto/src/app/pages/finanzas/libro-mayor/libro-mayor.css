@@ -229,6 +229,28 @@
   background: var(--negative-wash);
 }
 
+/* Fila recién registrada: entra desde un poco arriba con el fondo de marca y se
+   aclara. Sin movimiento no se anima (la tabla ya muestra la fila en su sitio). */
+@media (prefers-reduced-motion: no-preference) {
+  .fila--nueva > * {
+    animation: fu-resalta 1200ms var(--ease-sube);
+  }
+}
+
+@keyframes fu-resalta {
+  from {
+    background-color: var(--brand-wash-strong);
+    translate: 0 -6px;
+  }
+  40% {
+    background-color: var(--brand-wash);
+    translate: 0 0;
+  }
+  to {
+    background-color: transparent;
+  }
+}
+
 .confirmar {
   display: inline-flex;
   align-items: center;

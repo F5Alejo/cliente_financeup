@@ -33,7 +33,8 @@ describe('Header', () => {
     const enlaces = raiz.querySelectorAll('.nav-link[aria-current="page"]');
     expect(enlaces).toHaveLength(1);
     expect(enlaces[0].classList.contains('active')).toBe(true);
-    expect(enlaces[0].textContent?.trim()).toBe('Inicio');
+    // Las letras que cambian llevan aria-hidden: el nombre lo da el texto oculto.
+    expect(enlaces[0].querySelector('.visualmente-oculto')?.textContent).toBe('Inicio');
   });
 
   it('oculta el botón y desactiva el atajo en las rutas de Admin', async () => {

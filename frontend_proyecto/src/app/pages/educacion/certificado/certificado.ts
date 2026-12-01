@@ -1,3 +1,5 @@
+import { RevueltoComponent } from '../../../shared/fancy/revuelto';
+import { IconComponent } from '../../../shared/components/icon/icon';
 import { finalize } from 'rxjs';
 import { EsqueletoComponent } from '../../../shared/components/ui/esqueleto/esqueleto';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -13,7 +15,7 @@ import { BotonComponent } from '../../../shared/components/ui/boton/boton';
 @Component({
   selector: 'app-certificado',
   standalone: true,
-  imports: [EsqueletoComponent, LogoComponent, BandaSeccionComponent, BotonComponent],
+  imports: [RevueltoComponent, IconComponent, EsqueletoComponent, LogoComponent, BandaSeccionComponent, BotonComponent],
   templateUrl: './certificado.html',
   styleUrl: './certificado.css',
 })
