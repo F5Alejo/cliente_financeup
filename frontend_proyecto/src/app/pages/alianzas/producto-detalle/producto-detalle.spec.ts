@@ -45,10 +45,11 @@ describe('ProductoDetalleComponent', () => {
     });
     await fixture.whenStable();
     expect(raiz.querySelector('main')).toBeNull();
-    expect(raiz.querySelector('.condiciones')?.textContent).not.toContain('Tasa de interés');
+    expect(raiz.querySelector('.condiciones')?.textContent).toContain('Consultar');
     const portada = raiz.querySelector('.lateral__foto');
     expect(portada?.getAttribute('alt')).toBe('');
     expect(portada?.getAttribute('fetchpriority')).toBe('high');
+    http.expectOne(`${API_URL}/textos/alianzas`).flush({});
     http.verify();
   });
 });

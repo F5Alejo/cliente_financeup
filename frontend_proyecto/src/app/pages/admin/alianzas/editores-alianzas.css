@@ -1,0 +1,72 @@
+/* Estilos comunes de los editores de Alianzas (aliados, asesores, ficha y textos). */
+:host {
+  display: block;
+}
+
+.opcional {
+  font-weight: 400;
+  color: var(--ui-text-3);
+}
+
+.form-grid {
+  margin-block-end: var(--esp-6);
+}
+
+.grupo-ficha {
+  margin: 0 0 var(--esp-6);
+  padding: 0;
+  border: 0;
+}
+
+.grupo-ficha legend {
+  margin-block-end: var(--esp-2);
+  font-weight: 700;
+}
+
+.filas {
+  margin: 0 0 var(--esp-3);
+  padding: 0;
+  list-style: none;
+}
+
+.filas li {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding-block: var(--esp-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.filas li:last-child {
+  border-bottom: 0;
+}
+
+.fila-texto {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.texto-fila {
+  padding-block: var(--esp-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.texto-fila:last-child {
+  border-bottom: 0;
+}
+
+.texto-fila code {
+  font-size: 0.85rem;
+}
+
+.logo-vista {
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 8px;
+  object-fit: contain;
+  background: #ffffff;
+}
+
+.asesores {
+  margin-block-start: var(--esp-6);
+}
