@@ -3,7 +3,8 @@ import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angu
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { mensajeDeError } from '../../../services/api';
-import { EducacionService } from '../../../services/educacion';
+import { EditorTemarioComponent } from './editor-temario';
+import { EducacionService, InstructorAdmin } from '../../../services/educacion';
 import { Curso, FormatoCurso, NivelCurso } from '../../educacion/educacion/educacion.model';
 import { IconComponent } from '../../../shared/components/icon/icon';
 import { KpiComponent } from '../../../shared/components/kpi/kpi';
@@ -44,7 +45,7 @@ const MENSAJES_ERROR: Record<string, string> = {
 
 @Component({
   selector: 'app-admin-educacion',
-  imports: [FormsModule, ReactiveFormsModule, IconComponent, KpiComponent, ModalComponent, RowMenuComponent, TablaAdminComponent, CeldaTablaDirective],
+  imports: [EditorTemarioComponent, FormsModule, ReactiveFormsModule, IconComponent, KpiComponent, ModalComponent, RowMenuComponent, TablaAdminComponent, CeldaTablaDirective],
   templateUrl: './educacion.html',
   styleUrl: './educacion.css',
 })
@@ -68,6 +69,7 @@ export class AdminEducacionComponent {
   ];
   readonly accionesCurso: AccionMenu[] = [
     { id: 'ver', etiqueta: 'Ver en el sitio', icono: 'eye' },
+    { id: 'temario', etiqueta: 'Editar temario', icono: 'pencil' },
     { id: 'editar', etiqueta: 'Editar', icono: 'pencil' },
     { id: 'eliminar', etiqueta: 'Retirar del catálogo', icono: 'trash', peligro: true, separador: true },
   ];
@@ -88,10 +90,12 @@ export class AdminEducacionComponent {
   busqueda = signal('');
   filtroEscuela = signal(0);
   filtroNivel = signal<NivelCurso | ''>('');
+  temario = signal<{ id: number; titulo: string } | null>(null);
   modal = signal<ModalCurso | null>(null);
   errorModal = signal('');
   enviando = signal(false);
 
+  instructores = signal<InstructorAdmin[]>([]);
   formulario = this.fb.group({
     escuela: [0, Validators.min(1)],
     titulo: ['', [Validators.required, Validators.minLength(3)]],
@@ -100,6 +104,11 @@ export class AdminEducacionComponent {
     nivel: ['Básico' as NivelCurso],
     formato: ['Video' as FormatoCurso],
     duracion: [''],
+    portada: ['', Validators.pattern(/^\/?assets\/(?:[\w-]+\/)*[\w.-]+\.(?:webp|png|jpe?g|svg|gif|avif)$/i)],
+    idInstructor: [0],
+    certificado: [false],
+    estudiantes: [0, [Validators.required, Validators.min(0), Validators.pattern(/^\d+$/)]],
+    calificacion: [0, [Validators.required, Validators.min(0), Validators.max(5)]],
   });
 
   totalCursos = computed(() => this.filas().length);
@@ -137,6 +146,7 @@ export class AdminEducacionComponent {
   }
 
   alElegirAccion(id: string, fila: FilaCurso): void {
+    if (id === 'temario') this.temario.set(fila.curso);
     if (id === 'ver') this.router.navigate(['/educacion/curso', fila.curso.id]);
     if (id === 'editar') this.abrirFormulario(fila);
     if (id === 'eliminar') {
@@ -147,7 +157,16 @@ export class AdminEducacionComponent {
 
   abrirFormulario(fila: FilaCurso | null = null): void {
     this.errorModal.set('');
+    this.educacionService.instructoresActivos().subscribe({
+      next: (lista) => this.instructores.set(lista ?? []),
+      error: (e) => this.errorModal.set(mensajeDeError(e)),
+    });
     this.formulario.reset({
+      portada: fila?.curso.portadaEditada ?? '',
+      idInstructor: fila?.curso.idInstructor ?? 0,
+      certificado: fila?.curso.certificado ?? false,
+      estudiantes: fila?.curso.estudiantes ?? 0,
+      calificacion: fila?.curso.calificacion ?? 0,
       escuela: fila?.escuelaId ?? this.escuelas()[0]?.id ?? 0,
       titulo: fila?.curso.titulo ?? '',
       descripcion: fila?.curso.descripcion ?? '',
@@ -180,7 +199,8 @@ export class AdminEducacionComponent {
     const fila = this.modal()?.fila;
     this.ejecutar(
       this.educacionService.guardarCurso({ ...valores, idEscuela: valores.escuela }, fila?.curso.id),
-      fila ? 'Curso actualizado.' : 'Curso publicado. Ya se ve en el catálogo de Educación.'
+      fila ? 'Curso actualizado.' : 'Curso publicado. Ya puedes añadir clases.',
+      (resultado) => { if (!fila) this.temario.set({ id: resultado.id, titulo: valores.titulo }); }
     );
   }
 
@@ -191,14 +211,15 @@ export class AdminEducacionComponent {
   }
 
   /** Manda la petición; si sale bien cierra el modal, si no deja el error del MID en el modal. */
-  private ejecutar(peticion: Observable<unknown>, exito: string): void {
+  private ejecutar<T>(peticion: Observable<T>, exito: string, alGuardar?: (datos: T) => void): void {
     this.enviando.set(true);
     this.errorModal.set('');
     peticion.subscribe({
-      next: () => {
+      next: (datos) => {
         this.enviando.set(false);
         this.toastService.success(exito);
         this.cerrarModal();
+        alGuardar?.(datos);
       },
       error: (error) => {
         this.enviando.set(false);

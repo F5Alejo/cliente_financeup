@@ -21,6 +21,7 @@ import {
 // ------------------------------------------------------------
 
 interface CursoMid {
+  id_instructor?: number;
   id: number;
   slug: string;
   titulo: string;
@@ -91,7 +92,32 @@ const codigoDe = (tabla: Record<string, string>, texto: string) =>
   Object.keys(tabla).find((codigo) => tabla[codigo] === texto) ?? '';
 
 /** Lo que el admin llena en el formulario de un curso. */
+export interface InstructorAdmin { Id: number; Nombre: string }
+export interface LeccionAdmin {
+  id: number;
+  titulo: string;
+  tipo: 'video' | 'lectura' | 'quiz';
+  resumen: string;
+  cuerpo: string;
+  url_video: string;
+  minutos: number;
+  orden: number;
+  activo: boolean;
+}
+export interface DetalleAdmin {
+  id: number;
+  tipo: 'aprendizaje' | 'requisito';
+  texto: string;
+  orden: number;
+  activo: boolean;
+}
+
 export interface DatosCurso {
+  portada: string;
+  idInstructor: number;
+  certificado: boolean;
+  estudiantes: number;
+  calificacion: number;
   idEscuela: number;
   titulo: string;
   descripcion: string;
@@ -151,10 +177,11 @@ const FOTOS: Record<string, string> = {
 
 function imagenDelCurso(curso: CursoMid): string {
   const foto = FOTOS[curso.slug];
-  if (foto) return `assets/img/educacion/${foto}.webp`;
+
   // Las rutas vienen como "/assets/..."; sin la barra funcionan también en GitHub Pages
   const ruta = (curso.imagen ?? '').replace(/^\//, '');
-  return ruta.startsWith('assets/') ? ruta : '';
+  if (/^assets\/(?:[\w-]+\/)*[\w.-]+\.(?:webp|png|jpe?g|svg|gif|avif)$/i.test(ruta)) return ruta;
+  return foto ? `assets/img/educacion/${foto}.webp` : '';
 }
 
 function aCurso(curso: CursoMid): Curso {
@@ -167,6 +194,8 @@ function aCurso(curso: CursoMid): Curso {
     id: curso.id,
     slug: curso.slug,
     titulo: curso.titulo,
+    portadaEditada: curso.imagen,
+    idInstructor: curso.id_instructor,
     imagen: imagenDelCurso(curso),
     categoria: curso.categoria,
     nivel: NIVELES[curso.nivel] ?? 'Básico',
@@ -377,10 +406,45 @@ export class EducacionService {
 
   // ---------- Administración de cursos (solo admin) ----------
 
+  instructoresActivos() {
+    return this.http.get<InstructorAdmin[]>(`${API_URL}/admin/instructores`);
+  }
+
+  leccionesAdmin(curso: number) {
+    return this.http.get<LeccionAdmin[]>(`${API_URL}/admin/cursos/${curso}/lecciones`);
+  }
+
+  guardarLeccion(curso: number, datos: LeccionAdmin) {
+    if (datos.id) return this.http.put(`${API_URL}/admin/lecciones/${datos.id}`, datos);
+    return this.http.post(`${API_URL}/admin/cursos/${curso}/lecciones`, datos);
+  }
+
+  retirarLeccion(id: number) {
+    return this.http.delete(`${API_URL}/admin/lecciones/${id}`);
+  }
+
+  detallesAdmin(curso: number) {
+    return this.http.get<DetalleAdmin[]>(`${API_URL}/admin/cursos/${curso}/detalles`);
+  }
+
+  guardarDetalle(curso: number, datos: DetalleAdmin) {
+    if (datos.id) return this.http.put(`${API_URL}/admin/detalles-curso/${datos.id}`, datos);
+    return this.http.post(`${API_URL}/admin/cursos/${curso}/detalles`, datos);
+  }
+
+  retirarDetalle(id: number) {
+    return this.http.delete(`${API_URL}/admin/detalles-curso/${id}`);
+  }
+
   /** Crea el curso, o lo edita si llega el id. Si el MID lo guarda, se recarga el catálogo. */
-  guardarCurso(datos: DatosCurso, id?: number): Observable<unknown> {
+  guardarCurso(datos: DatosCurso, id?: number): Observable<{ id: number }> {
     const cuerpo = {
       id_escuela: datos.idEscuela,
+      id_instructor: datos.idInstructor,
+      url_thumbnail: datos.portada.trim(),
+      otorga_certificado: datos.certificado,
+      estudiantes: datos.estudiantes,
+      calificacion: datos.calificacion,
       titulo: datos.titulo.trim(),
       descripcion: datos.descripcion.trim(),
       categoria: datos.categoria,
@@ -390,8 +454,8 @@ export class EducacionService {
     };
 
     const peticion = id
-      ? this.http.put(`${API_URL}/admin/cursos/${id}`, cuerpo)
-      : this.http.post(`${API_URL}/admin/cursos`, cuerpo);
+      ? this.http.put<{ id: number }>(`${API_URL}/admin/cursos/${id}`, cuerpo)
+      : this.http.post<{ id: number }>(`${API_URL}/admin/cursos`, cuerpo);
 
     return peticion.pipe(tap(() => this.cargarCatalogo()));
   }

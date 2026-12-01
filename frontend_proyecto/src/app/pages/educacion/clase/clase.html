@@ -30,37 +30,20 @@
       <div>
 
         <!-- Reproductor / lectura -->
-        @if (esVideo()) {
-          <div class="player">
-            @if (curso.imagen) {
-              <img class="imagen-cobertura" [src]="curso.imagen" alt="" width="960" height="540" fetchpriority="high" />
-            }
-            <span class="player__scrim"></span>
-
-            <button
-              type="button"
-              class="player__play"
-              [attr.aria-label]="reproduciendo() ? 'Pausar clase' : 'Reproducir clase'"
-              (click)="alternarPlay()"
-            >
-              <app-icon [nombre]="reproduciendo() ? 'pause' : 'play'" [tamano]="30" />
-            </button>
-
-            <div class="player__pie">
-              <span class="player__tiempo">{{ tiempoActual() }}</span>
-              <div class="player__pista">
-                <i [style.width.%]="avance()"></i>
-              </div>
-              <span class="player__tiempo">{{ tiempoTotal() }}</span>
-            </div>
-          </div>
+        @if (video()?.archivo; as archivo) {
+          <video class="player" controls playsinline preload="metadata" [poster]="curso.imagen"
+            [src]="archivo" [attr.aria-label]="clase.titulo" (ended)="marcarComoVista()" (error)="falloVideo.set(true)"></video>
+        } @else if (iframe(); as fuente) {
+          <iframe class="player" [src]="fuente" [title]="clase.titulo" allowfullscreen
+            referrerpolicy="strict-origin-when-cross-origin"></iframe>
         } @else {
           <article class="lectura">
-            <p class="lectura__tipo">{{ clase.tipo }} · {{ clase.duracionMin }} min</p>
-            <p class="lectura__cuerpo">{{ clase.contenido || clase.resumen }}</p>
-            <p class="lectura__nota">
-              Cuando termines de leer, marca la clase para que quede en tu progreso.
-            </p>
+            @if (esVideo() && !clase.contenido) {
+              <p>Video pendiente</p>
+            } @else {
+              <p class="lectura__tipo">{{ esVideo() ? 'Lectura' : clase.tipo }} · {{ clase.duracionMin }} min</p>
+              <p class="lectura__cuerpo">{{ clase.contenido || clase.resumen }}</p>
+            }
           </article>
         }
 
@@ -92,13 +75,13 @@
             </span>
           }
 
-          <app-boton class="acciones__continuar" (accion)="completarYSeguir()" [cargando]="guardando()">
-            @if (siguiente()) {
-              {{ leccion.completada ? 'Siguiente clase' : 'Marcar vista y continuar' }}
-            } @else {
-              {{ curso.certificado ? 'Terminar y ver certificado' : 'Terminar el curso' }}
-            }
-          </app-boton>
+          @if (leccion.completada) {
+            <app-boton class="acciones__continuar" (accion)="completarYSeguir()">
+              {{ siguiente() ? 'Siguiente clase' : 'Terminar el curso' }}
+            </app-boton>
+          } @else if (puedeCompletar() && !video()?.archivo) {
+            <app-boton (accion)="marcarComoVista()" [cargando]="guardando()">Marcar como vista</app-boton>
+          }
         </div>
       </div>
 

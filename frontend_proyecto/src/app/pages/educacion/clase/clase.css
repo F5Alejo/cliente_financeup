@@ -41,64 +41,13 @@ app-banda-seccion {
 
 /* Reproductor simulado */
 .player {
+  width: 100%;
+  border: 0;
   position: relative;
   aspect-ratio: 16 / 9;
   border-radius: var(--r-lg);
   overflow: hidden;
   background: var(--brand-night);
-}
-
-.player__scrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--night) 48%, transparent), var(--brand-night));
-}
-
-.player__play {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  width: var(--esp-16);
-  height: var(--esp-16);
-  margin: auto;
-  border: 0;
-  border-radius: var(--r-pill);
-  background: var(--brand-strong);
-  color: var(--neutro-0);
-  cursor: pointer;
-}
-
-.player__play:hover {
-  background: var(--brand-hover);
-}
-
-.player__play:focus-visible {
-  outline-color: var(--lime);
-}
-
-.player__pie {
-  position: absolute;
-  inset: auto var(--esp-4) var(--esp-4);
-  display: flex;
-  align-items: center;
-  gap: var(--esp-3);
-  color: var(--verde-100);
-  font-size: 0.875rem;
-}
-
-.player__pista {
-  flex: 1;
-  height: var(--esp-1);
-  border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--verde-100) 35%, transparent);
-  overflow: hidden;
-}
-
-.player__pista i {
-  display: block;
-  height: 100%;
-  background: var(--lime);
 }
 
 .lectura,
@@ -123,6 +72,7 @@ app-banda-seccion {
 }
 
 .lectura__cuerpo {
+  white-space: pre-wrap;
   max-width: 60ch;
   line-height: 1.7;
 }
