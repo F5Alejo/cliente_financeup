@@ -1,3 +1,4 @@
+// GUÍA: funciones para descargar Excel (.xlsx) o CSV desde una lista.
 import * as XLSX from 'xlsx';
 
 export type FilaExportable = Record<string, string | number>;

@@ -1,3 +1,4 @@
+// GUÍA: BOTÓN <app-boton>: variante (primario, secundario...) y tamaño (sm, md, lg).
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 
 export type VarianteBoton = 'primario' | 'secundario' | 'suave' | 'texto' | 'peligro';

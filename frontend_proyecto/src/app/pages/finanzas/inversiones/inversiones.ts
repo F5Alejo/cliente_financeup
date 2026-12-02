@@ -1,3 +1,4 @@
+// GUÍA: lógica de Inversiones: crear, editar, borrar y exportar a Excel.
 import { finalize } from 'rxjs';
 import { Component, DOCUMENT, Injector, afterNextRender, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
