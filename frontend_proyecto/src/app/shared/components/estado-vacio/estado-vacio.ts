@@ -1,3 +1,4 @@
+// GUÍA: mensaje cuando no hay datos ("Aún no tienes...").
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { IconComponent, NombreIcono } from '../icon/icon';
 

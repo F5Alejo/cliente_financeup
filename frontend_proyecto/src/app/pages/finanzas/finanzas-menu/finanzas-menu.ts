@@ -1,3 +1,4 @@
+// GUÍA: submenú Panel · Libro mayor · Metas · Inversiones. Aquí se agregan o cambian los enlaces.
 import { Component } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 

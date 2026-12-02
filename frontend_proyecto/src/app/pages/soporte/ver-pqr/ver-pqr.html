@@ -40,6 +40,9 @@
             <li class="pqr-adjunto-item">
               <app-icon nombre="file-text" [tamano]="18" />
               <span class="pqr-adjunto-nombre">{{ archivo.nombre }} · {{ tamano(archivo.tamano) }}</span>
+              @if (archivo.id) {
+                <button type="button" class="btn-secundario" (click)="abrirAdjunto(archivo)">Ver archivo</button>
+              }
             </li>
           }
         </ul>

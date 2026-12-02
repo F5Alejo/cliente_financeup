@@ -1,3 +1,4 @@
+/* GUÍA: COLOR y TAMAÑO de <app-boton> (.boton-primario, .boton-sm, .boton-lg...). */
 :host {
   display: inline-flex;
 }

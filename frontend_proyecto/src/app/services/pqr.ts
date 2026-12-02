@@ -33,6 +33,7 @@ export interface MensajePqr {
 }
 
 export interface AdjuntoPqr {
+  id: number;
   nombre: string;
   tipo: string;
   tamano: number;
@@ -76,7 +77,7 @@ interface PqrMid {
 interface DetalleMid extends PqrMid {
   mensaje_respuesta: string;
   respuestas: { autor: string; mensaje: string; fecha: string }[] | null;
-  adjuntos: { nombre: string; ruta: string; tipo: string; tamano: number }[] | null;
+  adjuntos: { id: number; nombre: string; ruta: string; tipo: string; tamano: number }[] | null;
 }
 
 // Nombre del estado en la base (tabla estado_pqr) → texto de pantalla
@@ -172,33 +173,31 @@ export class PqrService {
         ...aPqr(d),
         mensajeRespuesta: d.mensaje_respuesta,
         respuestas: (d.respuestas ?? []).map((r) => ({ autor: r.autor, mensaje: r.mensaje, fecha: fechaCorta(r.fecha) })),
-        adjuntos: (d.adjuntos ?? []).map((a) => ({ nombre: a.nombre, tipo: a.tipo, tamano: a.tamano })),
+        adjuntos: (d.adjuntos ?? []).map((a) => ({ id: a.id, nombre: a.nombre, tipo: a.tipo, tamano: a.tamano })),
       }))
     );
   }
 
-  /**
-   * Radica una PQR nueva. Del adjunto solo se guardan nombre, tipo y tamaño:
-   * el proyecto no tiene dónde almacenar archivos, por eso la ruta va vacía.
-   */
+  /** Envía la PQR y su archivo real como multipart/form-data; el MID valida y guarda el adjunto. */
   radicarPqr(datos: DatosPqr): Observable<{ idPqr: number; radicado: string }> {
-    const cuerpo = {
-      id_usuario: this.authService.obtenerUsuario()?.id,
-      titulo: datos.titulo,
-      tipo: codigoTipo(datos.tipo),
-      categoria: datos.categoria,
-      prioridad: datos.prioridad.toLowerCase(),
-      descripcion: datos.descripcion,
-      adjuntos: datos.adjunto
-        ? [{ nombre_archivo: datos.adjunto.name, ruta_archivo: '', tipo_mime: datos.adjunto.type, tamano_bytes: datos.adjunto.size }]
-        : [],
-    };
+    const cuerpo = new FormData();
+    cuerpo.append('titulo', datos.titulo);
+    cuerpo.append('tipo', codigoTipo(datos.tipo));
+    cuerpo.append('categoria', datos.categoria);
+    cuerpo.append('prioridad', datos.prioridad.toLowerCase());
+    cuerpo.append('descripcion', datos.descripcion);
+    if (datos.adjunto) cuerpo.append('archivo', datos.adjunto, datos.adjunto.name);
 
     return this.http.post<{ id_pqr: number; radicado: string }>(`${API_URL}/pqr`, cuerpo).pipe(
       map((r) => {
         return { idPqr: r.id_pqr, radicado: r.radicado };
       })
     );
+  }
+
+  /** Descarga el adjunto por el MID, que valida la sesión y los permisos de la PQR. */
+  descargarAdjunto(idAdjunto: number): Observable<Blob> {
+    return this.http.get(`${API_URL}/pqr/adjunto/${idAdjunto}`, { responseType: 'blob' });
   }
 
   /** El dueño escribe en su PQR. El MID no le deja cambiar el estado. */
