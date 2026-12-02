@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DetallePqr, EstadoPqr, Pqr, PqrService, PrioridadPqr } from '../../../services/pqr';
+import { AdjuntoPqr, DetallePqr, EstadoPqr, Pqr, PqrService, PrioridadPqr } from '../../../services/pqr';
 import { mensajeDeError } from '../../../services/api';
 import { KpiComponent } from '../../../shared/components/kpi/kpi';
 import { ModalComponent } from '../../../shared/components/modal/modal';
@@ -121,6 +121,29 @@ export class AdminPqrComponent {
     this.pqrService.verPqr(pqr.radicado).subscribe({
       next: (detalle) => this.detalle.set(detalle),
       error: (error) => this.toastService.error(mensajeDeError(error)),
+    });
+  }
+
+  abrirAdjunto(archivo: AdjuntoPqr): void {
+    const vista = window.open('about:blank', '_blank');
+    if (vista) vista.opener = null;
+    this.pqrService.descargarAdjunto(archivo.id).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        if (vista) {
+          vista.location.href = url;
+        } else {
+          const enlace = document.createElement('a');
+          enlace.href = url;
+          enlace.download = archivo.nombre;
+          enlace.click();
+        }
+        window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      },
+      error: (error) => {
+        vista?.close();
+        this.toastService.error(mensajeDeError(error));
+      },
     });
   }
 

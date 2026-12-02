@@ -26,7 +26,7 @@ const DETALLE_PQR = {
   ultima_actualizacion: '2026-11-22T09:00:00Z',
   mensaje_respuesta: 'Estamos revisando el cobro con la entidad aliada.',
   respuestas: [{ autor: 'Laura Gómez', mensaje: '¿Nos compartes el comprobante?', fecha: '2026-11-21T10:00:00Z' }],
-  adjuntos: [{ nombre: 'extracto.pdf', ruta: '', tipo: 'application/pdf', tamano: 2048 }],
+  adjuntos: [{ id: 1, nombre: 'extracto.pdf', ruta: '/v1/pqr/adjunto/1', tipo: 'application/pdf', tamano: 2048 }],
 };
 
 const PREGUNTAS = [

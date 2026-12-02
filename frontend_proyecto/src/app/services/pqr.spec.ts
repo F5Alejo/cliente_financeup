@@ -94,15 +94,14 @@ describe('PqrService', () => {
 
     const peticion = http.expectOne(`${API_URL}/pqr`);
     expect(peticion.request.method).toBe('POST');
-    expect(peticion.request.body).toEqual({
-      id_usuario: 6,
-      titulo: 'Cobro duplicado',
-      tipo: 'reclamo',
-      categoria: 'Movimientos y pagos',
-      prioridad: 'alta',
-      descripcion: 'Me cobraron dos veces',
-      adjuntos: [{ nombre_archivo: 'recibo.pdf', ruta_archivo: '', tipo_mime: 'application/pdf', tamano_bytes: 3 }],
-    });
+    const cuerpo = peticion.request.body as FormData;
+    expect(cuerpo.get('titulo')).toBe('Cobro duplicado');
+    expect(cuerpo.get('tipo')).toBe('reclamo');
+    expect(cuerpo.get('categoria')).toBe('Movimientos y pagos');
+    expect(cuerpo.get('prioridad')).toBe('alta');
+    expect(cuerpo.get('descripcion')).toBe('Me cobraron dos veces');
+    expect(cuerpo.get('archivo')).toEqual(jasmine.any(File));
+    expect((cuerpo.get('archivo') as File).name).toBe('recibo.pdf');
     peticion.flush({ id_pqr: 9, radicado: 'PQR-20261125-120000', estado: 'Abierta' });
 
     expect(radicado).toBe('PQR-20261125-120000');
@@ -116,13 +115,13 @@ describe('PqrService', () => {
       ...PQR_MID,
       mensaje_respuesta: 'Ya revisamos tu caso',
       respuestas: [{ autor: 'Admin', mensaje: 'Ya revisamos tu caso', fecha: '2026-11-24T10:00:00Z' }],
-      adjuntos: [{ nombre: 'recibo.pdf', ruta: '', tipo: 'application/pdf', tamano: 2048 }],
+      adjuntos: [{ id: 2, nombre: 'recibo.pdf', ruta: '/v1/pqr/adjunto/2', tipo: 'application/pdf', tamano: 2048 }],
     });
 
     expect(detalle.estado).toBe('En revisión');
     expect(detalle.mensajeRespuesta).toBe('Ya revisamos tu caso');
     expect(detalle.respuestas[0]).toEqual({ autor: 'Admin', mensaje: 'Ya revisamos tu caso', fecha: '24 nov 2026' });
-    expect(detalle.adjuntos[0]).toEqual({ nombre: 'recibo.pdf', tipo: 'application/pdf', tamano: 2048 });
+    expect(detalle.adjuntos[0]).toEqual({ id: 2, nombre: 'recibo.pdf', tipo: 'application/pdf', tamano: 2048 });
   });
 
   it('el usuario contesta en su PQR por la ruta del dueño', () => {
