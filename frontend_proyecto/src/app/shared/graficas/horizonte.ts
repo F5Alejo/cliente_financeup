@@ -1,3 +1,4 @@
+// GUÍA: mini columnas de fondo con los datos (el "horizonte" del logo).
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { AlEntrarDirective } from '../movimiento/al-entrar.directive';
 

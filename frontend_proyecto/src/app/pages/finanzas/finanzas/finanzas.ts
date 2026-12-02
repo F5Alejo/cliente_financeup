@@ -1,3 +1,4 @@
+// GUÍA: lógica del Panel (/finanzas): carga movimientos, metas e inversiones y calcula el resumen.
 import { TarjetaFocoDirective } from '../../../shared/directivas/tarjeta-foco';
 import { Component, DOCUMENT, Injector, OnInit, afterNextRender, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';

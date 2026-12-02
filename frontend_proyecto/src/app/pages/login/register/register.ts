@@ -151,8 +151,9 @@ export class RegisterComponent {
     const { nombre, apellido, correo, fechaNacimiento, password } = this.registerForm.value;
     this.cargando.set(true);
 
-    // El MID crea el usuario, su contraseña y su rol. Responde con la sesión iniciada
-    // o, con los códigos por correo prendidos, pide el código para confirmar el correo
+    // Con los códigos por correo prendidos el MID todavía NO crea la cuenta: guarda un
+    // registro pendiente y pide el código (la cuenta se crea al confirmarlo).
+    // Sin códigos crea la cuenta de una vez y responde con la sesión iniciada.
     this.authService
       .registrar({
         nombre,

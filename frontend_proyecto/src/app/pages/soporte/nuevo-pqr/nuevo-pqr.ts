@@ -10,6 +10,13 @@ import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/
 import { IconComponent } from '../../../shared/components/icon/icon';
 
 const RUTA_LOGIN = '/login';
+const MAX_ADJUNTO_BYTES = 5 * 1024 * 1024;
+const FORMATOS_ADJUNTO: Record<string, string[]> = {
+  pdf: ['application/pdf'],
+  jpg: ['image/jpeg', 'image/jpg'],
+  jpeg: ['image/jpeg', 'image/jpg'],
+  png: ['image/png'],
+};
 
 @Component({
   selector: 'app-nuevo-pqr',
@@ -107,9 +114,21 @@ export class NuevoPqrComponent {
     const archivo = input.files?.[0];
     if (!archivo) return;
 
-    if (archivo.size > 5 * 1024 * 1024) {
+    if (archivo.size > MAX_ADJUNTO_BYTES) {
       this.toastService.error('El archivo pesa más de 5 MB.');
       input.value = '';
+      this.archivoAdjunto = null;
+      this.nombreArchivo = '';
+      return;
+    }
+
+    const extension = archivo.name.split('.').pop()?.toLowerCase() ?? '';
+    const tiposMime = FORMATOS_ADJUNTO[extension];
+    if (!tiposMime || (archivo.type && !tiposMime.includes(archivo.type.toLowerCase()))) {
+      this.toastService.error('Formato no permitido. Adjunta un archivo PDF, JPG o PNG.');
+      input.value = '';
+      this.archivoAdjunto = null;
+      this.nombreArchivo = '';
       return;
     }
     this.archivoAdjunto = archivo;

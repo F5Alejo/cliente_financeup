@@ -1,3 +1,4 @@
+// GUÍA: número que cuenta hasta su valor ($ 0 → $ 1.200.000).
 import {
   ChangeDetectionStrategy,
   Component,

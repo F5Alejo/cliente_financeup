@@ -1,3 +1,4 @@
+// GUÍA: formulario de agregar/editar movimiento: validaciones de los campos.
 import { BotonComponent } from '../../../../shared/components/ui/boton/boton';
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
 import { FormField, FormRoot, form, maxLength, required, validate } from '@angular/forms/signals';
