@@ -1,3 +1,4 @@
+// GUÍA: gráfica de columnas (ingresos vs gastos por mes).
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { pasoLimpio, pesos, pesosCortos } from './comun';
 import { AlEntrarDirective } from '../movimiento/al-entrar.directive';

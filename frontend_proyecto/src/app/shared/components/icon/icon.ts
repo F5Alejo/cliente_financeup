@@ -1,3 +1,4 @@
+// GUÍA: todos los íconos de la app (se usan con <app-icon nombre="...">).
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 

@@ -1,3 +1,4 @@
+// GUÍA: avisos flotantes de éxito/error (arriba a la derecha).
 import { Injectable, signal } from '@angular/core';
 
 export type ToastType = 'success' | 'error' | 'info';

@@ -1,3 +1,4 @@
+// GUÍA: lógica del Libro mayor: filtros, totales, borrar, EXPORTAR e IMPORTAR Excel.
 import { finalize } from 'rxjs';
 import { Component, ElementRef, Injector, afterNextRender, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';

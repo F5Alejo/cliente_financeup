@@ -127,10 +127,10 @@ describe('AuthService', () => {
       .registrar({ nombre: 'Ana', apellido: 'Gómez', email: 'ana@correo.com', contrasena: 'Clave1234', fecha_nacimiento: '1998-04-12' })
       .subscribe((r) => (resultado = r));
 
+    // La cuenta todavía no existe: el MID solo guardó un registro pendiente (sin id_usuario)
     http.expectOne(`${API_URL}/registro`).flush({
       mensaje: 'Te enviamos un codigo a tu correo para confirmar la cuenta',
       requiere_codigo: true,
-      id_usuario: 9,
       token_verificacion: 'token-temporal',
     });
 
@@ -140,6 +140,28 @@ describe('AuthService', () => {
       tokenVerificacion: 'token-temporal',
     });
     expect(service.obtenerUsuario()).toBeNull();
+  });
+
+  it('confirmar el código del registro usa /registro/verificar y deja la sesión iniciada', () => {
+    service.verificarRegistro('token-temporal', '123456').subscribe();
+
+    const peticion = http.expectOne(`${API_URL}/registro/verificar`);
+    expect(peticion.request.method).toBe('POST');
+    expect(peticion.request.body).toEqual({ token_verificacion: 'token-temporal', codigo: '123456' });
+    peticion.flush({ ...SESION_MID, mensaje: 'Usuario registrado' });
+
+    expect(service.obtenerUsuario()?.token).toBe('token-de-prueba');
+  });
+
+  it('reenviar el código del registro usa /registro/reenviar', () => {
+    let mensaje = '';
+    service.reenviarCodigoRegistro('token-temporal').subscribe((r) => (mensaje = r.mensaje));
+
+    const peticion = http.expectOne(`${API_URL}/registro/reenviar`);
+    expect(peticion.request.body).toEqual({ token_verificacion: 'token-temporal' });
+    peticion.flush({ mensaje: 'Te enviamos un codigo nuevo a tu correo' });
+
+    expect(mensaje).toBe('Te enviamos un codigo nuevo a tu correo');
   });
 
   describe('perfil (con sesión iniciada)', () => {
