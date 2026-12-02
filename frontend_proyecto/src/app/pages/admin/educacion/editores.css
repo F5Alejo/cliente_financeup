@@ -1,0 +1,42 @@
+/* Estilos comunes de los editores de Educación (escuelas, instructores, textos y cuestionario). */
+:host {
+  display: block;
+}
+
+.opcional {
+  font-weight: 400;
+  color: var(--ui-text-3);
+}
+
+.form-grid {
+  margin-block-end: var(--esp-6);
+}
+
+.texto-fila {
+  padding-block: var(--esp-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.texto-fila:last-child {
+  border-bottom: 0;
+}
+
+.texto-fila code {
+  font-size: 0.85rem;
+}
+
+.opcion-quiz {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  margin-block-end: var(--esp-2);
+}
+
+.opcion-quiz .input:not(.orden-opcion) {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.orden-opcion {
+  inline-size: 5rem;
+}
