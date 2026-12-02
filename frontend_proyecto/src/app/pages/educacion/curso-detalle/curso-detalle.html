@@ -123,11 +123,11 @@
             </div>
           }
 
-          <button type="button" class="btn btn--play" (click)="comenzar()">
+          <button type="button" class="btn btn--play" [disabled]="curso.lecciones.length === 0" (click)="comenzar()">
             <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
               <path d="M8 5.5v13l11-6.5-11-6.5z" fill="currentColor" />
             </svg>
-            {{ textoAccion() }}
+            {{ curso.lecciones.length ? textoAccion() : 'Clases pendientes de publicación' }}
           </button>
 
           @if (curso.progreso === 100 && curso.certificado) {

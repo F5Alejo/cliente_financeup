@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Curso, EscuelaCursos, OpcionFiltro } from './educacion.model';
 import { EducacionService } from '../../../services/educacion';
+import { TextosEducacionService } from '../../../services/textos-educacion';
 import { AuthService } from '../../../services/auth';
 import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
 import { IconComponent } from '../../../shared/components/icon/icon';
@@ -26,6 +27,9 @@ const MIS_CURSOS_INICIALES = 6;
 export class EducacionComponent implements OnInit {
   private educacionService = inject(EducacionService);
   private route = inject(ActivatedRoute);
+  /** Textos del encabezado que el admin puede cambiar (con respaldo si el MID no responde). */
+  readonly textos = inject(TextosEducacionService);
+  readonly palabrasRotan = computed(() => this.textos.lineas('educacion.banda.palabras'));
 
   readonly cargando = this.educacionService.cargando;
   readonly error = this.educacionService.error;
@@ -42,6 +46,7 @@ export class EducacionComponent implements OnInit {
     if (escuela) {
       this.escuelaActiva.set(escuela);
     }
+    this.textos.cargar();
     this.cargar();
   }
 
