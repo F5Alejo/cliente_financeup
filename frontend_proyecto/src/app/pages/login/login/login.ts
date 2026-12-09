@@ -41,6 +41,12 @@ export class LoginComponent {
   /** Token temporal que da el MID en el paso 1; se usa para verificar o reenviar el código. */
   private tokenVerificacion = '';
 
+  /**
+   * true si el código es del registro: la cuenta todavía no existe y se crea al
+   * confirmarlo (rutas /registro/...). false si es el código del login (/login/...).
+   */
+  private vieneDelRegistro = false;
+
   constructor() {
     // Si el usuario marcó "Recordar mi correo" antes, precargamos su correo
     const emailGuardado = localStorage.getItem('financeup_email');
@@ -49,11 +55,12 @@ export class LoginComponent {
       this.rememberMe = true;
     }
 
-    // Viene del registro: la cuenta se confirma con el código que llegó al correo
+    // Viene del registro: la cuenta se crea cuando escriba el código que llegó al correo
     const confirmar = (history.state as { confirmar?: RegistroPorConfirmar } | null)?.confirmar;
     if (confirmar?.tokenVerificacion) {
       this.email = confirmar.email;
       this.tokenVerificacion = confirmar.tokenVerificacion;
+      this.vieneDelRegistro = true;
       this.stage.set('verificacion');
       this.toastService.info(confirmar.mensaje);
     }
@@ -77,6 +84,7 @@ export class LoginComponent {
         }
         this.tokenVerificacion = resultado.tokenVerificacion;
         console.log('[FinanceUp] login.ts: el MID pidió código → stage = verificacion; tokenVerificacion guardado en memoria (no en storage)');
+        this.vieneDelRegistro = false;
         this.codigo = '';
         this.stage.set('verificacion');
         this.toastService.info(resultado.mensaje);
@@ -95,7 +103,12 @@ export class LoginComponent {
     this.cargando.set(true);
     console.log('[FinanceUp] login.ts verificarCodigo() → POST /login/verificar con tokenVerificacion + codigo de', this.codigo.trim().length, 'dígitos');
 
-    this.authService.verificarCodigo(this.tokenVerificacion, this.codigo.trim()).subscribe({
+    // Registro: el MID crea la cuenta al confirmar. Login: la cuenta ya existe.
+    const verificar = this.vieneDelRegistro
+      ? this.authService.verificarRegistro(this.tokenVerificacion, this.codigo.trim())
+      : this.authService.verificarCodigo(this.tokenVerificacion, this.codigo.trim());
+
+    verificar.subscribe({
       next: (usuario) => {
         this.cargando.set(false);
         this.entrar(usuario);
@@ -123,7 +136,11 @@ export class LoginComponent {
 
   reenviarCodigo(): void {
     console.log('[FinanceUp] login.ts reenviarCodigo() → POST /login/reenviar');
-    this.authService.reenviarCodigo(this.tokenVerificacion).subscribe({
+    const reenviar = this.vieneDelRegistro
+      ? this.authService.reenviarCodigoRegistro(this.tokenVerificacion)
+      : this.authService.reenviarCodigo(this.tokenVerificacion);
+
+    reenviar.subscribe({
       next: (respuesta) => this.toastService.info(respuesta.mensaje),
       error: (error) => this.toastService.error(mensajeDeError(error)),
     });
@@ -133,6 +150,7 @@ export class LoginComponent {
     this.stage.set('credenciales');
     this.errorMessage.set('');
     this.tokenVerificacion = '';
+    this.vieneDelRegistro = false;
     this.codigo = '';
   }
 

@@ -1,3 +1,4 @@
+// GUÍA: animación de la pastilla que se desliza en los filtros (Todo / Ingresos / Gastos).
 import { afterNextRender, DestroyRef, Directive, ElementRef, inject } from '@angular/core';
 
 /**

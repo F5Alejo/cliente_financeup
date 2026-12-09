@@ -1,3 +1,4 @@
+// GUÍA: convierte 1200000 en "$ 1.200.000" en el HTML ( | moneda ).
 import { Pipe, PipeTransform } from '@angular/core';
 
 const FORMATO_COP = new Intl.NumberFormat('es-CO', {

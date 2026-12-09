@@ -176,8 +176,24 @@ export class AuthService {
   }
 
   /**
-   * Crea la cuenta en el MID. Responde con la sesión iniciada o, con los códigos
-   * por correo prendidos, con el código para confirmar el correo (paso 2 del login).
+   * Registro, paso 2: con el código correcto el MID recién ahí crea la cuenta
+   * (antes solo guardó un registro pendiente) y entrega la sesión.
+   */
+  verificarRegistro(tokenVerificacion: string, codigo: string): Observable<Usuario> {
+    return this.http
+      .post<SesionMid>(`${API_URL}/registro/verificar`, { token_verificacion: tokenVerificacion, codigo })
+      .pipe(map((sesion) => this.guardarSesion(sesion)));
+  }
+
+  /** Botón "Reenviar código" cuando se viene del registro. */
+  reenviarCodigoRegistro(tokenVerificacion: string): Observable<Mensaje> {
+    return this.http.post<Mensaje>(`${API_URL}/registro/reenviar`, { token_verificacion: tokenVerificacion });
+  }
+
+  /**
+   * Registro, paso 1. Sin códigos por correo el MID crea la cuenta y responde con la
+   * sesión. Con códigos guarda un registro pendiente y pide el código
+   * (se confirma con verificarRegistro; la cuenta se crea en ese momento).
    */
   registrar(datos: DatosRegistro): Observable<ResultadoLogin> {
     return this.http

@@ -1,3 +1,4 @@
+// GUÍA: gráfica de línea (saldo o portafolio en el tiempo).
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { pasoLimpio, pesos, pesosCortos } from './comun';
 import { AlEntrarDirective } from '../movimiento/al-entrar.directive';
