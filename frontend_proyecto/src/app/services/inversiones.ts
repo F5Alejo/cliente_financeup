@@ -61,6 +61,7 @@ export class InversionesService {
     this.cargando.set(true);
     this.error.set('');
 
+    console.log(`[FinanceUp] inversiones.ts cargar(): GET /inversiones/usuario/${id}`);
     this.http.get<RespuestaInversiones>(`${API_URL}/inversiones/usuario/${id}`).subscribe({
       next: (datos) => {
         this.inversiones.set(datos.inversiones ?? []);
@@ -98,6 +99,7 @@ export class InversionesService {
   }
 
   agregarInversion(datos: NuevaInversion): Observable<Inversion> {
+    console.log('[FinanceUp] inversiones.ts agregarInversion(): POST /inversiones');
     return this.http.post<Inversion>(`${API_URL}/inversiones`, datos).pipe(
       tap((nueva) => this.inversiones.update((lista) => [...lista, nueva])),
     );

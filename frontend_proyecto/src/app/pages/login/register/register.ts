@@ -150,6 +150,7 @@ export class RegisterComponent {
 
     const { nombre, apellido, correo, fechaNacimiento, password } = this.registerForm.value;
     this.cargando.set(true);
+    console.log('[FinanceUp] register.ts registroUsuario() → AuthService.registrar → POST /registro; campos enviados: nombre, apellido, email, contrasena, fecha_nacimiento (+ acepta_terminos y version_politica desde auth.ts)');
 
     // El MID crea el usuario, su contraseña y su rol. Responde con la sesión iniciada
     // o, con los códigos por correo prendidos, pide el código para confirmar el correo
@@ -164,6 +165,7 @@ export class RegisterComponent {
       .subscribe({
         next: (resultado) => {
           this.cargando.set(false);
+          console.log('[FinanceUp] register.ts: respuesta del MID tipo =', resultado.tipo);
           if (resultado.tipo === 'codigo') {
             const confirmar: RegistroPorConfirmar = {
               email: correo,

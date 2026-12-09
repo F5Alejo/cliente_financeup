@@ -66,6 +66,7 @@ export class LoginComponent {
     if (this.cargando()) return;
     this.errorMessage.set('');
     this.cargando.set(true);
+    console.log('[FinanceUp] login.ts login() → AuthService.iniciarSesion, campos: email, password (no se imprime)');
 
     this.authService.iniciarSesion(this.email.trim(), this.password).subscribe({
       next: (resultado) => {
@@ -75,6 +76,7 @@ export class LoginComponent {
           return;
         }
         this.tokenVerificacion = resultado.tokenVerificacion;
+        console.log('[FinanceUp] login.ts: el MID pidió código → stage = verificacion; tokenVerificacion guardado en memoria (no en storage)');
         this.codigo = '';
         this.stage.set('verificacion');
         this.toastService.info(resultado.mensaje);
@@ -91,6 +93,7 @@ export class LoginComponent {
     if (this.cargando()) return;
     this.errorMessage.set('');
     this.cargando.set(true);
+    console.log('[FinanceUp] login.ts verificarCodigo() → POST /login/verificar con tokenVerificacion + codigo de', this.codigo.trim().length, 'dígitos');
 
     this.authService.verificarCodigo(this.tokenVerificacion, this.codigo.trim()).subscribe({
       next: (usuario) => {
@@ -108,6 +111,7 @@ export class LoginComponent {
 
   /** Sesión lista: recuerda el correo si se pidió y lleva a cada quien a su inicio. */
   private entrar(usuario: Usuario): void {
+    console.log('[FinanceUp] login.ts entrar(): rememberMe =', this.rememberMe, '→ localStorage financeup_email;', 'la sesión ya está en sessionStorage financeup_user');
     if (this.rememberMe) {
       localStorage.setItem('financeup_email', this.email.trim());
     } else {
@@ -118,6 +122,7 @@ export class LoginComponent {
   }
 
   reenviarCodigo(): void {
+    console.log('[FinanceUp] login.ts reenviarCodigo() → POST /login/reenviar');
     this.authService.reenviarCodigo(this.tokenVerificacion).subscribe({
       next: (respuesta) => this.toastService.info(respuesta.mensaje),
       error: (error) => this.toastService.error(mensajeDeError(error)),
