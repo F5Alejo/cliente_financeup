@@ -537,7 +537,7 @@ export class LibroMayorComponent {
     hoja['!ref'] = `A1:S${ultimaFila}`;
 
     XLSX.utils.book_append_sheet(libro, hoja, 'Control de finanzas');
-    XLSX.writeFile(libro, 'control-de-tus-finanzas.xlsx');
+    XLSX.writeFile(libro, 'plantilla-control-finanzas.xlsx');
   }
 
   /** ============================================================
