@@ -222,7 +222,6 @@ export class HomeComponent {
 
   /** Botón principal (hero y cierre): a finanzas con sesión, a registro sin ella. */
   onEmpezar(): void {
-    console.log('[FinanceUp] home onEmpezar(): autenticado =', this.autenticado, '→', this.autenticado ? '/finanzas' : '/register');
     this.router.navigate([this.autenticado ? '/finanzas' : '/register']);
   }
 
