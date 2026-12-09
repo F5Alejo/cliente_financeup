@@ -59,6 +59,7 @@ export class RecuperarContrasena {
     }
 
     this.cargando.set(true);
+    console.log('[FinanceUp] recuperar-contrasena.ts enviarCodigo() → POST /recuperar-contrasena {email}; el MID responde igual exista o no el correo');
     this.authService.pedirCodigoRecuperacion(this.email.trim()).subscribe({
       next: () => {
         this.cargando.set(false);
@@ -93,6 +94,7 @@ export class RecuperarContrasena {
     }
 
     this.cargando.set(true);
+    console.log('[FinanceUp] recuperar-contrasena.ts guardarPassword() → PUT /recuperar-contrasena {email, codigo, contrasena_nueva}; validaciones del cliente ya pasaron');
     this.authService.restablecerContrasena(this.email.trim(), this.codigo.trim(), this.nuevaPassword).subscribe({
       next: () => {
         this.cargando.set(false);

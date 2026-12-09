@@ -260,6 +260,7 @@ export class EducacionService {
     this.cargando.set(true);
     this.error.set('');
 
+    console.log('[FinanceUp] GET /cursos');
     this.http.get<EscuelaMid[]>(`${API_URL}/cursos`).subscribe({
       next: (escuelas) => {
         this.catalogo.set(
@@ -295,6 +296,7 @@ export class EducacionService {
 
     this.cargandoAvance.set(true);
     this.errorAvance.set('');
+    console.log('[FinanceUp] GET /progreso-educativo/:id');
     this.consultaAvance = this.http.get<ProgresoMid>(`${API_URL}/progreso-educativo/${id}`).subscribe({
       next: (progreso) => {
         this.avanceCargado.set(new Map(progreso.modulos.map((m) => [m.id_modulo, m.porcentaje])));
@@ -330,11 +332,13 @@ export class EducacionService {
 
   /** Detalle con lecciones; con sesión marca las que el usuario ya completó. */
   cargarCurso(id: number): Observable<Curso> {
+    console.log('[FinanceUp] GET /cursos/:id');
     const usuario = this.idUsuario ? `?usuario=${this.idUsuario}` : '';
     return this.http.get<CursoMid>(`${API_URL}/cursos/${id}${usuario}`).pipe(map(aCurso));
   }
 
   obtenerClase(id: number): Observable<Clase> {
+    console.log('[FinanceUp] GET /clase/:id');
     return this.http.get<ClaseMid>(`${API_URL}/clase/${id}`).pipe(
       map((clase) => ({
         id: clase.id,
@@ -353,6 +357,7 @@ export class EducacionService {
 
   /** Marca la clase como vista; el MID recalcula el % del curso. */
   completarLeccion(leccionId: number): Observable<AvanceCurso> {
+    console.log('[FinanceUp] POST /clase/:id/completar');
     return this.http
       .post<{ id_curso: number; lecciones_completadas: number; lecciones_totales: number; porcentaje: number }>(
         `${API_URL}/clase/${leccionId}/completar`,
@@ -375,6 +380,7 @@ export class EducacionService {
 
   /** El MID solo lo entrega si el curso da certificado y va al 100%. */
   emitirCertificado(cursoId: number): Observable<Certificado> {
+    console.log('[FinanceUp] POST /certificado');
     return this.http
       .post<{ codigo: string; estudiante: string; curso: string; duracion: string; fecha_emision: string }>(
         `${API_URL}/certificado`,

@@ -135,6 +135,7 @@ export class HeaderComponent {
   }
 
   cerrarSesion(): void {
+    console.log('[FinanceUp] header cerrarSesion(): POST /logout y se borra sessionStorage financeup_user');
     this.authService.cerrarSesion();
     this.toastService.info('Sesión cerrada correctamente.');
     this.router.navigateByUrl('/login');

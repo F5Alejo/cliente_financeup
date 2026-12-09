@@ -85,6 +85,7 @@ export class FinanzasService {
   cargar(): void {
     const id = this.auth.obtenerUsuario()?.id;
     if (!id) return;
+    console.log(`[FinanceUp] finanzas.ts cargar(): GET /movimientos/usuario/${id}`);
     this.cargando.set(true);
     this.error.set('');
 
@@ -101,6 +102,7 @@ export class FinanzasService {
   }
 
   agregarMovimiento(datos: Omit<Movimiento, 'id'>): Observable<Movimiento> {
+    console.log('[FinanceUp] finanzas.ts agregarMovimiento(): POST /movimientos');
     return this.http.post<Movimiento>(`${API_URL}/movimientos`, datos).pipe(
       tap((nuevo) => this.movimientos.update((lista) => [...lista, nuevo])),
     );
@@ -116,12 +118,14 @@ export class FinanzasService {
 
   /** El PUT reemplaza el movimiento entero: hay que mandar todos sus datos. */
   editarMovimiento(id: number, datos: Omit<Movimiento, 'id'>): Observable<Movimiento> {
+    console.log(`[FinanceUp] finanzas.ts editarMovimiento(): PUT /movimientos/${id}`);
     return this.http.put<Movimiento>(`${API_URL}/movimientos/${id}`, datos).pipe(
       tap((editado) => this.movimientos.update((lista) => lista.map((m) => (m.id === id ? editado : m)))),
     );
   }
 
   eliminarMovimiento(id: number): Observable<unknown> {
+    console.log(`[FinanceUp] finanzas.ts eliminarMovimiento(): DELETE /movimientos/${id}`);
     return this.http.delete(`${API_URL}/movimientos/${id}`).pipe(
       tap(() => this.movimientos.update((lista) => lista.filter((m) => m.id !== id))),
     );
