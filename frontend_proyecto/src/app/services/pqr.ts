@@ -159,6 +159,7 @@ export class PqrService {
       return;
     }
 
+    console.log('[FinanceUp] GET /pqr/usuario');
     this.cargarLista(`${API_URL}/pqr/usuario/${idUsuario}`, (lista) => this.misPqr.set(lista));
   }
 
@@ -167,6 +168,7 @@ export class PqrService {
   }
 
   verPqr(radicado: string): Observable<DetallePqr> {
+    console.log('[FinanceUp] GET /pqr/radicado');
     return this.http.get<DetalleMid>(`${API_URL}/pqr/radicado/${encodeURIComponent(radicado)}`).pipe(
       map((d) => ({
         ...aPqr(d),
@@ -182,6 +184,7 @@ export class PqrService {
    * el proyecto no tiene dónde almacenar archivos, por eso la ruta va vacía.
    */
   radicarPqr(datos: DatosPqr): Observable<{ idPqr: number; radicado: string }> {
+    console.log('[FinanceUp] POST /pqr');
     const cuerpo = {
       id_usuario: this.authService.obtenerUsuario()?.id,
       titulo: datos.titulo,
@@ -203,6 +206,7 @@ export class PqrService {
 
   /** El dueño escribe en su PQR. El MID no le deja cambiar el estado. */
   responder(idPqr: number, mensaje: string): Observable<unknown> {
+    console.log('[FinanceUp] POST /pqr/respuesta');
     return this.http.post(`${API_URL}/pqr/${idPqr}/respuesta`, { mensaje });
   }
 

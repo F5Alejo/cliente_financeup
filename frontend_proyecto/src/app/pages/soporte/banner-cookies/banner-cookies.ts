@@ -36,6 +36,7 @@ export class BannerCookiesComponent {
   }
 
   private guardar(eleccion: string): void {
+    console.log('[FinanceUp] banner-cookies guardar(): localStorage financeup_cookies =', eleccion);
     localStorage.setItem(CLAVE_COOKIES, eleccion);
     this.toastService.success('Guardamos tu preferencia de cookies.');
     this.router.navigate(['/']);

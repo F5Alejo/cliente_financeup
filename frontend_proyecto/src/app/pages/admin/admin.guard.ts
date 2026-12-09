@@ -20,5 +20,6 @@ export const adminGuard: CanActivateChildFn = (ruta) => {
   }
 
   const permiso: string | undefined = ruta.data['permiso'];
+  console.log('[FinanceUp] adminGuard: permiso pedido', permiso ?? '(ninguno)', '→', !permiso || authService.puede(permiso));
   return !permiso || authService.puede(permiso) ? true : router.parseUrl('/admin');
 };
