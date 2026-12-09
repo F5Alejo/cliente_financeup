@@ -25,7 +25,6 @@ export class PreguntasFrecuentesService {
   cargar(): void {
     if (this.preguntas().length > 0 || this.cargando()) return;
 
-    console.log('[FinanceUp] GET /preguntas-frecuentes');
     this.cargando.set(true);
     this.error.set('');
 

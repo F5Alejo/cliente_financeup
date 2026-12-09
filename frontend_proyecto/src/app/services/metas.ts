@@ -58,7 +58,6 @@ export class MetasService {
     this.cargando.set(true);
     this.error.set('');
 
-    console.log(`[FinanceUp] metas.ts cargar(): GET /metas/usuario/${id}`);
     this.http.get<RespuestaMetas>(`${API_URL}/metas/usuario/${id}`).subscribe({
       next: (datos) => {
         this.metas.set((datos.metas ?? []).map(limpiar));
@@ -72,7 +71,6 @@ export class MetasService {
   }
 
   agregarMeta(datos: NuevaMeta): Observable<Meta> {
-    console.log('[FinanceUp] metas.ts agregarMeta(): POST /metas');
     return this.http.post<Meta>(`${API_URL}/metas`, datos).pipe(
       map(limpiar),
       tap((nueva) => this.metas.update((lista) => [...lista, nueva])),
@@ -97,7 +95,6 @@ export class MetasService {
 
   /** Suma un abono a lo ahorrado (PUT /metas/:id/abono) y recalcula el porcentaje. */
   abonar(meta: Meta, valor: number): Observable<Meta> {
-    console.log(`[FinanceUp] metas.ts abonar(): PUT /metas/${meta.id}/abono`);
     return this.http
       .put<{ actual: number; objetivo: number }>(`${API_URL}/metas/${meta.id}/abono`, { valor })
       .pipe(
@@ -113,7 +110,6 @@ export class MetasService {
   }
 
   eliminarMeta(id: number): Observable<unknown> {
-    console.log(`[FinanceUp] metas.ts eliminarMeta(): DELETE /metas/${id}`);
     return this.http.delete(`${API_URL}/metas/${id}`).pipe(
       tap(() => this.metas.update((lista) => lista.filter((m) => m.id !== id))),
     );

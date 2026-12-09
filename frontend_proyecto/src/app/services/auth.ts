@@ -153,7 +153,6 @@ export class AuthService {
 
   /** Login, paso 1: el MID revisa correo y contraseña y envía un código al correo. */
   iniciarSesion(email: string, contrasena: string): Observable<ResultadoLogin> {
-    console.log('[FinanceUp] AuthService.iniciarSesion → POST', `${API_URL}/login`, { email });
     return this.http.post<RespuestaLogin>(`${API_URL}/login`, { email, contrasena }).pipe(
       map((respuesta): ResultadoLogin =>
         respuesta.requiere_codigo === false
@@ -223,7 +222,6 @@ export class AuthService {
       debeAceptarPolitica: sesion.rol !== 'admin' && !!sesion.debe_aceptar_politica,
     };
     this.usuarioActual = usuario;
-    console.log('[FinanceUp] guardarSesion → sessionStorage["' + STORAGE_KEY + '"]', usuario);
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(usuario));
     return usuario;
   }
@@ -367,7 +365,6 @@ export class AuthService {
   /** Borra la sesión guardada en el navegador (sin llamar al MID). */
   borrarSesion(): void {
     this.usuarioActual = null;
-    console.log('[FinanceUp] borrarSesion → se quita sessionStorage["' + STORAGE_KEY + '"]');
     sessionStorage.removeItem(STORAGE_KEY);
   }
 }
