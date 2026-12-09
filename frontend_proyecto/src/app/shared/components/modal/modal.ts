@@ -1,3 +1,4 @@
+// GUÍA: ventana emergente (modal), ej. la de importar Excel.
 import { AfterViewInit, Component, ElementRef, OnDestroy, input, output, viewChild } from '@angular/core';
 import { IconComponent } from '../icon/icon';
 

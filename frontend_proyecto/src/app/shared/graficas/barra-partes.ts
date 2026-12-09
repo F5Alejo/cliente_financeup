@@ -1,3 +1,4 @@
+// GUÍA: gráfica de barra dividida en partes (gasto por categoría).
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { COLOR_OTROS, PALETA_CATEGORICA, pesos } from './comun';
 import { AlEntrarDirective } from '../movimiento/al-entrar.directive';

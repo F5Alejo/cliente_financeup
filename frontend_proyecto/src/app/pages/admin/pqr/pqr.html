@@ -83,7 +83,7 @@
         <div class="full"><dt>Descripción</dt><dd>{{ m.pqr.descripcion }}</dd></div>
         @if (detalle(); as d) {
           @if (d.adjuntos.length) {
-            <div class="full"><dt>Adjuntos</dt><dd>@for (a of d.adjuntos; track a.nombre) { {{ a.nombre }}@if (!$last) {, } }</dd></div>
+            <div class="full"><dt>Adjuntos</dt><dd>@for (a of d.adjuntos; track a.nombre) { <span>{{ a.nombre }}</span> @if (a.id) { <button type="button" class="btn btn-secondary" (click)="abrirAdjunto(a)">Ver archivo</button> } @if (!$last) {, } }</dd></div>
           }
           <div class="full">
             <dt>Conversación</dt>

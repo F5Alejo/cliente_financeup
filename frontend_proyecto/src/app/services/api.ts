@@ -1,3 +1,4 @@
+// GUÍA: dirección del MID (API_URL) y mensajeDeError(): convierte errores del MID en texto.
 import { HttpErrorResponse } from '@angular/common/http';
 import { environment } from '../../environments/environment';
 

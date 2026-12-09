@@ -1,3 +1,4 @@
+// GUÍA: bloques grises que se ven mientras carga.
 import { Component, Input } from '@angular/core';
 
 /**

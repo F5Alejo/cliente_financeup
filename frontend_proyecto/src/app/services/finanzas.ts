@@ -1,3 +1,4 @@
+// GUÍA: SERVICE: habla con el MID por los movimientos (/movimientos) y guarda la lista.
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';

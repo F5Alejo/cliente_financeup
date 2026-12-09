@@ -3,7 +3,7 @@ import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { DetallePqr, PqrService } from '../../../services/pqr';
+import { AdjuntoPqr, DetallePqr, PqrService } from '../../../services/pqr';
 import { mensajeDeError } from '../../../services/api';
 import { ToastService } from '../../../shared/services/toast';
 import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
@@ -79,6 +79,30 @@ export class VerPqrComponent {
   tamano(bytes: number): string {
     if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
     return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  }
+
+  abrirAdjunto(archivo: AdjuntoPqr): void {
+    // Abrir la pestaña en el gesto del usuario para que no bloquee el visor tras la respuesta HTTP.
+    const vista = window.open('about:blank', '_blank');
+    if (vista) vista.opener = null;
+    this.pqrService.descargarAdjunto(archivo.id).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        if (vista) {
+          vista.location.href = url;
+        } else {
+          const enlace = document.createElement('a');
+          enlace.href = url;
+          enlace.download = archivo.nombre;
+          enlace.click();
+        }
+        window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      },
+      error: (error) => {
+        vista?.close();
+        this.toastService.error(mensajeDeError(error));
+      },
+    });
   }
 
   /** Una PQR cerrada o rechazada ya no recibe mensajes. */

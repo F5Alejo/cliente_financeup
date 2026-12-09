@@ -1,3 +1,4 @@
+// GUÍA: pega el token a cada petición al MID; si responde 401, cierra la sesión.
 import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';

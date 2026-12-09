@@ -1,3 +1,4 @@
+// GUÍA: efecto de luz que sigue al mouse sobre las tarjetas.
 import { DOCUMENT } from '@angular/common';
 import { Directive, ElementRef, inject } from '@angular/core';
 

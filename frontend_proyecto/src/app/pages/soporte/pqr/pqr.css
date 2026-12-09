@@ -267,6 +267,11 @@ app-banda-seccion {
   min-width: 0;
 }
 
+/* El radicado usa todo el ancho para no invadir la fecha en tarjetas angostas. */
+.pqr-card__data > div:first-child {
+  grid-column: 1 / -1;
+}
+
 .pqr-card__data dt {
   margin: 0 0 3px;
   font-size: 12.5px;
@@ -280,6 +285,12 @@ app-banda-seccion {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--tinta);
+  overflow-wrap: anywhere;
+}
+
+.pqr-card__radicado {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
   overflow-wrap: anywhere;
 }
 
