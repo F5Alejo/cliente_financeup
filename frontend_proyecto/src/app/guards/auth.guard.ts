@@ -7,7 +7,6 @@ export const authGuard: CanActivateFn = () => {
   const authService = inject(AuthService);
   const router = inject(Router);
   const usuario = authService.obtenerUsuario();
-  console.log('[FinanceUp] authGuard: ¿hay sesión?', !!usuario);
 
   if (!usuario) {
     return router.parseUrl('/login');
