@@ -494,7 +494,6 @@ export class AlianzasService {
   readonly errorSolicitudes = signal('');
 
   cargarOfertas(): void {
-    console.log('[FinanceUp] GET /ofertas');
     this.cargando.set(true);
     this.error.set('');
 
@@ -512,7 +511,6 @@ export class AlianzasService {
 
   /** Ficha de un producto con todo lo que muestra la página de detalle. */
   obtenerFicha(id: number): Observable<FichaOferta> {
-    console.log('[FinanceUp] GET /ofertas/' + id);
     return this.http.get<FichaMid>(`${API_URL}/ofertas/${id}`).pipe(
       map((f) => ({
         ...aOferta(f),
@@ -529,7 +527,6 @@ export class AlianzasService {
 
   /** Envía la solicitud de crédito del usuario. El MID valida monto, plazo y datos. */
   radicarSolicitud(datos: DatosSolicitud): Observable<SolicitudRadicada> {
-    console.log('[FinanceUp] POST /solicitud-credito');
     const cuerpo = {
       id_usuario: this.authService.obtenerUsuario()?.id,
       id_producto: datos.idProducto,
@@ -562,7 +559,6 @@ export class AlianzasService {
 
   /** Carga las solicitudes que radicó el usuario. Sin sesión no pide nada. */
   cargarMisSolicitudes(): void {
-    console.log('[FinanceUp] GET /solicitud-credito/usuario');
     const idUsuario = this.authService.obtenerUsuario()?.id;
     if (!idUsuario) {
       this.misSolicitudes.set([]);

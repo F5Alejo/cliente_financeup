@@ -15,12 +15,10 @@ export const tokenInterceptor: HttpInterceptorFn = (peticion, siguiente) => {
   const router = inject(Router);
   const token = auth.obtenerUsuario()?.token;
 
-  console.log('[FinanceUp] interceptor →', peticion.method, peticion.url, token ? 'con Bearer' : 'sin token');
   const conToken = token ? peticion.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : peticion;
 
   return siguiente(conToken).pipe(
     catchError((error) => {
-      console.log('[FinanceUp] interceptor ← error', error.status, peticion.url);
       if (error.status === 401 && token) {
         auth.borrarSesion();
         router.navigateByUrl('/login');
