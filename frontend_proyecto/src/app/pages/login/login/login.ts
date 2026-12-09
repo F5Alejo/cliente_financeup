@@ -73,6 +73,7 @@ export class LoginComponent {
     if (this.cargando()) return;
     this.errorMessage.set('');
     this.cargando.set(true);
+    console.log('[FinanceUp] login.ts login() → AuthService.iniciarSesion, campos: email, password (no se imprime)');
 
     this.authService.iniciarSesion(this.email.trim(), this.password).subscribe({
       next: (resultado) => {
@@ -82,6 +83,7 @@ export class LoginComponent {
           return;
         }
         this.tokenVerificacion = resultado.tokenVerificacion;
+        console.log('[FinanceUp] login.ts: el MID pidió código → stage = verificacion; tokenVerificacion guardado en memoria (no en storage)');
         this.vieneDelRegistro = false;
         this.codigo = '';
         this.stage.set('verificacion');
@@ -99,6 +101,7 @@ export class LoginComponent {
     if (this.cargando()) return;
     this.errorMessage.set('');
     this.cargando.set(true);
+    console.log('[FinanceUp] login.ts verificarCodigo() → POST /login/verificar con tokenVerificacion + codigo de', this.codigo.trim().length, 'dígitos');
 
     // Registro: el MID crea la cuenta al confirmar. Login: la cuenta ya existe.
     const verificar = this.vieneDelRegistro
@@ -121,6 +124,7 @@ export class LoginComponent {
 
   /** Sesión lista: recuerda el correo si se pidió y lleva a cada quien a su inicio. */
   private entrar(usuario: Usuario): void {
+    console.log('[FinanceUp] login.ts entrar(): rememberMe =', this.rememberMe, '→ localStorage financeup_email;', 'la sesión ya está en sessionStorage financeup_user');
     if (this.rememberMe) {
       localStorage.setItem('financeup_email', this.email.trim());
     } else {
@@ -131,6 +135,7 @@ export class LoginComponent {
   }
 
   reenviarCodigo(): void {
+    console.log('[FinanceUp] login.ts reenviarCodigo() → POST /login/reenviar');
     const reenviar = this.vieneDelRegistro
       ? this.authService.reenviarCodigoRegistro(this.tokenVerificacion)
       : this.authService.reenviarCodigo(this.tokenVerificacion);

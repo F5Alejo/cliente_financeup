@@ -160,6 +160,7 @@ export class PqrService {
       return;
     }
 
+    console.log('[FinanceUp] GET /pqr/usuario');
     this.cargarLista(`${API_URL}/pqr/usuario/${idUsuario}`, (lista) => this.misPqr.set(lista));
   }
 
@@ -168,6 +169,7 @@ export class PqrService {
   }
 
   verPqr(radicado: string): Observable<DetallePqr> {
+    console.log('[FinanceUp] GET /pqr/radicado');
     return this.http.get<DetalleMid>(`${API_URL}/pqr/radicado/${encodeURIComponent(radicado)}`).pipe(
       map((d) => ({
         ...aPqr(d),
@@ -180,6 +182,7 @@ export class PqrService {
 
   /** Envía la PQR y su archivo real como multipart/form-data; el MID valida y guarda el adjunto. */
   radicarPqr(datos: DatosPqr): Observable<{ idPqr: number; radicado: string }> {
+    console.log('[FinanceUp] POST /pqr');
     const cuerpo = new FormData();
     cuerpo.append('titulo', datos.titulo);
     cuerpo.append('tipo', codigoTipo(datos.tipo));
@@ -202,6 +205,7 @@ export class PqrService {
 
   /** El dueño escribe en su PQR. El MID no le deja cambiar el estado. */
   responder(idPqr: number, mensaje: string): Observable<unknown> {
+    console.log('[FinanceUp] POST /pqr/respuesta');
     return this.http.post(`${API_URL}/pqr/${idPqr}/respuesta`, { mensaje });
   }
 

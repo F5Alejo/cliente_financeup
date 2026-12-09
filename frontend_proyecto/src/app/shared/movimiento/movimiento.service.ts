@@ -31,6 +31,7 @@ export class MovimientoService {
 
   alternar(): void {
     this._pausado.update((pausado) => !pausado);
+    console.log('[FinanceUp] movimiento.service alternar(): pausado =', this._pausado(), '→ localStorage financeup_movimiento_pausado y <html class="sin-movimiento">');
     this.marcar();
     try {
       this.ventana?.localStorage.setItem(CLAVE, String(this._pausado()));
