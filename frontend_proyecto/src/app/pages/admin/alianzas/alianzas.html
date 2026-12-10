@@ -153,6 +153,10 @@
   </div>
 </section>
 
+<section class="card" aria-label="Ofertas retiradas">
+  <app-retirados titulo="Ofertas retiradas" [listar]="retirados" [reactivarFn]="reactivar" />
+</section>
+
 @if (modal(); as m) {
   @if (m.tipo === 'formulario') {
     <app-modal

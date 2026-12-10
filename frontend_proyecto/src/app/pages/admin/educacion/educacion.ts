@@ -3,6 +3,7 @@ import { AbstractControl, FormBuilder, FormsModule, ReactiveFormsModule, Validat
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { mensajeDeError } from '../../../services/api';
+import { RetiradosComponent } from '../retirados';
 import { EditorEscuelasComponent } from './editor-escuelas';
 import { EditorInstructoresComponent } from './editor-instructores';
 import { EditorTemarioComponent } from './editor-temario';
@@ -48,7 +49,7 @@ const MENSAJES_ERROR: Record<string, string> = {
 
 @Component({
   selector: 'app-admin-educacion',
-  imports: [EditorEscuelasComponent, EditorInstructoresComponent, EditorTemarioComponent, EditorTextosComponent, FormsModule, ReactiveFormsModule, IconComponent, KpiComponent, ModalComponent, RowMenuComponent, TablaAdminComponent, CeldaTablaDirective],
+  imports: [RetiradosComponent, EditorEscuelasComponent, EditorInstructoresComponent, EditorTemarioComponent, EditorTextosComponent, FormsModule, ReactiveFormsModule, IconComponent, KpiComponent, ModalComponent, RowMenuComponent, TablaAdminComponent, CeldaTablaDirective],
   templateUrl: './educacion.html',
   styleUrl: './educacion.css',
 })
@@ -56,6 +57,8 @@ export class AdminEducacionComponent {
   private educacionService = inject(EducacionService);
   private toastService = inject(ToastService);
   private router = inject(Router);
+  readonly retirados = () => this.educacionService.cursosRetirados();
+  readonly reactivar = (id: number) => this.educacionService.reactivarCurso(id);
   private fb = inject(FormBuilder).nonNullable;
 
   readonly niveles: NivelCurso[] = ['Básico', 'Intermedio', 'Avanzado'];

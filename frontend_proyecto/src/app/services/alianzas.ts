@@ -815,4 +815,15 @@ export class AlianzasService {
   retirarOferta(id: number): Observable<unknown> {
     return this.http.delete(`${API_URL}/admin/ofertas/${id}`).pipe(tap(() => this.cargarOfertas()));
   }
+
+  /** Ofertas retiradas de la vitrina, para poder reactivarlas. */
+  ofertasRetiradas() {
+    return this.http.get<any[]>(`${API_URL}/admin/ofertas/retirados`).pipe(
+      map((lista) => (lista ?? []).map((o) => ({ id: o.id as number, nombre: o.nombre as string, detalle: (o.familia ?? '') as string })))
+    );
+  }
+
+  reactivarOferta(id: number): Observable<unknown> {
+    return this.http.put(`${API_URL}/admin/ofertas/${id}/reactivar`, {}).pipe(tap(() => this.cargarOfertas()));
+  }
 }

@@ -12,6 +12,7 @@ import { AccionMenu, RowMenuComponent } from '../../../shared/components/row-men
 import { CeldaTablaDirective, ColumnaTabla, TablaAdminComponent } from '../../../shared/components/tabla-admin/tabla-admin';
 import { ToastService } from '../../../shared/services/toast';
 import { enlazarConShell } from '../../../shared/utils/lista';
+import { RetiradosComponent } from '../retirados';
 import { EditorAliadosComponent } from './editor-aliados';
 import { EditorFichaComponent } from './editor-ficha';
 import { EditorTextosAlianzasComponent } from './editor-textos-alianzas';
@@ -41,12 +42,14 @@ const MENSAJES_ERROR: Record<CampoConError, string> = {
 
 @Component({
   selector: 'app-admin-alianzas',
-  imports: [FormsModule, ReactiveFormsModule, MonedaPipe, IconComponent, KpiComponent, ModalComponent, RowMenuComponent, TablaAdminComponent, CeldaTablaDirective, EditorAliadosComponent, EditorFichaComponent, EditorTextosAlianzasComponent],
+  imports: [RetiradosComponent, FormsModule, ReactiveFormsModule, MonedaPipe, IconComponent, KpiComponent, ModalComponent, RowMenuComponent, TablaAdminComponent, CeldaTablaDirective, EditorAliadosComponent, EditorFichaComponent, EditorTextosAlianzasComponent],
   templateUrl: './alianzas.html',
   styleUrl: './alianzas.css',
 })
 export class AdminAlianzasComponent {
   private alianzasService = inject(AlianzasService);
+  readonly retirados = () => this.alianzasService.ofertasRetiradas();
+  readonly reactivar = (id: number) => this.alianzasService.reactivarOferta(id);
   private toastService = inject(ToastService);
   private fb = inject(FormBuilder).nonNullable;
 
