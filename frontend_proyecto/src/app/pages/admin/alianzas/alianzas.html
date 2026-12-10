@@ -286,13 +286,13 @@
       <button pie type="button" class="btn btn-secondary" (click)="cerrarModal()">Cancelar</button>
       <button pie type="submit" form="form-oferta" class="btn btn-primary" [disabled]="enviando()">{{ enviando() ? 'Guardando…' : m.oferta ? 'Guardar cambios' : 'Crear oferta' }}</button>
     </app-modal>
-  } @else if (m.tipo === 'ficha' && m.oferta) {
+  } @else if (m.tipo === 'ficha' && m.ficha) {
     <app-modal
-      [titulo]="'Ficha de ' + m.oferta.categoria"
-      [subtitulo]="'Detalles, tarifas y preguntas que ve el usuario en la ficha del producto de ' + m.oferta.aliado + '.'"
+      [titulo]="'Ficha de ' + m.ficha.categoria"
+      [subtitulo]="'Detalles, tarifas y preguntas que ve el usuario en la ficha del producto' + (m.ficha.aliado ? ' de ' + m.ficha.aliado : '') + '.'"
       ancho="lg"
       (cerrar)="cerrarModal()">
-      <app-editor-ficha [oferta]="m.oferta.id" />
+      <app-editor-ficha [oferta]="m.ficha.id" />
       <button pie type="button" class="btn btn-secondary" (click)="cerrarModal()">Cerrar</button>
     </app-modal>
   } @else if (m.oferta; as o) {
