@@ -74,6 +74,56 @@ describe('Clase', () => {
     expect(completar).toHaveBeenCalledWith(5);
   });
 
+  describe('lección video + lectura', () => {
+    const leccion = { id: 5, titulo: 'Gastos', tipo: 'Video + Lectura', duracionMin: 6, completada: false };
+    const montar = (detalle: object, completar = vi.fn(() => of({ porcentaje: 100 }))) => {
+      TestBed.configureTestingModule({
+        providers: [
+          provideRouter([]),
+          { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ cursoId: 7, leccionId: 5 })) } },
+          { provide: EducacionService, useValue: {
+            obtenerClase: () => of({ ...leccion, ...detalle }),
+            cargarCurso: () => of({ id: 7, titulo: 'Presupuesto', lecciones: [leccion], instructor: {}, progreso: 0 }),
+            completarLeccion: completar,
+            cargarAvance: () => {},
+          } },
+        ],
+      });
+      return { fixture: TestBed.createComponent(ClaseComponent), completar };
+    };
+
+    it('muestra el video y debajo el artículo con formato', async () => {
+      const { fixture } = montar({ urlVideo: 'https://media.example/clase.mp4', contenido: '## Idea\n\nAhorra **primero**.' });
+      await fixture.whenStable();
+      const raiz = fixture.nativeElement as HTMLElement;
+      expect(raiz.querySelector('video')).not.toBeNull();
+      expect(raiz.querySelector('.lectura h4')?.textContent).toBe('Idea');
+      expect(raiz.querySelector('.lectura strong')?.textContent).toBe('primero');
+    });
+
+    it('si el video falla, el artículo sigue visible y se puede marcar como vista', async () => {
+      const { fixture, completar } = montar({ urlVideo: 'https://media.example/roto.mp4', contenido: 'Texto del artículo.' });
+      await fixture.whenStable();
+      const raiz = fixture.nativeElement as HTMLElement;
+      raiz.querySelector('video')!.dispatchEvent(new Event('error'));
+      await fixture.whenStable();
+      expect(raiz.querySelector('video')).toBeNull();
+      expect(raiz.querySelector('.lectura')?.textContent).toContain('Texto del artículo.');
+      const boton = Array.from(raiz.querySelectorAll('app-boton')).find((b) => b.textContent?.includes('Marcar como vista'));
+      expect(boton).toBeDefined();
+      (boton!.querySelector('button') as HTMLButtonElement).click();
+      expect(completar).toHaveBeenCalledWith(5);
+    });
+
+    it('no ejecuta HTML ni enlaces javascript: del artículo', async () => {
+      const { fixture } = montar({ urlVideo: 'https://media.example/clase.mp4', contenido: '<script>alert(1)</script> [x](javascript:alert(1))' });
+      await fixture.whenStable();
+      const raiz = fixture.nativeElement as HTMLElement;
+      expect(raiz.querySelector('.lectura script')).toBeNull();
+      expect(raiz.querySelector('.lectura a')).toBeNull();
+    });
+  });
+
   it('construye iframes solo para proveedores permitidos y reconoce archivos con parámetros', () => {
     expect(recursoVideo('https://youtu.be/abcdefghijk')?.iframe).toBe('https://www.youtube-nocookie.com/embed/abcdefghijk');
     expect(recursoVideo('https://vimeo.com/123')?.iframe).toBe('https://player.vimeo.com/video/123');

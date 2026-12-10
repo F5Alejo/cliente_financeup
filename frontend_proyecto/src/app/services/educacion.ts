@@ -33,6 +33,7 @@ interface CursoMid {
   duracion: string;
   resumen_lecciones: string;
   certificado: boolean;
+  nota_minima?: number;
   descripcion: string;
   // En el catálogo el instructor es solo el nombre; en el detalle es un objeto
   instructor: string | { nombre: string; cargo: string; iniciales: string };
@@ -84,7 +85,12 @@ interface ClaseMid {
 
 const NIVELES: Record<string, NivelCurso> = { basico: 'Básico', intermedio: 'Intermedio', avanzado: 'Avanzado' };
 const FORMATOS: Record<string, FormatoCurso> = { video: 'Video', articulo: 'Artículo', quiz: 'Quiz' };
-const TIPOS: Record<string, TipoLeccion> = { video: 'Video', lectura: 'Lectura', quiz: 'Quiz' };
+const TIPOS: Record<string, TipoLeccion> = {
+  video: 'Video',
+  lectura: 'Lectura',
+  video_lectura: 'Video + Lectura',
+  quiz: 'Quiz',
+};
 
 /** Al revés: 'Básico' → 'basico', para mandarle al MID el código de la base. */
 const codigoDe = (tabla: Record<string, string>, texto: string) =>
@@ -95,7 +101,7 @@ export interface InstructorAdmin { Id: number; Nombre: string }
 export interface LeccionAdmin {
   id: number;
   titulo: string;
-  tipo: 'video' | 'lectura' | 'quiz';
+  tipo: 'video' | 'lectura' | 'video_lectura' | 'quiz';
   resumen: string;
   cuerpo: string;
   url_video: string;
@@ -116,6 +122,7 @@ export interface DatosCurso {
   portada: string;
   idInstructor: number;
   certificado: boolean;
+  notaMinima: number;
   idEscuela: number;
   titulo: string;
   descripcion: string;
@@ -208,6 +215,7 @@ function aCurso(curso: CursoMid): Curso {
     duracion: curso.duracion,
     resumenLecciones: curso.resumen_lecciones,
     certificado: curso.certificado,
+    notaMinima: curso.nota_minima ?? 70,
     descripcion: curso.descripcion,
     progreso: curso.progreso ?? 0,
     instructor,
@@ -447,6 +455,7 @@ export class EducacionService {
       contenido: datos.contenido.trim(),
       url_thumbnail: datos.portada.trim(),
       otorga_certificado: datos.certificado,
+      nota_minima: datos.notaMinima,
       titulo: datos.titulo.trim(),
       descripcion: datos.descripcion.trim(),
       categoria: datos.categoria,

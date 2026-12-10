@@ -113,6 +113,7 @@ export class AdminEducacionComponent {
     portada: ['', (control: AbstractControl) => !control.value || portadaValida(control.value) ? null : { portada: true }],
     idInstructor: [0],
     certificado: [false],
+    notaMinima: [70, [Validators.required, Validators.min(1), Validators.max(100)]],
   });
 
   totalCursos = computed(() => this.filas().length);
@@ -164,6 +165,7 @@ export class AdminEducacionComponent {
       portada: fila?.curso.portadaEditada ?? '',
       idInstructor: fila?.curso.idInstructor ?? 0,
       certificado: fila?.curso.certificado ?? false,
+      notaMinima: fila?.curso.notaMinima ?? 70,
       escuela: fila?.escuelaId ?? this.escuelas()[0]?.id ?? 0,
       titulo: fila?.curso.titulo ?? '',
       contenido: fila?.curso.contenido ?? '',

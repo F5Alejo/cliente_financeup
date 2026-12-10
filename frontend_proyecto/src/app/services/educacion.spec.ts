@@ -229,7 +229,7 @@ describe('EducacionService', () => {
 
   const DATOS_CURSO = {
     contenido: ' Intereses y cuotas ',
-    portada: '', idInstructor: 3, certificado: true,
+    portada: '', idInstructor: 3, certificado: true, notaMinima: 70,
     idEscuela: 1,
     titulo: '  Tarjetas sin sustos ',
     descripcion: 'Cómo usar la tarjeta',
@@ -240,7 +240,7 @@ describe('EducacionService', () => {
   };
   const CUERPO_CURSO = {
     contenido: 'Intereses y cuotas',
-    url_thumbnail: '', id_instructor: 3, otorga_certificado: true,
+    url_thumbnail: '', id_instructor: 3, otorga_certificado: true, nota_minima: 70,
     id_escuela: 1,
     titulo: 'Tarjetas sin sustos',
     descripcion: 'Cómo usar la tarjeta',
