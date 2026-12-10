@@ -18,15 +18,24 @@
     }
   </ul>
   <button class="btn btn-secondary" (click)="editarLeccion()">Añadir clase</button>
+  @if (!lecciones().some(l => l.activo)) {
+    <button class="btn btn-secondary" (click)="aplicarPlantilla()">Aplicar plantilla (video, lectura, video + lectura y quiz)</button>
+  }
   @if (leccion(); as d) {
     <form class="form-grid" #form="ngForm" (ngSubmit)="form.valid && guardarLeccion(d)">
       <label class="field">Título <input class="input" name="titulo" [(ngModel)]="d.titulo" required maxlength="200" /></label>
       <label class="field">Tipo <select class="input" name="tipo" [(ngModel)]="d.tipo">
-        <option value="video">Video</option><option value="lectura">Lectura</option><option value="quiz">Quiz</option>
+        <option value="video">Video</option><option value="lectura">Lectura</option><option value="video_lectura">Video + Lectura</option><option value="quiz">Quiz</option>
       </select></label>
       <label class="field full">Resumen <textarea class="input" name="resumen" [(ngModel)]="d.resumen"></textarea></label>
-      <label class="field full">Cuerpo de lectura <textarea class="input" name="cuerpo" rows="5" [(ngModel)]="d.cuerpo"></textarea></label>
-      <label class="field full">URL del video {{ d.tipo === 'video' ? '(obligatoria)' : '(opcional)' }} <input class="input" name="video" [required]="d.tipo === 'video'" [(ngModel)]="d.url_video" maxlength="500" /></label>
+      <label class="field full">Cuerpo de lectura {{ d.tipo === 'lectura' || d.tipo === 'video_lectura' ? '(obligatorio)' : '(opcional)' }}
+        <textarea class="input" name="cuerpo" rows="5" [required]="d.tipo === 'lectura' || d.tipo === 'video_lectura'" [(ngModel)]="d.cuerpo"></textarea>
+        <span class="field-hint">Admite # título, ## subtítulo, listas con -, **negrita**, *cursiva* y enlaces [texto](https://…).</span>
+      </label>
+      @if (d.cuerpo) {
+        <div class="field full">Vista previa<div class="vista-previa" [innerHTML]="vistaPrevia()"></div></div>
+      }
+      <label class="field full">URL del video {{ d.tipo === 'video' || d.tipo === 'video_lectura' ? '(obligatoria)' : '(opcional)' }} <input class="input" name="video" [required]="d.tipo === 'video' || d.tipo === 'video_lectura'" [(ngModel)]="d.url_video" maxlength="500" /></label>
       <label class="field">Duración en minutos <input class="input" type="number" name="minutos" min="0" required [(ngModel)]="d.minutos" /></label>
       <label class="field">Orden <input class="input" type="number" name="orden" min="1" required [(ngModel)]="d.orden" /></label>
       <label><input type="checkbox" name="activo" [(ngModel)]="d.activo" /> Clase activa</label>
