@@ -60,6 +60,7 @@
 }
 
 <div class="vitrina">
+  <aside class="lateral" aria-label="Filtrar productos">
   <!-- Familias de producto -->
   @if (familias().length > 2) {
     <div class="familias" role="group" aria-label="Tipo de producto">
@@ -118,6 +119,9 @@
       <button type="button" class="limpiar" (click)="limpiarFiltros()">Quitar filtros</button>
     }
   </section>
+  </aside>
+
+  <div class="principal">
 
   <!-- Solicitudes que ya radicó el usuario -->
   @let solicitudesEnCarga = cargandoSolicitudes() && !misSolicitudes().length;
@@ -420,4 +424,5 @@
       </section>
     }
   }
+  </div>
 </div>
