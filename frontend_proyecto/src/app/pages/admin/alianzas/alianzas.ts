@@ -25,11 +25,13 @@ interface ModalOferta {
   ficha?: { id: number; categoria: string; aliado: string };
 }
 
-type CampoConError = 'idAliado' | 'categoria' | 'tasaDesde' | 'montoMaximo' | 'ctaPrimaria' | 'promesa' | 'compatibilidad';
+type CampoConError = 'idAliado' | 'categoria' | 'tasaDesde' | 'tasaMaxima' | 'requisitosTexto' | 'montoMaximo' | 'ctaPrimaria' | 'promesa' | 'compatibilidad';
 
 const MENSAJES_ERROR: Record<CampoConError, string> = {
   idAliado: 'Elige el aliado.',
   categoria: 'Escribe el nombre del producto (mínimo 3 letras).',
+  tasaMaxima: 'Indica una tasa máxima entre 0 y 100.',
+  requisitosTexto: 'Escribe los requisitos de la oferta.',
   tasaDesde: 'La tasa va entre 0 y 100.',
   montoMaximo: 'El monto máximo debe ser cero o positivo.',
   ctaPrimaria: 'Indica el texto del botón principal.',
@@ -103,6 +105,8 @@ export class AdminAlianzasComponent {
     descripcion: [''],
     familia: ['Créditos' as FamiliaProducto],
     beneficio: this.fb.control<Beneficio | null>(null),
+    requisitosTexto: ['', [Validators.required, Validators.pattern(/\S/)]],
+    tasaMaxima: this.fb.control<number | null>(null, [Validators.required, Validators.min(0), Validators.max(100)]),
     tasaDesde: this.fb.control<number | null>(null, [Validators.min(0), Validators.max(100)]),
     montoMinimo: [0, Validators.min(0)],
     montoMaximo: [0, [Validators.required, Validators.min(0)]],
@@ -221,6 +225,8 @@ export class AdminAlianzasComponent {
       descripcion: oferta?.descripcion ?? '',
       familia: oferta?.familia ?? 'Créditos',
       beneficio: oferta?.beneficio ?? null,
+      requisitosTexto: oferta?.requisitosTexto ?? '',
+      tasaMaxima: oferta?.tasaMaxima ?? null,
       tasaDesde: oferta?.tasaDesde ?? null,
       montoMinimo: oferta?.montoMinimo ?? 0,
       montoMaximo: oferta?.montoMaximo ?? 0,
@@ -267,6 +273,17 @@ export class AdminAlianzasComponent {
     if (this.formulario.invalid || !valores.categoria.trim()) {
       this.formulario.markAllAsTouched();
       this.errorModal.set('Revisa los campos marcados.');
+      return;
+    }
+
+    if (valores.tasaDesde !== null && valores.tasaMaxima !== null && valores.tasaDesde > valores.tasaMaxima) {
+      this.errorModal.set('La tasa máxima no puede ser menor que la mínima.');
+      return;
+    }
+    const sinPlazo = valores.familia === 'Ahorro' && valores.plazoMinimo === 0 && valores.plazoMaximo === 0;
+    if (!sinPlazo && (!Number.isInteger(valores.plazoMinimo) || !Number.isInteger(valores.plazoMaximo) ||
+        valores.plazoMinimo < 1 || valores.plazoMaximo > 145)) {
+      this.errorModal.set('Indica un plazo entre 1 y 145 meses, o 0 y 0 para ahorro sin plazo.');
       return;
     }
 

@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { mensajeDeError } from '../../../services/api';
@@ -7,7 +7,7 @@ import { EditorEscuelasComponent } from './editor-escuelas';
 import { EditorInstructoresComponent } from './editor-instructores';
 import { EditorTemarioComponent } from './editor-temario';
 import { EditorTextosComponent } from './editor-textos';
-import { EducacionService, InstructorAdmin } from '../../../services/educacion';
+import { EducacionService, InstructorAdmin, portadaValida } from '../../../services/educacion';
 import { Curso, FormatoCurso, NivelCurso } from '../../educacion/educacion/educacion.model';
 import { IconComponent } from '../../../shared/components/icon/icon';
 import { KpiComponent } from '../../../shared/components/kpi/kpi';
@@ -101,12 +101,13 @@ export class AdminEducacionComponent {
   formulario = this.fb.group({
     escuela: [0, Validators.min(1)],
     titulo: ['', [Validators.required, Validators.minLength(3)]],
+    contenido: ['', [Validators.required, Validators.pattern(/\S/)]],
     descripcion: [''],
     categoria: ['fundamentos'],
     nivel: ['Básico' as NivelCurso],
     formato: ['Video' as FormatoCurso],
     duracion: [''],
-    portada: ['', Validators.pattern(/^\/?assets\/(?:[\w-]+\/)*[\w.-]+\.(?:webp|png|jpe?g|svg|gif|avif)$/i)],
+    portada: ['', (control: AbstractControl) => !control.value || portadaValida(control.value) ? null : { portada: true }],
     idInstructor: [0],
     certificado: [false],
   });
@@ -162,6 +163,7 @@ export class AdminEducacionComponent {
       certificado: fila?.curso.certificado ?? false,
       escuela: fila?.escuelaId ?? this.escuelas()[0]?.id ?? 0,
       titulo: fila?.curso.titulo ?? '',
+      contenido: fila?.curso.contenido ?? '',
       descripcion: fila?.curso.descripcion ?? '',
       categoria: fila?.curso.categoria || 'fundamentos',
       nivel: fila?.curso.nivel ?? 'Básico',

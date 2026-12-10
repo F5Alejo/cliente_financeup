@@ -204,6 +204,16 @@
           @if (errorDe('tasaDesde')) { <span class="field-error">{{ errorDe('tasaDesde') }}</span> }
         </div>
         <div class="field">
+          <label for="of-tasa-max">Tasa máxima (% E.A.)</label>
+          <input id="of-tasa-max" class="input" type="number" min="0" max="100" step="0.01" formControlName="tasaMaxima" />
+          @if (errorDe('tasaMaxima')) { <span class="field-error">{{ errorDe('tasaMaxima') }}</span> }
+        </div>
+        <div class="field full">
+          <label for="of-requisitos">Resumen de requisitos</label>
+          <textarea id="of-requisitos" class="input" rows="2" formControlName="requisitosTexto"></textarea>
+          @if (errorDe('requisitosTexto')) { <span class="field-error">{{ errorDe('requisitosTexto') }}</span> }
+        </div>
+        <div class="field">
           <label for="of-aprobacion">Tiempo de aprobación <span class="opcional">(opcional)</span></label>
           <input id="of-aprobacion" class="input" type="text" formControlName="aprobacion" placeholder="Ej. 24 horas" autocomplete="off" />
         </div>

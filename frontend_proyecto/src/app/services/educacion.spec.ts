@@ -92,7 +92,7 @@ describe('EducacionService', () => {
     expect(curso.progreso).toBe(0);
   });
 
-  it('un curso sin foto propia usa su ruta solo si es un archivo de la app', () => {
+  it('muestra portadas locales y externas y descarta protocolos distintos de HTTP', () => {
     crear(false);
     service.cargarCatalogo();
     const base = CATALOGO_MID[0].cursos[0];
@@ -101,14 +101,16 @@ describe('EducacionService', () => {
         ...CATALOGO_MID[0],
         cursos: [
           { ...base, id: 20, slug: 'nuevo-local', imagen: '/assets/cursos/nuevo.svg' },
+          { ...base, id: 22, slug: 'invalida', imagen: 'ftp://example.com/foto.jpg' },
           { ...base, id: 21, slug: 'nuevo-externo', imagen: 'https://example.com/thumb1.jpg' },
         ],
       },
     ]);
 
-    const [local, externo] = service.escuelas()[0].cursos;
+    const [local, invalida, externo] = service.escuelas()[0].cursos;
     expect(local.imagen).toBe('assets/cursos/nuevo.svg');
-    expect(externo.imagen).toBe('');
+    expect(externo.imagen).toBe('https://example.com/thumb1.jpg');
+    expect(invalida.imagen).toBe('');
   });
 
   it('con sesión suma el avance de cada curso (progreso-educativo)', () => {
@@ -226,6 +228,7 @@ describe('EducacionService', () => {
   // ---- Administración de cursos ----
 
   const DATOS_CURSO = {
+    contenido: ' Intereses y cuotas ',
     portada: '', idInstructor: 3, certificado: true,
     idEscuela: 1,
     titulo: '  Tarjetas sin sustos ',
@@ -236,6 +239,7 @@ describe('EducacionService', () => {
     duracion: '20 minutos',
   };
   const CUERPO_CURSO = {
+    contenido: 'Intereses y cuotas',
     url_thumbnail: '', id_instructor: 3, otorga_certificado: true,
     id_escuela: 1,
     titulo: 'Tarjetas sin sustos',
