@@ -36,14 +36,22 @@
         } @else if (iframe(); as fuente) {
           <iframe class="player" [src]="fuente" [title]="clase.titulo" allowfullscreen
             referrerpolicy="strict-origin-when-cross-origin"></iframe>
-        } @else {
+        } @else if (!esVideoLectura()) {
           <article class="lectura">
             @if (esVideo() && !clase.contenido) {
               <p>Video pendiente</p>
             } @else {
               <p class="lectura__tipo">{{ esVideo() ? 'Lectura' : clase.tipo }} · {{ clase.duracionMin }} min</p>
-              <p class="lectura__cuerpo">{{ clase.contenido || clase.resumen }}</p>
+              <div class="lectura__cuerpo" [innerHTML]="cuerpoHtml()"></div>
             }
+          </article>
+        }
+        @if (esVideoLectura()) {
+          <article class="lectura">
+            @if (!video()) {
+              <p>Video pendiente</p>
+            }
+            <div class="lectura__cuerpo" [innerHTML]="cuerpoHtml()"></div>
           </article>
         }
 
