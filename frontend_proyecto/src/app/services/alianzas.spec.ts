@@ -280,6 +280,7 @@ describe('AlianzasService', () => {
     descripcion: 'Para lo que necesites',
     familia: 'Créditos',
     beneficio: 'Cashback',
+    requisitosTexto: ' Documento vigente ', tasaMaxima: 4,
     tasaDesde: 1.2,
     montoMinimo: 1000000,
     montoMaximo: 50000000,
@@ -301,6 +302,7 @@ describe('AlianzasService', () => {
     descripcion: 'Para lo que necesites',
     familia: 'creditos',
     beneficio: 'cashback',
+    requisitos: 'Documento vigente', tasa_maxima: 4,
     tasa_desde: 1.2,
     monto_minimo: 1000000,
     monto_maximo: 50000000,
@@ -330,10 +332,10 @@ describe('AlianzasService', () => {
   it('carga los aliados para el formulario del admin', () => {
     crear(true);
     service.cargarAliados();
-    http.expectOne(`${API_URL}/admin/aliados`).flush([{ id: 3, nombre: 'Banco Andino', tipo: 'banco' }]);
+    http.expectOne(`${API_URL}/admin/aliados`).flush([{ id: 3, nombre: 'Banco Andino', ciudad: 'Cali', contacto: 'Ana', telefono: '5550100', email: 'ana@example.com', comision: 0, sitio_web: 'https://example.com', tipo: 'banco' }]);
 
     expect(service.aliados()).toEqual([
-      { id: 3, nombre: 'Banco Andino', tipo: 'Bancos', siglas: '', color: '', descripcion: '', urlLogo: '', activo: true },
+      { ciudad: 'Cali', contacto: 'Ana', telefono: '5550100', email: 'ana@example.com', comision: 0, sitioWeb: 'https://example.com', id: 3, nombre: 'Banco Andino', tipo: 'Bancos', siglas: '', color: '', descripcion: '', urlLogo: '', activo: true },
     ]);
   });
 
@@ -352,12 +354,13 @@ describe('AlianzasService', () => {
   it('guardar un aliado manda el tipo con el código de la base y recarga aliados y vitrina', () => {
     crear(true);
     service
-      .guardarAliado({ nombre: ' Banco Sur ', tipo: 'Fintech', siglas: 'bs', color: '#123456', descripcion: '', urlLogo: '', activo: true }, 9)
+      .guardarAliado({ ciudad: 'Cali', contacto: 'Ana', telefono: '5550100', email: 'ana@example.com', comision: 0, sitioWeb: 'https://example.com', nombre: ' Banco Sur ', tipo: 'Fintech', siglas: 'bs', color: '#123456', descripcion: '', urlLogo: '', activo: true }, 9)
       .subscribe();
 
     const peticion = http.expectOne(`${API_URL}/admin/aliados/9`);
     expect(peticion.request.method).toBe('PUT');
     expect(peticion.request.body).toEqual({
+      ciudad: 'Cali', contacto: 'Ana', telefono: '5550100', email: 'ana@example.com', comision: 0, sitio_web: 'https://example.com',
       nombre: 'Banco Sur',
       tipo: 'fintech',
       siglas: 'BS',

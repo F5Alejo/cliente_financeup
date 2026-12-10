@@ -21,6 +21,7 @@ import {
 // ------------------------------------------------------------
 
 interface CursoMid {
+  contenido: string | null;
   id_instructor?: number;
   id: number;
   slug: string;
@@ -111,6 +112,7 @@ export interface DetalleAdmin {
 }
 
 export interface DatosCurso {
+  contenido: string;
   portada: string;
   idInstructor: number;
   certificado: boolean;
@@ -155,7 +157,7 @@ function aLeccion(leccion: LeccionMid): Leccion {
  * Foto de cada curso por slug (CC0, `public/assets/img/educacion/`, créditos en
  * `assets/img/CREDITOS.md`). La base ya guarda estas rutas (migración
  * `10_imagenes_cursos.sql`); el mapa cubre una base sin esa migración. Un curso
- * nuevo sin foto aquí usa su ruta solo si es un archivo propio, nunca una externa.
+ * nuevo puede usar una imagen de assets o una URL HTTP o HTTPS.
  */
 const FOTOS: Record<string, string> = {
   'introduccion-finanzas-personales': 'introduccion',
@@ -171,12 +173,18 @@ const FOTOS: Record<string, string> = {
   'gestion-portafolio': 'portafolio',
 };
 
+export function portadaValida(ruta: string): boolean {
+  if (/^\/?assets\/(?:[\w-]+\/)*[\w.-]+\.(?:webp|png|jpe?g|svg|gif|avif)$/i.test(ruta)) return true;
+  if (!/^https?:\/\/[^/\s]/i.test(ruta) || /[\s\\]/.test(ruta)) return false;
+  return URL.canParse(ruta);
+}
+
 function imagenDelCurso(curso: CursoMid): string {
   const foto = FOTOS[curso.slug];
 
   // Las rutas vienen como "/assets/..."; sin la barra funcionan también en GitHub Pages
   const ruta = (curso.imagen ?? '').replace(/^\//, '');
-  if (/^assets\/(?:[\w-]+\/)*[\w.-]+\.(?:webp|png|jpe?g|svg|gif|avif)$/i.test(ruta)) return ruta;
+  if (portadaValida(curso.imagen ?? '')) return ruta;
   return foto ? `assets/img/educacion/${foto}.webp` : '';
 }
 
@@ -190,6 +198,7 @@ function aCurso(curso: CursoMid): Curso {
     id: curso.id,
     slug: curso.slug,
     titulo: curso.titulo,
+    contenido: curso.contenido,
     portadaEditada: curso.imagen,
     idInstructor: curso.id_instructor,
     imagen: imagenDelCurso(curso),
@@ -435,6 +444,7 @@ export class EducacionService {
     const cuerpo = {
       id_escuela: datos.idEscuela,
       id_instructor: datos.idInstructor,
+      contenido: datos.contenido.trim(),
       url_thumbnail: datos.portada.trim(),
       otorga_certificado: datos.certificado,
       titulo: datos.titulo.trim(),

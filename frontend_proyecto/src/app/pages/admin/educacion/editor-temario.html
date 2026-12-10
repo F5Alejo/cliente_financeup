@@ -24,7 +24,7 @@
       </select></label>
       <label class="field full">Resumen <textarea class="input" name="resumen" [(ngModel)]="d.resumen"></textarea></label>
       <label class="field full">Cuerpo de lectura <textarea class="input" name="cuerpo" rows="5" [(ngModel)]="d.cuerpo"></textarea></label>
-      <label class="field full">URL del video <input class="input" name="video" [(ngModel)]="d.url_video" maxlength="500" /></label>
+      <label class="field full">URL del video {{ d.tipo === 'video' ? '(obligatoria)' : '(opcional)' }} <input class="input" name="video" [required]="d.tipo === 'video'" [(ngModel)]="d.url_video" maxlength="500" /></label>
       <label class="field">Duración en minutos <input class="input" type="number" name="minutos" min="0" required [(ngModel)]="d.minutos" /></label>
       <label class="field">Orden <input class="input" type="number" name="orden" min="1" required [(ngModel)]="d.orden" /></label>
       <label><input type="checkbox" name="activo" [(ngModel)]="d.activo" /> Clase activa</label>

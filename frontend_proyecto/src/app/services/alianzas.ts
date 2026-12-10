@@ -23,6 +23,8 @@ export interface Pregunta {
 
 /** Producto de un aliado tal como lo usan las pantallas. */
 export interface Oferta {
+  tasaMaxima: number | null;
+  requisitosTexto: string | null;
   id: number;
   slug: string;
   idAliado: number;
@@ -70,19 +72,18 @@ export interface FichaOferta extends Oferta {
 }
 
 /** Banco, fintech o comercio aliado (maestro del admin). */
-export interface Aliado {
+export interface Aliado extends DatosAliado {
   id: number;
-  nombre: string;
-  tipo: TipoAliado;
-  siglas: string;
-  color: string;
-  descripcion: string;
-  urlLogo: string;
-  activo: boolean;
 }
 
 /** Lo que el admin llena en el formulario de un aliado. */
 export interface DatosAliado {
+  ciudad: string | null;
+  contacto: string | null;
+  telefono: string | null;
+  email: string | null;
+  comision: number | null;
+  sitioWeb: string | null;
   nombre: string;
   tipo: TipoAliado;
   siglas: string;
@@ -131,6 +132,8 @@ export interface TextoAlianzas {
 
 /** Lo que el admin llena en el formulario de una oferta. */
 export interface DatosOferta {
+  tasaMaxima: number | null;
+  requisitosTexto: string;
   beneficio: Beneficio | null;
   idAliado: number;
   categoria: string;
@@ -206,6 +209,8 @@ export interface MiSolicitud {
 // ---- Formato en que responde el MID (snake_case) ----
 
 interface OfertaMid {
+  tasa_maxima: number | null;
+  requisitos_texto: string | null;
   id: number;
   slug: string;
   id_aliado?: number;
@@ -258,6 +263,12 @@ interface SolicitudAdminMid {
 }
 
 interface AliadoMid {
+  ciudad: string | null;
+  contacto: string | null;
+  telefono: string | null;
+  email: string | null;
+  comision: number | null;
+  sitio_web: string | null;
   id: number;
   nombre: string;
   tipo: string;
@@ -438,6 +449,8 @@ function aOferta(o: OfertaMid): Oferta {
     perfiles: o.perfiles ?? [],
     categoria: o.categoria,
     promesa: o.promesa || o.categoria,
+    tasaMaxima: o.tasa_maxima,
+    requisitosTexto: o.requisitos_texto,
     tasaDesde: o.tasa_desde,
     montoMinimo: o.monto_minimo ?? 0,
     montoMaximo: o.monto_maximo,
@@ -627,6 +640,12 @@ export class AlianzasService {
       next: (lista) =>
         this.aliados.set(
           (lista ?? []).map((a) => ({
+            ciudad: a.ciudad,
+            contacto: a.contacto,
+            telefono: a.telefono,
+            email: a.email,
+            comision: a.comision,
+            sitioWeb: a.sitio_web,
             id: a.id,
             nombre: a.nombre,
             tipo: TIPOS[a.tipo] ?? 'Bancos',
@@ -644,6 +663,12 @@ export class AlianzasService {
   /** Crea el aliado, o lo edita si llega el id. Después recarga el maestro y la vitrina. */
   guardarAliado(datos: DatosAliado, id?: number): Observable<unknown> {
     const cuerpo = {
+      ciudad: datos.ciudad,
+      contacto: datos.contacto,
+      telefono: datos.telefono,
+      email: datos.email,
+      comision: datos.comision,
+      sitio_web: datos.sitioWeb,
       nombre: datos.nombre.trim(),
       tipo: CODIGO_TIPO[datos.tipo],
       siglas: datos.siglas.trim().toUpperCase(),
@@ -762,6 +787,8 @@ export class AlianzasService {
       descripcion: datos.descripcion.trim(),
       familia: CODIGO_FAMILIA[datos.familia],
       beneficio: Object.keys(BENEFICIOS).find((codigo) => BENEFICIOS[codigo] === datos.beneficio) ?? null,
+      requisitos: datos.requisitosTexto.trim(),
+      tasa_maxima: datos.tasaMaxima,
       tasa_desde: datos.tasaDesde,
       monto_minimo: datos.montoMinimo,
       monto_maximo: datos.montoMaximo,

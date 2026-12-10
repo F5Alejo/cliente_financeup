@@ -48,7 +48,7 @@ describe('AdminAlianzasComponent', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(`${API_URL}/ofertas`).flush([{
       id: 10, slug: 'ahorro-plus', id_aliado: 2, aliado: 'Aliado', categoria: 'Cuenta de ahorro',
-      familia: 'ahorro', beneficio: 'cashback', tasa_desde: tasa, monto_minimo: 0, monto_maximo: 0,
+      requisitos_texto: 'Documento', tasa_maxima: 0, familia: 'ahorro', beneficio: 'cashback', tasa_desde: tasa, monto_minimo: 0, monto_maximo: 0,
       plazo_minimo: 0, plazo_maximo: 0,
     }]);
     http.expectOne(`${API_URL}/admin/aliados`).flush([]);
@@ -59,7 +59,7 @@ describe('AdminAlianzasComponent', () => {
     const peticion = http.expectOne(`${API_URL}/admin/ofertas/10`);
     expect(peticion.request.method).toBe('PUT');
     expect(peticion.request.body).toMatchObject({
-      beneficio: 'cashback', tasa_desde: tasa, monto_minimo: 0, monto_maximo: 0,
+      requisitos: 'Documento', tasa_maxima: 0, beneficio: 'cashback', tasa_desde: tasa, monto_minimo: 0, monto_maximo: 0,
       plazo_minimo: 0, plazo_maximo: 0,
     });
     peticion.flush({ id: 10 });
@@ -78,7 +78,7 @@ describe('AdminAlianzasComponent', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(`${API_URL}/ofertas`).flush([{
       id: 10, slug: 'x', id_aliado: 2, aliado: 'Banco Sur', categoria: 'Crédito', familia: 'creditos',
-      tasa_desde: 12, monto_maximo: 1000, plazo_maximo: 12, promesa: 'Rápido',
+      requisitos_texto: 'Documento', tasa_maxima: 15, plazo_minimo: 1, tasa_desde: 12, monto_maximo: 1000, plazo_maximo: 12, promesa: 'Rápido',
       compatibilidad: 70, url_imagen: '/assets/img/alianzas/ahorro.webp',
     }]);
     http.expectOne(`${API_URL}/admin/aliados`).flush([

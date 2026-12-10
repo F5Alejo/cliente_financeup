@@ -60,7 +60,7 @@ describe('AdminEducacionComponent', () => {
     http.expectOne(`${API_URL}/cursos`).flush([{ id: 1, nombre: 'Ahorro', cursos: [] }]);
     panel.abrirFormulario();
     http.expectOne(`${API_URL}/admin/instructores`).flush([{ Id: 4, Nombre: 'Laura' }]);
-    panel.formulario.patchValue({ titulo: 'Mi presupuesto', idInstructor: 4, certificado: true });
+    panel.formulario.patchValue({ titulo: 'Mi presupuesto', contenido: 'Gastos fijos', idInstructor: 4, certificado: true });
     panel.guardar();
     const alta = http.expectOne(`${API_URL}/admin/cursos`);
     expect(alta.request.body.id_instructor).toBe(4);

@@ -22,6 +22,7 @@ export interface Instructor {
 }
 
 export interface Curso {
+  contenido: string | null;
   id: number;
   slug: string; // nombre corto, ej: "presupuesto-50-30-20"
   titulo: string;

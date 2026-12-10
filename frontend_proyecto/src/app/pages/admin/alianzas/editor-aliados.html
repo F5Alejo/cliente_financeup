@@ -47,6 +47,24 @@
         <label for="ali-descripcion">Descripción <span class="opcional">(opcional)</span></label>
         <textarea id="ali-descripcion" class="input" name="descripcion" rows="2" maxlength="500" [(ngModel)]="d.descripcion"></textarea>
       </div>
+      <label class="field">Ciudad
+        <input class="input" name="ciudad" [(ngModel)]="d.ciudad" required maxlength="100" />
+      </label>
+      <label class="field">Persona de contacto
+        <input class="input" name="contacto" [(ngModel)]="d.contacto" required maxlength="100" />
+      </label>
+      <label class="field">Teléfono
+        <input class="input" name="telefono" [(ngModel)]="d.telefono" required type="tel" maxlength="20" />
+      </label>
+      <label class="field">Correo electrónico
+        <input class="input" name="email" [(ngModel)]="d.email" required type="email" email maxlength="150" />
+      </label>
+      <label class="field">Comisión (%)
+        <input class="input" name="comision" [(ngModel)]="d.comision" required type="number" min="0" max="100" step="0.01" />
+      </label>
+      <label class="field">Sitio web
+        <input class="input" name="sitioWeb" [(ngModel)]="d.sitioWeb" required type="url" pattern="https?://[^\s/]+.*" maxlength="300" />
+      </label>
       <label class="toggle-line"><input type="checkbox" name="activo" [(ngModel)]="d.activo" /> Aliado activo</label>
       <div class="full">
         <button type="submit" class="btn btn-primary" [disabled]="form.invalid || ocupado()">{{ ocupado() ? 'Guardando…' : 'Guardar aliado' }}</button>

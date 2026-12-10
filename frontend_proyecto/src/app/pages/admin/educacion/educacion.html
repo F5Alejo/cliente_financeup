@@ -139,9 +139,15 @@
             }
           </select>
         </div>
+        <label class="field full">Contenido del curso
+          <textarea class="input" rows="4" formControlName="contenido"></textarea>
+          @if (formulario.controls.contenido.touched && formulario.controls.contenido.invalid) {
+            <span class="field-error">Escribe el contenido del curso.</span>
+          }
+        </label>
         <label class="field">Portada del curso
-          <input class="input" formControlName="portada" placeholder="assets/img/educacion/presupuesto.webp" />
-          @if (formulario.controls.portada.invalid) { <span class="field-error">Usa la ruta de una imagen dentro de assets/.</span> }
+          <input class="input" formControlName="portada" maxlength="500" placeholder="assets/img/educacion/presupuesto.webp" />
+          @if (formulario.controls.portada.invalid) { <span class="field-error">Usa una imagen de assets/ o un enlace http:// o https://.</span> }
         </label>
         <label class="field">Instructor
           <select class="input" formControlName="idInstructor">
