@@ -105,7 +105,7 @@ describe('AlianzasService', () => {
     expect(oferta.ctaPrimaria).toBe('Solicitar');
     expect(oferta.etiquetas).toEqual([]);
     expect(oferta.caracteristicas).toEqual([]);
-    expect(oferta.imagen).toBeUndefined();
+    expect(oferta.imagen).toBe('assets/img/alianzas/credito-personal.webp');
   });
 
   it('si el MID falla deja el mensaje de error', () => {
@@ -417,6 +417,14 @@ describe('AlianzasService', () => {
     expect(conFoto.urlLogo).toBe('assets/img/aliados/luz.svg');
     expect(sinFoto.imagen).toBe('assets/img/alianzas/libre-inversion.webp');
     expect(sinFoto.urlLogo).toBe('');
+  });
+
+  it('una oferta nueva sin foto usa la imagen genérica', () => {
+    crear(false);
+    service.cargarOfertas();
+    http.expectOne(`${API_URL}/ofertas`).flush([{ ...OFERTA_MID, slug: 'oferta-nueva', url_imagen: '' }]);
+
+    expect(service.ofertas()[0].imagen).toBe('assets/img/alianzas/portada.webp');
   });
 
   it('rutaLocal quita la barra inicial y deja igual los enlaces externos', () => {
