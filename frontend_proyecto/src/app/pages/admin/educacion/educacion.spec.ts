@@ -30,8 +30,8 @@ describe('AdminEducacionComponent', () => {
     const componente = fixture.componentInstance;
     const dom: HTMLElement = fixture.nativeElement;
     http.expectOne(`${API_URL}/cursos`).flush([
-      { id: 1, nombre: 'Ahorro', cursos: [{ id: 1, titulo: 'Presupuesto', nivel: 'basico', imagen: '', estudiantes: 0 }] },
-      { id: 2, nombre: 'Crédito', cursos: [{ id: 2, titulo: 'Intereses', nivel: 'avanzado', imagen: '', estudiantes: 0 }] },
+      { id: 1, nombre: 'Ahorro', cursos: [{ id: 1, titulo: 'Presupuesto', nivel: 'basico', imagen: '' }] },
+      { id: 2, nombre: 'Crédito', cursos: [{ id: 2, titulo: 'Intereses', nivel: 'avanzado', imagen: '' }] },
     ]);
     componente.filtroEscuela.set(1);
     componente.filtroNivel.set('Avanzado');

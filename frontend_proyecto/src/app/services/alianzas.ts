@@ -54,8 +54,6 @@ export interface Oferta {
   plazoMinimo: number;
   plazoMaximo: number;
   aprobacion: string;
-  calificacion: number;
-  usuarios: number;
   compatibilidad: number;
   destacada: boolean;
   etiquetas: string[];
@@ -150,8 +148,6 @@ export interface DatosOferta {
   destacada: boolean;
   // Ficha comercial
   promesa: string;
-  calificacion: number;
-  usuarios: number;
   compatibilidad: number;
   urlImagen: string;
 }
@@ -231,8 +227,6 @@ interface OfertaMid {
   plazo_minimo?: number;
   plazo_maximo: number;
   aprobacion: string;
-  calificacion?: number;
-  usuarios?: number;
   compatibilidad?: number;
   destacada?: boolean;
   cta_primaria: string;
@@ -450,8 +444,6 @@ function aOferta(o: OfertaMid): Oferta {
     plazoMinimo: o.plazo_minimo ?? 0,
     plazoMaximo: o.plazo_maximo,
     aprobacion: o.aprobacion,
-    calificacion: o.calificacion ?? 0,
-    usuarios: o.usuarios ?? 0,
     compatibilidad: o.compatibilidad ?? 0,
     destacada: o.destacada ?? false,
     etiquetas: o.etiquetas ?? [],
@@ -781,8 +773,6 @@ export class AlianzasService {
       cta_secundaria: datos.ctaSecundaria.trim(),
       destacada: datos.destacada,
       promesa: datos.promesa.trim(),
-      calificacion: datos.calificacion,
-      usuarios: datos.usuarios,
       compatibilidad: datos.compatibilidad,
       url_imagen: datos.urlImagen.trim(),
     };

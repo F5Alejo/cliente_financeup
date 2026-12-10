@@ -23,7 +23,7 @@ interface ModalOferta {
   oferta: Oferta | null;
 }
 
-type CampoConError = 'idAliado' | 'categoria' | 'tasaDesde' | 'montoMaximo' | 'ctaPrimaria' | 'promesa' | 'calificacion' | 'usuarios' | 'compatibilidad';
+type CampoConError = 'idAliado' | 'categoria' | 'tasaDesde' | 'montoMaximo' | 'ctaPrimaria' | 'promesa' | 'compatibilidad';
 
 const MENSAJES_ERROR: Record<CampoConError, string> = {
   idAliado: 'Elige el aliado.',
@@ -32,8 +32,6 @@ const MENSAJES_ERROR: Record<CampoConError, string> = {
   montoMaximo: 'El monto máximo debe ser cero o positivo.',
   ctaPrimaria: 'Indica el texto del botón principal.',
   promesa: 'La promesa puede tener máximo 200 caracteres.',
-  calificacion: 'La calificación va entre 0 y 5.',
-  usuarios: 'Los usuarios deben ser cero o más.',
   compatibilidad: 'La compatibilidad va entre 0 y 100.',
 };
 
@@ -59,7 +57,6 @@ export class AdminAlianzasComponent {
     { clave: 'familia', titulo: 'Familia', ordenable: true, valor: (o) => o.familia },
     { clave: 'descripcion', titulo: 'Descripción' },
     { clave: 'estado', titulo: 'Estado', ordenable: true, valor: (o) => o.destacada ? 'Destacada' : 'Publicada' },
-    { clave: 'usuarios', titulo: 'Usuarios', ordenable: true, derecha: true, valor: (o) => o.usuarios },
     { clave: 'acciones', titulo: 'Acciones', acciones: true },
   ];
   readonly columnasSolicitudes: ColumnaTabla<Solicitud>[] = [
@@ -115,8 +112,6 @@ export class AdminAlianzasComponent {
     ctaSecundaria: [''],
     destacada: [false],
     promesa: ['', Validators.maxLength(200)],
-    calificacion: [0, [Validators.min(0), Validators.max(5)]],
-    usuarios: [0, Validators.min(0)],
     compatibilidad: [0, [Validators.min(0), Validators.max(100)]],
     urlImagen: [''],
   });
@@ -131,7 +126,6 @@ export class AdminAlianzasComponent {
   totalOfertas = computed(() => this.ofertas().length);
   destacadas = computed(() => this.ofertas().filter((o) => o.destacada).length);
   enEstudio = computed(() => this.solicitudes().filter((s) => s.estado === 'En estudio').length);
-  usuariosTotales = computed(() => this.ofertas().reduce((suma, o) => suma + o.usuarios, 0));
 
   filtroAdicional = computed(() => {
     const familia = this.filtroFamilia();
@@ -234,8 +228,6 @@ export class AdminAlianzasComponent {
       ctaSecundaria: oferta?.ctaSecundaria ?? '',
       destacada: oferta?.destacada ?? false,
       promesa: oferta?.promesa ?? '',
-      calificacion: oferta?.calificacion ?? 0,
-      usuarios: oferta?.usuarios ?? 0,
       compatibilidad: oferta?.compatibilidad ?? 0,
       urlImagen: oferta?.urlImagen ?? '',
     };

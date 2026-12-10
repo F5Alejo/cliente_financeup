@@ -39,8 +39,6 @@ export interface Curso {
 
   // Ficha del curso
   instructor: Instructor;
-  estudiantes: number;
-  calificacion: number;
   actualizado: string;
   aprenderas: string[];
   requisitos: string[];

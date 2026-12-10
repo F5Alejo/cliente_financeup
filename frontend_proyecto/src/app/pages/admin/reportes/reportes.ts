@@ -264,17 +264,13 @@ export class AdminReportesComponent {
   private reporteCursos(): Reporte {
     const escuelas = this.educacionService.escuelas();
     const cursos = this.educacionService.todosLosCursos();
-    const estudiantes = cursos.reduce((s, c) => s + c.estudiantes, 0);
-    const conNota = cursos.filter((c) => c.calificacion > 0);
     return {
       kpis: [
         { etiqueta: 'Cursos publicados', valor: formatoNumero(cursos.length), icono: 'graduation-cap', pie: `en ${escuelas.length} escuelas` },
-        { etiqueta: 'Estudiantes', valor: formatoNumero(estudiantes), icono: 'users', pie: 'inscritos en total', tono: 'neutral' },
-        { etiqueta: 'Calificación promedio', valor: conNota.length ? (conNota.reduce((s, c) => s + c.calificacion, 0) / conNota.length).toFixed(1) : '—', icono: 'activity', pie: 'sobre 5', tono: 'neutral' },
         { etiqueta: 'Con certificado', valor: formatoNumero(cursos.filter((c) => c.certificado).length), icono: 'shield-check', pie: 'cursos que certifican' },
       ],
       secciones: [
-        { titulo: 'Estudiantes por escuela', descripcion: 'Inscritos en cada escuela.', tipo: 'distribucion', datos: escuelas.map((e) => ({ etiqueta: e.nombre, valor: e.cursos.reduce((s, c) => s + c.estudiantes, 0) })), formato: 'numero', columna: 'Estudiantes' },
+        { titulo: 'Cursos por escuela', descripcion: 'Cursos publicados en cada escuela.', tipo: 'distribucion', datos: escuelas.map((e) => ({ etiqueta: e.nombre, valor: e.cursos.length })), formato: 'numero', columna: 'Cursos' },
         { titulo: 'Cursos por nivel', descripcion: 'Distribución de la oferta.', tipo: 'distribucion', datos: agrupar(cursos, (c) => c.nivel), formato: 'numero', columna: 'Cursos' },
         { titulo: 'Cursos por formato', descripcion: 'Video, artículo o quiz.', tipo: 'distribucion', datos: agrupar(cursos, (c) => c.formato), formato: 'numero', columna: 'Cursos' },
       ],
@@ -289,20 +285,9 @@ export class AdminReportesComponent {
         { etiqueta: 'Alianzas activas', valor: formatoNumero(ofertas.length), icono: 'briefcase', pie: 'ofertas publicadas' },
         { etiqueta: 'Destacadas', valor: formatoNumero(ofertas.filter((o) => o.destacada).length), icono: 'shield-check', pie: 'visibles en primer lugar', tono: 'neutral' },
         { etiqueta: 'Solicitudes', valor: formatoNumero(solicitudes.length), icono: 'file-text', pie: 'radicadas por los usuarios', tono: 'neutral' },
-        { etiqueta: 'Usuarios vinculados', valor: formatoNumero(ofertas.reduce((s, o) => s + o.usuarios, 0)), icono: 'users', pie: 'entre todas las ofertas', tono: 'neutral' },
       ],
       secciones: [
         { titulo: 'Ofertas por familia', descripcion: 'Créditos, tarjetas, ahorro y comercios.', tipo: 'distribucion', datos: agrupar(ofertas, (o) => o.familia), formato: 'numero', columna: 'Ofertas' },
-        {
-          titulo: 'Usuarios por aliado',
-          descripcion: 'Los aliados con más usuarios vinculados.',
-          tipo: 'distribucion',
-          datos: [...ofertas].sort((a, b) => b.usuarios - a.usuarios).slice(0, 6).map((o) => ({ etiqueta: o.aliado, valor: o.usuarios })),
-          formato: 'numero',
-          columna: 'Usuarios',
-          escala: 'maximo',
-          porcentaje: false,
-        },
       ],
     };
   }

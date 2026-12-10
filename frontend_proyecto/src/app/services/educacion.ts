@@ -33,8 +33,6 @@ interface CursoMid {
   resumen_lecciones: string;
   certificado: boolean;
   descripcion: string;
-  estudiantes: number;
-  calificacion: number;
   // En el catálogo el instructor es solo el nombre; en el detalle es un objeto
   instructor: string | { nombre: string; cargo: string; iniciales: string };
   // Solo en el detalle (GET /cursos/:id)
@@ -116,8 +114,6 @@ export interface DatosCurso {
   portada: string;
   idInstructor: number;
   certificado: boolean;
-  estudiantes: number;
-  calificacion: number;
   idEscuela: number;
   titulo: string;
   descripcion: string;
@@ -206,8 +202,6 @@ function aCurso(curso: CursoMid): Curso {
     descripcion: curso.descripcion,
     progreso: curso.progreso ?? 0,
     instructor,
-    estudiantes: curso.estudiantes,
-    calificacion: curso.calificacion,
     actualizado: mesYAnio(curso.actualizado),
     aprenderas: curso.aprenderas ?? [],
     requisitos: curso.requisitos ?? [],
@@ -443,8 +437,6 @@ export class EducacionService {
       id_instructor: datos.idInstructor,
       url_thumbnail: datos.portada.trim(),
       otorga_certificado: datos.certificado,
-      estudiantes: datos.estudiantes,
-      calificacion: datos.calificacion,
       titulo: datos.titulo.trim(),
       descripcion: datos.descripcion.trim(),
       categoria: datos.categoria,

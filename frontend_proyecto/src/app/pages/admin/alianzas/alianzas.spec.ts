@@ -78,8 +78,8 @@ describe('AdminAlianzasComponent', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(`${API_URL}/ofertas`).flush([{
       id: 10, slug: 'x', id_aliado: 2, aliado: 'Banco Sur', categoria: 'Crédito', familia: 'creditos',
-      tasa_desde: 12, monto_maximo: 1000, plazo_maximo: 12, promesa: 'Rápido', calificacion: 4.2,
-      usuarios: 300, compatibilidad: 70, url_imagen: '/assets/img/alianzas/ahorro.webp',
+      tasa_desde: 12, monto_maximo: 1000, plazo_maximo: 12, promesa: 'Rápido',
+      compatibilidad: 70, url_imagen: '/assets/img/alianzas/ahorro.webp',
     }]);
     http.expectOne(`${API_URL}/admin/aliados`).flush([
       { id: 2, nombre: 'Banco Sur', tipo: 'banco', activo: true },
@@ -99,14 +99,14 @@ describe('AdminAlianzasComponent', () => {
     expect(dom.querySelector<HTMLImageElement>('.imagen-previa')?.getAttribute('src')).toBe('assets/img/alianzas/ahorro.webp');
     expect(dom.querySelector('.imagen-previa')?.getAttribute('alt')).toContain('Crédito');
 
-    panel.formulario.patchValue({ calificacion: 6 });
+    panel.formulario.patchValue({ compatibilidad: 150 });
     expect(panel.formulario.invalid).toBe(true);
-    panel.formulario.patchValue({ calificacion: 4.8, compatibilidad: 95, urlImagen: '/assets/img/alianzas/microcredito.webp' });
+    panel.formulario.patchValue({ compatibilidad: 95, urlImagen: '/assets/img/alianzas/microcredito.webp' });
     panel.guardar();
 
     const peticion = http.expectOne(`${API_URL}/admin/ofertas/10`);
     expect(peticion.request.body).toMatchObject({
-      promesa: 'Rápido', calificacion: 4.8, usuarios: 300, compatibilidad: 95,
+      promesa: 'Rápido', compatibilidad: 95,
       url_imagen: '/assets/img/alianzas/microcredito.webp',
     });
     peticion.flush({ id: 10 });

@@ -607,13 +607,6 @@ app-banda-seccion {
   text-overflow: ellipsis;
 }
 
-.curso__nota {
-  font-size: 13.5px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--verde-claro);
-}
-
 /* ---------- Sin resultados ---------- */
 .vacio {
   max-width: 520px;
