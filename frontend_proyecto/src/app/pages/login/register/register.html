@@ -73,6 +73,23 @@
         }
       </div>
 
+            <div class="acceso-dupla">
+        <div class="campo">
+          <label for="reg-telefono">Teléfono <span class="campo__opcional">(opcional)</span></label>
+          <input id="reg-telefono" type="tel" formControlName="telefono" autocomplete="tel" maxlength="20">
+        </div>
+
+        <div class="campo">
+          <label for="reg-ciudad">Ciudad <span class="campo__opcional">(opcional)</span></label>
+          <input id="reg-ciudad" type="text" formControlName="ciudad" autocomplete="address-level2" maxlength="100">
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="reg-direccion">Dirección <span class="campo__opcional">(opcional)</span></label>
+        <input id="reg-direccion" type="text" formControlName="direccion" autocomplete="street-address" maxlength="200">
+      </div>
+
       <div class="campo">
         <label for="reg-password">Contraseña</label>
         <div class="clave">

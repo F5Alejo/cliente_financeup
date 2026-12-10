@@ -2,7 +2,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { defer, finalize, map, Observable } from 'rxjs';
 import { API_URL } from './api';
-import { VERSION_POLITICA } from '../shared/utils/politica';
+import { PoliticaService } from './politica';
 
 export type Rol = 'admin' | 'user';
 export type EstadoUsuario = 'activo' | 'bloqueado' | 'pendiente' | 'suspendido';
@@ -67,6 +67,9 @@ export interface DatosRegistro {
   contrasena: string;
   /** aaaa-mm-dd; el MID exige mayoría de edad */
   fecha_nacimiento: string;
+  telefono?: string;
+  ciudad?: string;
+  direccion?: string;
 }
 
 /** Lo que responde el MID cuando la sesión queda iniciada. */
@@ -139,6 +142,8 @@ const STORAGE_KEY = 'financeup_user';
 })
 export class AuthService {
   private http = inject(HttpClient);
+  /** De aquí sale la versión de la política que se manda al registrarse o al aceptarla. */
+  private politicaService = inject(PoliticaService);
   private readonly consultasPerfil = signal(0);
   readonly cargandoPerfil = computed(() => this.consultasPerfil() > 0);
   private usuarioActual: Usuario | null = null;
@@ -196,7 +201,7 @@ export class AuthService {
    */
   registrar(datos: DatosRegistro): Observable<ResultadoLogin> {
     return this.http
-      .post<RespuestaLogin>(`${API_URL}/registro`, { ...datos, acepta_terminos: true, version_politica: VERSION_POLITICA })
+      .post<RespuestaLogin>(`${API_URL}/registro`, { ...datos, acepta_terminos: true, version_politica: this.politicaService.version() })
       .pipe(
         map((respuesta): ResultadoLogin =>
           respuesta.requiere_codigo === true
@@ -254,7 +259,7 @@ export class AuthService {
     return this.http
       .put<Perfil>(`${API_URL}/perfil/${this.usuarioActual?.id}/politica`, {
         acepta_terminos: true,
-        version_politica: VERSION_POLITICA,
+        version_politica: this.politicaService.version(),
       })
       .pipe(
         map((perfil) => {

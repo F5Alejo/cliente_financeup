@@ -21,6 +21,11 @@ import { MedidorComponent } from '../../../shared/graficas/medidor';
 import { ModalComponent } from '../../../shared/components/modal/modal';
 import { EsqueletoComponent } from '../../../shared/components/ui/esqueleto/esqueleto';
 import { SegmentoDeslizanteDirective } from '../../../shared/movimiento/segmento-deslizante.directive';
+import { descargarArchivo } from '../../../shared/utils/exportar';
+import { agruparParaPlantilla, llenarPlantilla, periodoDe } from './exportar-plantilla';
+
+/** Tipo de archivo de Excel (.xlsx), para que el navegador sepa qué está descargando. */
+const TIPO_EXCEL = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 /**
  * COMPONENTE: Libro Mayor
@@ -432,112 +437,36 @@ export class LibroMayorComponent {
   }
 
   /** ============================================================
-   *  EXPORTAR EN FORMATO "CONTROL DE TUS FINANZAS"
+   *  EXPORTAR CON EL DISEÑO DE LA PLANTILLA
    *  ------------------------------------------------------------
-   *  En vez de una tabla plana, generamos un Excel con el mismo diseño
-   *  del formato de presupuesto personal que usa el usuario: 3 columnas
-   *  de detalle (Ingresos / Gastos fijos / Gastos hormiga) + un resumen
-   *  con fórmulas, para que pueda abrirlo y ajustar sus cuentas a mano.
+   *  Descarga public/plantilla-control-finanzas.xlsx, le escribe los
+   *  movimientos filtrados en sus 3 columnas y la entrega al usuario.
+   *  Así el archivo trae los mismos colores, el Panel con gráficas y la
+   *  tabla dinámica de la plantilla (ver exportar-plantilla.ts).
    * ============================================================ */
-  exportar(): void {
-    const libro = XLSX.utils.book_new();
-    const hoja: XLSX.WorkSheet = {};
-
-    // Pequeños ayudantes para no repetir "{ t: 's', v: ... }" en cada celda.
-    const texto = (celda: string, valor: string) => { hoja[celda] = { t: 's', v: valor }; };
-    const numero = (celda: string, valor: number) => { hoja[celda] = { t: 'n', v: valor }; };
-    const formula = (celda: string, expresion: string) => { hoja[celda] = { t: 'n', f: expresion }; };
-
-    // Título de cada una de las 3 columnas de detalle, más el resumen.
-    texto('D5', 'INGRESOS');
-    texto('H5', 'GASTOS MENSUALES - FIJOS');
-    texto('L5', 'GASTOS DIARIOS - HORMIGA');
-    texto('P5', 'RESUMEN');
-
-    texto('D7', 'CONCEPTO');
-    texto('E7', 'VALOR');
-    texto('H7', 'CONCEPTO');
-    texto('I7', 'VALOR');
-    texto('L7', 'CONCEPTO');
-    texto('M7', 'VALOR');
-
-    // Repartimos los movimientos (ya filtrados) en las 3 categorías del formato.
-    // "Gastos hormiga" usa esa categoría tal cual; el resto de los gastos se
-    // consideran "fijos"; todo lo que sea tipo "ingreso" va en Ingresos.
-    const ingresos = this.movimientosFiltrados.filter(m => m.tipo === 'ingreso');
-    const gastosHormiga = this.movimientosFiltrados.filter(m => m.tipo === 'gasto' && m.categoria === 'Gastos hormiga');
-    const gastosFijos = this.movimientosFiltrados.filter(m => m.tipo === 'gasto' && m.categoria !== 'Gastos hormiga');
-
-    /** Escribe una lista de movimientos desde la fila 8 hacia abajo, en las
-     *  columnas indicadas, y debajo agrega la fila "TOTAL" con una fórmula
-     *  SUMA. Devuelve en qué fila quedó ese TOTAL (las 3 listas pueden tener
-     *  largos distintos, así que cada una termina en una fila diferente). */
-    const escribirLista = (items: Movimiento[], colConcepto: string, colValor: string): number => {
-      items.forEach((m, indice) => {
-        const fila = 8 + indice;
-        texto(`${colConcepto}${fila}`, m.concepto);
-        numero(`${colValor}${fila}`, m.valor);
-      });
-
-      const filaTotal = 8 + items.length;
-      texto(`${colConcepto}${filaTotal}`, 'TOTAL');
-      if (items.length > 0) {
-        formula(`${colValor}${filaTotal}`, `SUM(${colValor}8:${colValor}${filaTotal - 1})`);
-      } else {
-        numero(`${colValor}${filaTotal}`, 0); // sin movimientos en esta categoría: total en 0
-      }
-      return filaTotal;
+  async exportar(): Promise<void> {
+    // 1. Repartir los movimientos (ya filtrados) en las 3 columnas de la plantilla.
+    //    "Gastos hormiga" usa esa categoría; los demás gastos van en "fijos".
+    const movimientos = this.movimientosFiltrados;
+    const columnas = {
+      ingresos: agruparParaPlantilla(movimientos.filter((m) => m.tipo === 'ingreso')),
+      gastosFijos: agruparParaPlantilla(movimientos.filter((m) => m.tipo === 'gasto' && m.categoria !== 'Gastos hormiga')),
+      gastosHormiga: agruparParaPlantilla(movimientos.filter((m) => m.tipo === 'gasto' && m.categoria === 'Gastos hormiga')),
     };
 
-    const filaTotalIngresos = escribirLista(ingresos, 'D', 'E');
-    const filaTotalFijos = escribirLista(gastosFijos, 'H', 'I');
-    const filaTotalHormiga = escribirLista(gastosHormiga, 'L', 'M');
+    try {
+      // 2. Traer la plantilla. Se usa fetch y no HttpClient porque es un archivo
+      //    de la misma página (public/), no el MID: no necesita el token.
+      const respuesta = await fetch('plantilla-control-finanzas.xlsx');
+      if (!respuesta.ok) throw new Error('No se encontró la plantilla');
 
-    // Resumen: fórmulas que apuntan a los 3 totales de arriba, igual que en
-    // la plantilla de referencia (10% de ahorro sugerido, gasto total,
-    // balance del mes y lo que sobra después de apartar el ahorro).
-    texto('P7', 'PROYECCIÓN DE AHORRO (10%)');
-    formula('S7', `E${filaTotalIngresos}*0.1`);
-
-    texto('P8', 'TOTAL DE GASTOS');
-    formula('S8', `I${filaTotalFijos}+M${filaTotalHormiga}`);
-
-    texto('P9', 'BALANCE DEL MES');
-    formula('S9', `E${filaTotalIngresos}-S8`);
-
-    texto('P10', '(-) AHORRO MENSUAL');
-    formula('S10', 'S9-S7');
-
-    // Combina las celdas de los títulos, igual que en la plantilla original.
-    hoja['!merges'] = [
-      XLSX.utils.decode_range('D5:E6'),
-      XLSX.utils.decode_range('H5:I6'),
-      XLSX.utils.decode_range('L5:M6'),
-      XLSX.utils.decode_range('P5:S6'),
-      XLSX.utils.decode_range('P7:R7'),
-      XLSX.utils.decode_range('P8:R8'),
-      XLSX.utils.decode_range('P9:R9'),
-      XLSX.utils.decode_range('P10:R10'),
-    ];
-
-    // Ancho de columnas para que el texto no se vea cortado.
-    const anchos: XLSX.ColInfo[] = [];
-    anchos[3] = { wch: 26 };  // D: concepto ingresos
-    anchos[4] = { wch: 12 };  // E: valor ingresos
-    anchos[7] = { wch: 28 };  // H: concepto gastos fijos
-    anchos[8] = { wch: 12 };  // I: valor gastos fijos
-    anchos[11] = { wch: 26 }; // L: concepto gastos hormiga
-    anchos[12] = { wch: 12 }; // M: valor gastos hormiga
-    anchos[15] = { wch: 26 }; // P: etiquetas del resumen
-    anchos[18] = { wch: 14 }; // S: valores del resumen
-    hoja['!cols'] = anchos;
-
-    // Le decimos a Excel hasta dónde llega la hoja con datos.
-    const ultimaFila = Math.max(filaTotalIngresos, filaTotalFijos, filaTotalHormiga, 10);
-    hoja['!ref'] = `A1:S${ultimaFila}`;
-
-    XLSX.utils.book_append_sheet(libro, hoja, 'Control de finanzas');
-    XLSX.writeFile(libro, 'control-de-tus-finanzas.xlsx');
+      // 3. Llenarla y descargarla
+      const archivo = llenarPlantilla(await respuesta.arrayBuffer(), columnas, periodoDe(movimientos));
+      descargarArchivo(new Blob([archivo as BlobPart], { type: TIPO_EXCEL }), 'control-de-tus-finanzas.xlsx');
+      this.emitirMensaje('exito', 'Descargaste tus movimientos en Excel.');
+    } catch {
+      this.emitirMensaje('error', 'No se pudo armar el Excel. Intenta de nuevo.');
+    }
   }
 
   /** ============================================================

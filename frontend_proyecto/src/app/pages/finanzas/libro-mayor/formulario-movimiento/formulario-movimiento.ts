@@ -5,6 +5,7 @@ import { FormField, FormRoot, form, maxLength, required, validate } from '@angul
 import { ModalComponent } from '../../../../shared/components/modal/modal';
 import { MonedaPipe } from '../../../../pipes/moneda.pipe';
 import { Movimiento } from '../../../../services/finanzas';
+import { aNumero, conMiles } from '../../../../shared/utils/miles';
 
 export type DatosMovimiento = Omit<Movimiento, 'id'>;
 type Tipo = Movimiento['tipo'];
@@ -18,17 +19,6 @@ const CATEGORIAS: Record<Tipo, string[]> = {
 };
 
 const METODOS_PAGO = ['Efectivo', 'Tarjeta débito', 'Tarjeta crédito', 'Transferencia', 'Otro'];
-
-/** Deja solo los dígitos: "1.850.000" → 1850000. */
-function aNumero(texto: string): number {
-  const digitos = texto.replace(/\D/g, '');
-  return digitos ? Number(digitos) : 0;
-}
-
-/** 1850000 → "1.850.000" (sin símbolo; el "$" va fuera del campo). */
-function conMiles(valor: number): string {
-  return valor > 0 ? valor.toLocaleString('es-CO', { maximumFractionDigits: 0 }) : '';
-}
 
 /** Fecha local de hoy en YYYY-MM-DD (toISOString usaría UTC y en la noche daría mañana). */
 function hoy(): string {
@@ -85,6 +75,7 @@ export class FormularioMovimientoComponent {
         action: async () => {
           if (this.guardando()) return;
           const m = this.modelo();
+
           this.guardar.emit({
             tipo: m.tipo,
             valor: aNumero(m.valor),

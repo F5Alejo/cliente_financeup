@@ -7,7 +7,7 @@ import { ToastService } from '../../../shared/services/toast';
 import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
 import { BotonComponent } from '../../../shared/components/ui/boton/boton';
 import { IconComponent } from '../../../shared/components/icon/icon';
-import { VERSION_POLITICA, VIGENCIA_POLITICA } from '../../../shared/utils/politica';
+import { PoliticaService } from '../../../services/politica';
 
 /**
  * Primer ingreso de un usuario que no aceptó la política vigente: cuentas creadas por el admin,
@@ -25,9 +25,16 @@ export class AceptarPoliticaComponent {
   private authService = inject(AuthService);
   private toastService = inject(ToastService);
 
-  readonly version = VERSION_POLITICA;
-  readonly vigencia = VIGENCIA_POLITICA;
+  private politicaService = inject(PoliticaService);
+
+  /** La versión vigente sale del MID (tabla auth.version_politica). */
+  readonly version = this.politicaService.version;
+  readonly vigencia = this.politicaService.vigencia;
   readonly nombre = this.authService.obtenerNombre();
+
+  constructor() {
+    this.politicaService.cargar();
+  }
 
   acepta = false;
   intentoSinMarcar = signal(false);
