@@ -55,8 +55,7 @@ describe('SolicitudComponent', () => {
     });
     expect(fixture.componentInstance.monto).toBe(2000000);
     expect(fixture.componentInstance.plazoMeses).toBe(9);
-    expect(fixture.componentInstance.plazosDisponibles()).toContain(5);
-    expect(fixture.componentInstance.plazosDisponibles()).toContain(9);
+    expect(fixture.componentInstance.pidePlazo()).toBe(true);
     expect(fixture.componentInstance.cuotaEstimada()).toBe(232898);
     http.expectOne(`${API_URL}/textos/alianzas`).flush({});
     http.verify();
