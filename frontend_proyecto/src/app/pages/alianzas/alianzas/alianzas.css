@@ -24,8 +24,8 @@
 
 /* La banda alinea su contenido con el de la vitrina */
 app-banda-seccion {
-  --banda-max: 1240px;
-  --banda-gutter: clamp(18px, 4vw, 48px);
+  --banda-max: 1480px;
+  --banda-gutter: clamp(18px, 3vw, 32px);
 }
 
 .vitrina {
@@ -33,9 +33,9 @@ app-banda-seccion {
   grid-template-columns: 220px minmax(0, 1fr);
   gap: var(--esp-8, 32px);
   align-items: start;
-  max-width: 1240px;
+  max-width: 1480px;
   margin: 0 auto;
-  padding: var(--esp-6) var(--page-gutter) var(--section-space);
+  padding: var(--esp-6) clamp(18px, 3vw, 32px) var(--section-space);
 }
 
 .principal {
