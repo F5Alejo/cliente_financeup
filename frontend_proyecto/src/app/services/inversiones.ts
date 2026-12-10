@@ -100,20 +100,39 @@ export class InversionesService {
 
   agregarInversion(datos: NuevaInversion): Observable<Inversion> {
     return this.http.post<Inversion>(`${API_URL}/inversiones`, datos).pipe(
-      tap((nueva) => this.inversiones.update((lista) => [...lista, nueva])),
+      tap((nueva) => {
+        this.inversiones.update((lista) => [...lista, nueva]);
+        this.actualizarGrafica(); // el MID guardó un punto nuevo en el historial
+      }),
     );
   }
 
   /** El PUT reemplaza la inversión entera: hay que mandar todos sus datos. */
   editarInversion(id: number, datos: NuevaInversion): Observable<Inversion> {
     return this.http.put<Inversion>(`${API_URL}/inversiones/${id}`, datos).pipe(
-      tap((editada) => this.inversiones.update((lista) => lista.map((i) => (i.id === id ? editada : i)))),
+      tap((editada) => {
+        this.inversiones.update((lista) => lista.map((i) => (i.id === id ? editada : i)));
+        this.actualizarGrafica();
+      }),
     );
   }
 
   eliminarInversion(id: number): Observable<unknown> {
     return this.http.delete(`${API_URL}/inversiones/${id}`).pipe(
-      tap(() => this.inversiones.update((lista) => lista.filter((i) => i.id !== id))),
+      tap(() => {
+        this.inversiones.update((lista) => lista.filter((i) => i.id !== id));
+        this.actualizarGrafica(); // la inversión borrada ya no suma en la gráfica
+      }),
     );
+  }
+
+  /** Vuelve a pedir solo los puntos de la gráfica, sin mostrar "cargando". */
+  private actualizarGrafica(): void {
+    const id = this.auth.obtenerUsuario()?.id;
+    if (!id) return;
+    this.http.get<RespuestaInversiones>(`${API_URL}/inversiones/usuario/${id}`).subscribe({
+      next: (datos) => this.grafica.set(datos.grafica ?? []),
+      error: () => {}, // si falla, la gráfica se queda como estaba; la lista ya se actualizó
+    });
   }
 }

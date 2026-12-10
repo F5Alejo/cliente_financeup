@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService, Perfil } from '../../services/auth';
+import { PoliticaService } from '../../services/politica';
 import { mensajeDeError } from '../../services/api';
 import { ToastService } from '../../shared/services/toast';
 import { fechaMaximaNacimiento } from '../../shared/utils/politica';
@@ -31,6 +32,8 @@ export class PerfilComponent implements OnInit {
   private authService = inject(AuthService);
   private toastService = inject(ToastService);
   private destroyRef = inject(DestroyRef);
+  /** Versión vigente de la política (tabla auth.version_politica), para compararla con la que aceptó. */
+  readonly politica = inject(PoliticaService);
 
   // Lo que llega del MID. Como la app no usa zone.js, los datos que llegan
   // de una petición se guardan en signals para que la pantalla se actualice.
@@ -72,6 +75,7 @@ export class PerfilComponent implements OnInit {
 
   ngOnInit(): void {
     this.cargarPerfil();
+    this.politica.cargar();
   }
 
   cargarPerfil(): void {
@@ -161,6 +165,12 @@ export class PerfilComponent implements OnInit {
 
     if (!this.todasLasReglasCumplidas) {
       this.errores.update((errores) => ({ ...errores, nueva: 'Cumple los requisitos de la lista.' }));
+      return;
+    }
+
+    // Aviso rápido sin esperar al MID (el MID también lo revisa contra la clave guardada).
+    if (this.passwordNueva === this.passwordActual) {
+      this.errores.update((errores) => ({ ...errores, nueva: 'La nueva contraseña no puede ser igual a la anterior.' }));
       return;
     }
 

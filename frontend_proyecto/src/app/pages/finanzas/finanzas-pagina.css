@@ -284,6 +284,55 @@ app-banda-seccion {
   outline-offset: 2px;
 }
 
+/* Basurero: se pone rojo al pasar el mouse */
+.boton-icono--peligro:hover {
+  background: var(--negative-wash);
+  color: var(--negative);
+}
+
+/* ---------- Columna de editar / eliminar de las tablas (Libro mayor e Inversiones) ---------- */
+.acciones {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right !important;
+}
+
+/* "¿Eliminar? Sí / No": reemplaza los botones mientras se confirma */
+.confirmar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--negative);
+}
+
+.confirmar button {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.confirmar__si {
+  border: 0;
+  background: var(--negative);
+  color: #fff;
+}
+
+.confirmar__no {
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.confirmar button:focus-visible {
+  outline: 2px solid var(--negative);
+  outline-offset: 2px;
+}
+
 /* ---------- Aviso ---------- */
 .aviso {
   display: flex;
