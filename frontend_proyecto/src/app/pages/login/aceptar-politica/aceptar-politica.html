@@ -19,8 +19,8 @@
   </ul>
 
   <div banda-lado class="acceso-tarjeta">
-    <h2>Política de datos, versión {{ version }}</h2>
-    <p class="acceso-tarjeta__texto">Vigente desde el {{ vigencia }}.</p>
+    <h2>Política de datos, versión {{ version() }}</h2>
+    <p class="acceso-tarjeta__texto">Vigente desde el {{ vigencia() }}.</p>
 
     <form class="acceso-form" (ngSubmit)="aceptar()" novalidate>
       @if (errorMessage()) {

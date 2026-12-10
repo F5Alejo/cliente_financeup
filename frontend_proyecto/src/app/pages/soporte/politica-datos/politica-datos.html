@@ -4,8 +4,8 @@
   texto="Qué datos guarda FinanceUp, para qué los usa, con quién los comparte y cómo puedes consultarlos, corregirlos o pedir que los borremos."
   idTitulo="politica-titulo">
   <dl class="banda-cifras">
-    <div><dt>Versión</dt><dd class="cifra">{{ version }}</dd></div>
-    <div><dt>Vigente desde</dt><dd>{{ vigencia }}</dd></div>
+    <div><dt>Versión</dt><dd class="cifra">{{ version() }}</dd></div>
+    <div><dt>Vigente desde</dt><dd>{{ vigencia() }}</dd></div>
     <div><dt>Respuesta a consultas</dt><dd>10 días hábiles</dd></div>
   </dl>
 
@@ -212,7 +212,7 @@
     <section id="vigencia" aria-labelledby="t-vigencia">
       <h2 id="t-vigencia">Vigencia y cambios</h2>
       <p>
-        Esta es la versión {{ version }}, vigente desde el {{ vigencia }}. Las bases de datos se conservan mientras
+        Esta es la versión {{ version() }}, vigente desde el {{ vigencia() }}. Las bases de datos se conservan mientras
         FinanceUp funcione. Si cambiamos algo importante, como las finalidades o con quién compartimos datos, te
         avisaremos por correo antes de aplicarlo y, si hace falta, te pediremos de nuevo la autorización.
       </p>

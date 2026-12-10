@@ -126,6 +126,16 @@
             el {{ formatearFecha(cuenta.fecha_aceptacion_terminos) }}
           }.
         </p>
+        <!-- La vigente sale de la tabla auth.version_politica (PoliticaService) -->
+        @if (cuenta.version_politica === politica.version()) {
+          <p>Es la versión vigente, desde el {{ politica.vigencia() }}.</p>
+        } @else {
+          <p>
+            Hay una <strong>versión nueva ({{ politica.version() }})</strong>, vigente desde el {{ politica.vigencia() }}.
+            @if (politica.resumen()) { {{ politica.resumen() }} }
+            Te la pediremos aceptar en tu próximo ingreso.
+          </p>
+        }
       } @else {
         <p>Tu cuenta se creó antes de que guardáramos la versión de la política que aceptaste.</p>
       }

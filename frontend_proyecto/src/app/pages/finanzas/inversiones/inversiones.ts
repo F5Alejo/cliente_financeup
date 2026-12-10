@@ -1,4 +1,4 @@
-// GUÍA: lógica de Inversiones: crear, editar, borrar y exportar a Excel.
+// GUÍA: lógica de Inversiones: crear, editar (✏️), borrar (🗑️ con confirmación) y exportar a Excel.
 import { finalize } from 'rxjs';
 import { Component, DOCUMENT, Injector, afterNextRender, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -7,6 +7,7 @@ import { FinanzasMenuComponent } from '../finanzas-menu/finanzas-menu';
 import { InversionesService, Inversion } from '../../../services/inversiones';
 import { ToastService } from '../../../shared/services/toast';
 import { mensajeDeError } from '../../../services/api';
+import { aNumero, conMiles, escribirConMiles } from '../../../shared/utils/miles';
 import { EstadoVacioComponent } from '../../../shared/components/estado-vacio/estado-vacio';
 import { MonedaPipe } from '../../../pipes/moneda.pipe';
 import { CifraAnimadaComponent } from '../../../shared/components/cifra-animada/cifra-animada';
@@ -211,55 +212,154 @@ export class InversionesComponent {
   }
 
   // ---------------------------------------------------------------
-  // Nueva inversión
+  // Formulario: el MISMO sirve para crear y para editar
+  // (si inversionEnEdicion tiene una inversión, está editando; si es null, crea)
   // ---------------------------------------------------------------
 
   readonly guardandoInversion = signal(false);
   mostrarFormularioInversion = signal(false);
+  readonly inversionEnEdicion = signal<Inversion | null>(null);
 
   nombreNuevaInversion = '';
-  montoNuevaInversion: number | null = null;
+  /** Textos de los campos de dinero, con puntos de miles ("1.000.000"). */
+  montoNuevaInversion = '';
+  /** Solo al editar: cuánto vale hoy la inversión. De aquí sale la ganancia o pérdida. */
+  valorHoyInversion = '';
   riesgoNuevaInversion: Riesgo = 'Bajo';
   duracionNuevaInversion = '';
 
   readonly riesgos: Riesgo[] = ['Bajo', 'Medio', 'Alto'];
+  /** Para usar desde el HTML: (input)="montoNuevaInversion = escribirConMiles($event)". */
+  protected readonly escribirConMiles = escribirConMiles;
 
+  /** Ganancia (+) o pérdida (−) que se va a guardar: lo que vale hoy menos lo que puso. */
+  get rendimientoFormulario(): number {
+    if (!this.inversionEnEdicion() || !this.valorHoyInversion) return 0;
+    return aNumero(this.valorHoyInversion) - aNumero(this.montoNuevaInversion);
+  }
+
+  /** Botón de la banda: abre el formulario vacío (crear) o lo cierra. */
   toggleFormularioInversion(): void {
     if (this.guardandoInversion()) return;
-    this.mostrarFormularioInversion.update((v) => !v);
+    if (this.mostrarFormularioInversion()) {
+      this.cerrarFormulario();
+    } else {
+      this.abrirFormularioInversion();
+    }
   }
 
+  /** Abre el formulario vacío para crear una inversión nueva. */
   abrirFormularioInversion(): void {
+    this.limpiarFormulario();
     this.mostrarFormularioInversion.set(true);
-    afterNextRender(() => this.documento.getElementById('nombre-nueva-inversion')?.focus(), { injector: this.inyector });
+    this.enfocarDespues('#nombre-nueva-inversion');
   }
 
-  guardarNuevaInversion(): void {
+  /** Lápiz ✏️ de la tabla: abre el mismo formulario, ya lleno con esa inversión. */
+  abrirFormularioEditar(inv: Inversion): void {
     if (this.guardandoInversion()) return;
+    this.inversionEnEdicion.set(inv);
+    this.nombreNuevaInversion = inv.nombre;
+    this.montoNuevaInversion = conMiles(inv.monto);
+    this.valorHoyInversion = conMiles(inv.monto + inv.rendimiento);
+    this.riesgoNuevaInversion = inv.riesgo;
+    this.duracionNuevaInversion = inv.duracion === 'Sin definir' ? '' : inv.duracion;
+    this.mostrarFormularioInversion.set(true);
+    this.enfocarDespues('#nombre-nueva-inversion');
+  }
+
+  cerrarFormulario(): void {
+    this.mostrarFormularioInversion.set(false);
+    this.limpiarFormulario();
+  }
+
+  private limpiarFormulario(): void {
+    this.inversionEnEdicion.set(null);
+    this.nombreNuevaInversion = '';
+    this.montoNuevaInversion = '';
+    this.valorHoyInversion = '';
+    this.riesgoNuevaInversion = 'Bajo';
+    this.duracionNuevaInversion = '';
+  }
+
+  /** Guarda el formulario: PUT si está editando, POST si es nueva. */
+  guardarInversion(): void {
+    if (this.guardandoInversion()) return;
+
+    // 1. Revisar los datos (los campos de dinero tienen texto "1.000.000" → número)
     const nombre = this.nombreNuevaInversion.trim();
-    const monto = this.montoNuevaInversion;
-    if (!nombre || monto === null || monto <= 0) {
+    const monto = aNumero(this.montoNuevaInversion);
+    if (!nombre || monto <= 0) {
       this.toastService.info('Ponle un nombre y un monto a la inversión.');
       return;
     }
 
-    this.guardandoInversion.set(true);
-    this.inversionesService.agregarInversion({
+    const enEdicion = this.inversionEnEdicion();
+    const datos = {
       nombre,
       monto,
-      rendimiento: 0, // aún no ha generado retorno
+      // Nueva: aún no ha generado retorno. Editada: lo que vale hoy menos lo que puso.
+      rendimiento: enEdicion ? this.rendimientoFormulario : 0,
       riesgo: this.riesgoNuevaInversion,
       duracion: this.duracionNuevaInversion.trim() || 'Sin definir',
-    }).pipe(finalize(() => this.guardandoInversion.set(false))).subscribe({
+    };
+
+    // 2. Elegir la petición: editar (PUT) o crear (POST)
+    const peticion = enEdicion
+      ? this.inversionesService.editarInversion(enEdicion.id, datos)
+      : this.inversionesService.agregarInversion(datos);
+
+    // 3. Enviar y avisar
+    this.guardandoInversion.set(true);
+    peticion.pipe(finalize(() => this.guardandoInversion.set(false))).subscribe({
       next: () => {
-        this.toastService.success(`Agregaste «${nombre}» a tu portafolio.`);
-        this.nombreNuevaInversion = '';
-        this.montoNuevaInversion = null;
-        this.riesgoNuevaInversion = 'Bajo';
-        this.duracionNuevaInversion = '';
-        this.mostrarFormularioInversion.set(false);
+        this.toastService.success(enEdicion ? `Actualizaste «${nombre}».` : `Agregaste «${nombre}» a tu portafolio.`);
+        this.cerrarFormulario();
       },
       error: (error) => this.toastService.error(mensajeDeError(error)),
     });
+  }
+
+  // ---------------------------------------------------------------
+  // Eliminar con confirmación (igual que en el Libro mayor):
+  // el basurero 🗑️ no borra de una vez; muestra "¿Eliminar? Sí / No".
+  // ---------------------------------------------------------------
+
+  readonly idAEliminar = signal<number | null>(null);
+
+  /** El foco pasa a "No", la opción segura. */
+  pedirConfirmacionEliminar(id: number): void {
+    this.idAEliminar.set(id);
+    this.enfocarDespues(`#confirmar-no-${id}`);
+  }
+
+  /** Al cancelar, el foco vuelve al basurero de esa misma fila. */
+  cancelarEliminar(): void {
+    const id = this.idAEliminar();
+    this.idAEliminar.set(null);
+    if (id !== null) this.enfocarDespues(`#eliminar-${id}`);
+  }
+
+  confirmarEliminar(): void {
+    const id = this.idAEliminar();
+    if (id === null) return;
+    this.inversionesService.eliminarInversion(id).subscribe({
+      next: () => {
+        this.idAEliminar.set(null);
+        // Si justo se estaba editando esa inversión, se cierra el formulario
+        if (this.inversionEnEdicion()?.id === id) this.cerrarFormulario();
+        this.toastService.success('Inversión eliminada.');
+        this.enfocarDespues('#tabla-titulo');
+      },
+      error: (error) => {
+        this.idAEliminar.set(null);
+        this.toastService.error(mensajeDeError(error));
+      },
+    });
+  }
+
+  /** Mueve el foco a un elemento cuando Angular ya lo pintó en pantalla. */
+  private enfocarDespues(selector: string): void {
+    afterNextRender(() => this.documento.querySelector<HTMLElement>(selector)?.focus(), { injector: this.inyector });
   }
 }
