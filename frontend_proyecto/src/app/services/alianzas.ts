@@ -331,6 +331,11 @@ export const IMAGENES_ALIANZAS: readonly { ruta: string; nombre: string }[] = [
   { ruta: '/assets/img/alianzas/hipotecario.webp', nombre: 'Hipotecario' },
   { ruta: '/assets/img/alianzas/compra-ahora.webp', nombre: 'Compra ahora' },
   { ruta: '/assets/img/alianzas/ahorro.webp', nombre: 'Ahorro' },
+  { ruta: '/assets/img/alianzas/credito-personal.webp', nombre: 'Crédito personal' },
+  { ruta: '/assets/img/alianzas/vivienda.webp', nombre: 'Vivienda' },
+  { ruta: '/assets/img/alianzas/negocio.webp', nombre: 'Negocio' },
+  { ruta: '/assets/img/alianzas/vehiculo.webp', nombre: 'Vehículo' },
+  { ruta: '/assets/img/alianzas/tarjeta-clasica.webp', nombre: 'Tarjeta clásica' },
   { ruta: '/assets/img/alianzas/portada.webp', nombre: 'Portada' },
 ];
 
@@ -388,7 +393,15 @@ const IMAGENES: Record<string, string> = {
   'banco-verde': 'hipotecario',
   'tienda-mas': 'compra-ahora',
   'ahorro-plus': 'ahorro',
+  'credito-personal': 'credito-personal',
+  'credito-hipotecario': 'vivienda',
+  microcredito: 'negocio',
+  'credito-vehiculo': 'vehiculo',
+  'tarjeta-pacifico': 'tarjeta-clasica',
 };
+
+/** Foto genérica para una oferta nueva que aún no tiene foto: así la tarjeta nunca queda vacía. */
+const IMAGEN_GENERICA = 'assets/img/alianzas/portada.webp';
 
 const LOGO_POR_DEFECTO = 'linear-gradient(135deg, #0f3d22 0%, #0a5c28 100%)';
 
@@ -427,7 +440,7 @@ export function plazosPosibles(minimo: number, maximo: number): number[] {
 function aOferta(o: OfertaMid): Oferta {
   const urlImagen = (o.url_imagen ?? '').trim();
   const respaldo = IMAGENES[o.slug];
-  const imagen = urlImagen ? rutaLocal(urlImagen) : respaldo ? `assets/img/alianzas/${respaldo}.webp` : undefined;
+  const imagen = urlImagen ? rutaLocal(urlImagen) : respaldo ? `assets/img/alianzas/${respaldo}.webp` : IMAGEN_GENERICA;
   const urlLogo = (o.url_logo ?? '').trim();
   return {
     id: o.id,

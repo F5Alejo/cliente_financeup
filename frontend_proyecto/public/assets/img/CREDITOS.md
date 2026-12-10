@@ -27,3 +27,9 @@ y se convirtieron a WebP (960 px de ancho máximo).
 | `educacion/tarjeta-credito.webp` | https://cdn.stocksnap.io/img-thumbs/960w/71MH9ATF4S.jpg |
 | `home/finanzas-personales.webp` | https://cdn.stocksnap.io/img-thumbs/960w/Q93BUD2Z3Z.jpg |
 | `home/gestion-empresarial.webp` | https://cdn.stocksnap.io/img-thumbs/960w/QVIEE1UZSX.jpg |
+| `alianzas/credito-personal.webp` | https://cdn.stocksnap.io/img-thumbs/960w/J5LXKNDREC.jpg |
+| `alianzas/vivienda.webp` | https://cdn.stocksnap.io/img-thumbs/960w/TDNJ1H4VYN.jpg |
+| `alianzas/negocio.webp` (rawpixel, dominio público/CC0) | https://www.rawpixel.com/image/4076761/photo-image-public-domain-person-business |
+| `alianzas/vehiculo.webp` (rawpixel, dominio público/CC0) | https://www.rawpixel.com/image/5927317/photo-image-public-domain-hand-person |
+| `alianzas/tarjeta-clasica.webp` (rawpixel, dominio público/CC0) | https://www.rawpixel.com/image/8809237/credit-card-payment-shopping |
+| `aliados/*.svg` | Monogramas propios, sin marcas reales |
