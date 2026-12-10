@@ -23,8 +23,6 @@ const OFERTA_MID = {
   monto_maximo: 12000000,
   plazo_maximo: 36,
   aprobacion: '10 minutos',
-  calificacion: 4.6,
-  usuarios: 8450,
   compatibilidad: 87,
   destacada: true,
   cta_primaria: 'Solicitar tarjeta',
@@ -293,8 +291,6 @@ describe('AlianzasService', () => {
     ctaSecundaria: '',
     destacada: false,
     promesa: ' Desembolso el mismo día ',
-    calificacion: 4.5,
-    usuarios: 1200,
     compatibilidad: 80,
     urlImagen: ' /assets/img/alianzas/libre-inversion.webp ',
   };
@@ -316,8 +312,6 @@ describe('AlianzasService', () => {
     cta_secundaria: '',
     destacada: false,
     promesa: 'Desembolso el mismo día',
-    calificacion: 4.5,
-    usuarios: 1200,
     compatibilidad: 80,
     url_imagen: '/assets/img/alianzas/libre-inversion.webp',
   };

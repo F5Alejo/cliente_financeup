@@ -36,12 +36,6 @@
           <dt>Plazo máximo</dt>
           <dd>{{ formatPlazo(producto.plazoMaximo) }}</dd>
         </div>
-        @if (producto.calificacion) {
-          <div>
-            <dt>Calificación</dt>
-            <dd>{{ producto.calificacion }} / 5</dd>
-          </div>
-        }
       </dl>
     </div>
   </app-banda-seccion>
@@ -80,16 +74,11 @@
                 }
               </ul>
 
-              @if (producto.perfiles.length || producto.usuarios) {
+              @if (producto.perfiles.length) {
                 <h3 class="panel__sub">Para quién es</h3>
                 <p class="panel__texto">
-                  @if (producto.perfiles.length) {
-                    Está pensado para el perfil
-                    <strong>{{ producto.perfiles.join(' e ') }}</strong>.
-                  }
-                  @if (producto.usuarios) {
-                    Hoy lo tienen {{ producto.usuarios | number }} personas en FinanceUp.
-                  }
+                  Está pensado para el perfil
+                  <strong>{{ producto.perfiles.join(' e ') }}</strong>.
                 </p>
               }
             }

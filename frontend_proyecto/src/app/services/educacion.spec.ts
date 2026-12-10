@@ -25,8 +25,6 @@ const CATALOGO_MID = [
         resumen_lecciones: '4 lecciones + evaluación',
         certificado: true,
         descripcion: 'Reparte tu sueldo',
-        estudiantes: 4812,
-        calificacion: 4.7,
         instructor: 'Mariana Escobar Uribe',
       },
     ],
@@ -228,7 +226,7 @@ describe('EducacionService', () => {
   // ---- Administración de cursos ----
 
   const DATOS_CURSO = {
-    portada: '', idInstructor: 3, certificado: true, estudiantes: 20, calificacion: 4.8,
+    portada: '', idInstructor: 3, certificado: true,
     idEscuela: 1,
     titulo: '  Tarjetas sin sustos ',
     descripcion: 'Cómo usar la tarjeta',
@@ -238,7 +236,7 @@ describe('EducacionService', () => {
     duracion: '20 minutos',
   };
   const CUERPO_CURSO = {
-    url_thumbnail: '', id_instructor: 3, otorga_certificado: true, estudiantes: 20, calificacion: 4.8,
+    url_thumbnail: '', id_instructor: 3, otorga_certificado: true,
     id_escuela: 1,
     titulo: 'Tarjetas sin sustos',
     descripcion: 'Cómo usar la tarjeta',

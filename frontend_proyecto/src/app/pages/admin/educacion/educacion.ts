@@ -67,7 +67,6 @@ export class AdminEducacionComponent {
     { clave: 'nivel', titulo: 'Nivel', ordenable: true, valor: (f) => f.curso.nivel },
     { clave: 'formato', titulo: 'Formato', ordenable: true, valor: (f) => f.curso.formato },
     { clave: 'duracion', titulo: 'Duración', valor: (f) => f.curso.duracion || null },
-    { clave: 'estudiantes', titulo: 'Estudiantes', ordenable: true, derecha: true, valor: (f) => f.curso.estudiantes },
     { clave: 'acciones', titulo: 'Acciones', acciones: true },
   ];
   readonly accionesCurso: AccionMenu[] = [
@@ -110,16 +109,9 @@ export class AdminEducacionComponent {
     portada: ['', Validators.pattern(/^\/?assets\/(?:[\w-]+\/)*[\w.-]+\.(?:webp|png|jpe?g|svg|gif|avif)$/i)],
     idInstructor: [0],
     certificado: [false],
-    estudiantes: [0, [Validators.required, Validators.min(0), Validators.pattern(/^\d+$/)]],
-    calificacion: [0, [Validators.required, Validators.min(0), Validators.max(5)]],
   });
 
   totalCursos = computed(() => this.filas().length);
-  totalEstudiantes = computed(() => this.filas().reduce((suma, f) => suma + f.curso.estudiantes, 0));
-  calificacionPromedio = computed(() => {
-    const cursos = this.filas().filter((f) => f.curso.calificacion > 0);
-    return cursos.length ? (cursos.reduce((s, f) => s + f.curso.calificacion, 0) / cursos.length).toFixed(1) : '—';
-  });
   conCertificado = computed(() => this.filas().filter((f) => f.curso.certificado).length);
 
   filtroAdicional = computed(() => {
@@ -168,8 +160,6 @@ export class AdminEducacionComponent {
       portada: fila?.curso.portadaEditada ?? '',
       idInstructor: fila?.curso.idInstructor ?? 0,
       certificado: fila?.curso.certificado ?? false,
-      estudiantes: fila?.curso.estudiantes ?? 0,
-      calificacion: fila?.curso.calificacion ?? 0,
       escuela: fila?.escuelaId ?? this.escuelas()[0]?.id ?? 0,
       titulo: fila?.curso.titulo ?? '',
       descripcion: fila?.curso.descripcion ?? '',
