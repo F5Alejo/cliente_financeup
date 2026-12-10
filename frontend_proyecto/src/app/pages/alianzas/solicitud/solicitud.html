@@ -149,7 +149,7 @@
                   name="documento"
                   [(ngModel)]="documento"
                   [class.campo--error]="error('documento')"
-                  placeholder="1032456789"
+                  placeholder="10000000"
                 />
                 @if (error('documento')) {
                   <span class="campo__error">{{ error('documento') }}</span>
@@ -178,7 +178,7 @@
                   name="celular"
                   [(ngModel)]="celular"
                   [class.campo--error]="error('celular')"
-                  placeholder="3104728841"
+                  placeholder="3000000000"
                 />
                 @if (error('celular')) {
                   <span class="campo__error">{{ error('celular') }}</span>
@@ -212,22 +212,26 @@
                 </label>
 
               }
-              @if (plazosDisponibles().length) {
-                <div class="campo">
+              @if (pidePlazo()) {
+                <label class="campo">
                   <span class="campo__label">Plazo en meses</span>
-                  <div class="plazos">
-                    @for (plazo of plazosDisponibles(); track plazo) {
-                      <button
-                        type="button"
-                        class="plazo"
-                        [class.plazo--on]="plazoMeses === plazo"
-                        (click)="seleccionarPlazo(plazo)"
-                      >
-                        {{ plazo }}
-                      </button>
-                    }
-                  </div>
-                </div>
+                  <input
+                    type="number"
+                    name="plazo"
+                    inputmode="numeric"
+                    step="1"
+                    [min]="producto.plazoMinimo"
+                    [max]="producto.plazoMaximo"
+                    [(ngModel)]="plazoMeses"
+                    [class.campo--error]="error('plazo')"
+                  />
+                  <span class="campo__ayuda">
+                    Entre {{ producto.plazoMinimo }} y {{ producto.plazoMaximo }} meses.
+                  </span>
+                  @if (error('plazo')) {
+                    <span class="campo__error">{{ error('plazo') }}</span>
+                  }
+                </label>
               }
 
               <label class="campo">

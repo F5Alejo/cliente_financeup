@@ -30,8 +30,8 @@ describe('AdminEducacionComponent', () => {
     const componente = fixture.componentInstance;
     const dom: HTMLElement = fixture.nativeElement;
     http.expectOne(`${API_URL}/cursos`).flush([
-      { id: 1, nombre: 'Ahorro', cursos: [{ id: 1, titulo: 'Presupuesto', nivel: 'basico', imagen: '', estudiantes: 0 }] },
-      { id: 2, nombre: 'Crédito', cursos: [{ id: 2, titulo: 'Intereses', nivel: 'avanzado', imagen: '', estudiantes: 0 }] },
+      { id: 1, nombre: 'Ahorro', cursos: [{ id: 1, titulo: 'Presupuesto', nivel: 'basico', imagen: '' }] },
+      { id: 2, nombre: 'Crédito', cursos: [{ id: 2, titulo: 'Intereses', nivel: 'avanzado', imagen: '' }] },
     ]);
     componente.filtroEscuela.set(1);
     componente.filtroNivel.set('Avanzado');
@@ -46,6 +46,7 @@ describe('AdminEducacionComponent', () => {
     expect(componente.filtroNivel()).toBe('');
     expect(dom.querySelectorAll('app-tabla-admin tbody tr')).toHaveLength(2);
     atenderEditores(http);
+    http.match(`${API_URL}/admin/cursos/retirados`).forEach((p) => p.flush([]));
     http.verify();
   });
 
@@ -60,7 +61,7 @@ describe('AdminEducacionComponent', () => {
     http.expectOne(`${API_URL}/cursos`).flush([{ id: 1, nombre: 'Ahorro', cursos: [] }]);
     panel.abrirFormulario();
     http.expectOne(`${API_URL}/admin/instructores`).flush([{ Id: 4, Nombre: 'Laura' }]);
-    panel.formulario.patchValue({ titulo: 'Mi presupuesto', idInstructor: 4, certificado: true });
+    panel.formulario.patchValue({ titulo: 'Mi presupuesto', contenido: 'Gastos fijos', idInstructor: 4, certificado: true });
     panel.guardar();
     const alta = http.expectOne(`${API_URL}/admin/cursos`);
     expect(alta.request.body.id_instructor).toBe(4);
@@ -82,6 +83,7 @@ describe('AdminEducacionComponent', () => {
     http.expectOne(`${API_URL}/admin/cursos/9/detalles`).flush([]);
     expect(editor.lecciones()[0].id).toBe(11);
     atenderEditores(http);
+    http.match(`${API_URL}/admin/cursos/retirados`).forEach((p) => p.flush([]));
     http.verify();
   });
 });

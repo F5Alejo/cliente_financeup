@@ -72,10 +72,14 @@ app-banda-seccion {
 }
 
 .lectura__cuerpo {
-  white-space: pre-wrap;
   max-width: 60ch;
   line-height: 1.7;
 }
+
+.lectura__cuerpo :is(h3, h4) { margin: var(--esp-4) 0 var(--esp-2); line-height: 1.3; }
+.lectura__cuerpo p { margin: 0 0 var(--esp-3); }
+.lectura__cuerpo :is(ul, ol) { margin: 0 0 var(--esp-3); padding-left: 1.4em; }
+.lectura__cuerpo a { text-decoration: underline; }
 
 .lectura__nota {
   margin: 0;
@@ -300,6 +304,29 @@ app-banda-seccion {
 
 .quiz__opcion:has(input:checked) {
   border-color: currentColor;
+}
+
+.quiz__opcion--correcta {
+  border-color: var(--exito);
+  background: var(--exito-flojo);
+}
+
+.quiz__opcion--incorrecta {
+  border-color: var(--peligro);
+  background: var(--peligro-flojo);
+}
+
+.quiz__marca {
+  margin-left: auto;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.quiz__explicacion {
+  margin: 0.5rem 0 0;
+  font-size: 0.9375rem;
+  color: var(--texto-suave, inherit);
 }
 
 .quiz__opcion input {

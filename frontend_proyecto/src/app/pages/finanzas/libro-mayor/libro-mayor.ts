@@ -21,6 +21,11 @@ import { MedidorComponent } from '../../../shared/graficas/medidor';
 import { ModalComponent } from '../../../shared/components/modal/modal';
 import { EsqueletoComponent } from '../../../shared/components/ui/esqueleto/esqueleto';
 import { SegmentoDeslizanteDirective } from '../../../shared/movimiento/segmento-deslizante.directive';
+import { descargarArchivo } from '../../../shared/utils/exportar';
+import { agruparParaPlantilla, llenarPlantilla, periodoDe } from './exportar-plantilla';
+
+/** Tipo de archivo de Excel (.xlsx), para que el navegador sepa qué está descargando. */
+const TIPO_EXCEL = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 /**
  * COMPONENTE: Libro Mayor
@@ -432,12 +437,12 @@ export class LibroMayorComponent {
   }
 
   /** ============================================================
-   *  EXPORTAR EN FORMATO "CONTROL DE TUS FINANZAS"
+   *  EXPORTAR CON EL DISEÑO DE LA PLANTILLA
    *  ------------------------------------------------------------
-   *  En vez de una tabla plana, generamos un Excel con el mismo diseño
-   *  del formato de presupuesto personal que usa el usuario: 3 columnas
-   *  de detalle (Ingresos / Gastos fijos / Gastos hormiga) + un resumen
-   *  con fórmulas, para que pueda abrirlo y ajustar sus cuentas a mano.
+   *  Descarga public/plantilla-control-finanzas.xlsx, le escribe los
+   *  movimientos filtrados en sus 3 columnas y la entrega al usuario.
+   *  Así el archivo trae los mismos colores, el Panel con gráficas y la
+   *  tabla dinámica de la plantilla (ver exportar-plantilla.ts).
    * ============================================================ */
   exportar(): void {
     const libro = XLSX.utils.book_new();
@@ -537,7 +542,7 @@ export class LibroMayorComponent {
     hoja['!ref'] = `A1:S${ultimaFila}`;
 
     XLSX.utils.book_append_sheet(libro, hoja, 'Control de finanzas');
-    XLSX.writeFile(libro, 'control-de-tus-finanzas.xlsx');
+    XLSX.writeFile(libro, 'plantilla-control-finanzas.xlsx');
   }
 
   /** ============================================================

@@ -10,6 +10,7 @@ import {
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService, RegistroPorConfirmar } from '../../../services/auth';
+import { PoliticaService } from '../../../services/politica';
 import { mensajeDeError } from '../../../services/api';
 import { ToastService } from '../../../shared/services/toast';
 import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
@@ -23,6 +24,9 @@ const CAMPOS = [
   'apellido',
   'correo',
   'fechaNacimiento',
+  'telefono',
+  'ciudad',
+  'direccion',
   'password',
   'confirmarPassword',
   'aceptaTerminos',
@@ -42,6 +46,11 @@ export class RegisterComponent {
   private authService = inject(AuthService);
   private toastService = inject(ToastService);
 
+  constructor() {
+    // Pide al MID la versión vigente de la política: es la que se envía al registrarse
+    inject(PoliticaService).cargar();
+  }
+
   /** Formulario principal del componente */
   registerForm: FormGroup = this.fb.group(
     {
@@ -51,6 +60,9 @@ export class RegisterComponent {
       /** Solo mayores de edad (el MID revisa lo mismo) */
       fechaNacimiento: ['', [Validators.required, mayorDeEdad]],
       /** Mismas reglas que el MID: 8 a 72 caracteres, una mayúscula y un número */
+      telefono: ['', Validators.maxLength(20)],
+      ciudad: ['', Validators.maxLength(100)],
+      direccion: ['', Validators.maxLength(200)],
       password: ['', [Validators.required, Validators.pattern(PATRON_CONTRASENA)]],
       confirmarPassword: ['', Validators.required],
       aceptaTerminos: [false, Validators.requiredTrue],
@@ -148,7 +160,7 @@ export class RegisterComponent {
       return;
     }
 
-    const { nombre, apellido, correo, fechaNacimiento, password } = this.registerForm.value;
+    const { nombre, apellido, correo, fechaNacimiento, password, telefono, ciudad, direccion } = this.registerForm.value;
     this.cargando.set(true);
 
     // Con los códigos por correo prendidos el MID todavía NO crea la cuenta: guarda un
@@ -161,6 +173,9 @@ export class RegisterComponent {
         email: correo,
         contrasena: password,
         fecha_nacimiento: fechaNacimiento,
+        telefono,
+        ciudad,
+        direccion,
       })
       .subscribe({
         next: (resultado) => {

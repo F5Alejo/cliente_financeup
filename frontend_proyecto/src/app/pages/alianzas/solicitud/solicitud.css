@@ -197,33 +197,6 @@ app-banda-seccion {
   accent-color: var(--verde);
 }
 
-.plazos {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.plazo {
-  min-width: 48px;
-  min-height: 44px;
-  padding: 8px 10px;
-  border-radius: var(--r-pill);
-  background: var(--papel);
-  border: 1px solid var(--linea-fuerte);
-  font-variant-numeric: tabular-nums;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--texto);
-  cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
-}
-
-.plazo--on {
-  background: var(--verde-hondo);
-  border-color: var(--verde-hondo);
-  color: #ffffff;
-}
-
 /* Aviso de capacidad de pago */
 .aviso {
   margin: 0;
@@ -326,7 +299,6 @@ app-banda-seccion {
 }
 
 .btn:focus-visible,
-.plazo:focus-visible,
 .acepta:focus-within {
   outline: 2px solid var(--brand-strong);
   outline-offset: 2px;

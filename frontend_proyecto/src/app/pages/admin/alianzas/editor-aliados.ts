@@ -44,8 +44,11 @@ export class EditorAliadosComponent {
     this.porRetirar.set(null);
     this.aliado.set(
       fila
-        ? { id: fila.id, nombre: fila.nombre, tipo: fila.tipo, siglas: fila.siglas, color: fila.color, descripcion: fila.descripcion, urlLogo: fila.urlLogo, activo: fila.activo }
-        : { id: 0, nombre: '', tipo: 'Bancos', siglas: '', color: '', descripcion: '', urlLogo: '', activo: true }
+        ? { ...fila }
+        : {
+            id: 0, nombre: '', tipo: 'Bancos', siglas: '', color: '', descripcion: '', urlLogo: '', activo: true,
+            ciudad: '', contacto: '', telefono: '', email: '', comision: null, sitioWeb: '',
+          }
     );
   }
 

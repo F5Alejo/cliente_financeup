@@ -21,6 +21,7 @@ import {
 // ------------------------------------------------------------
 
 interface CursoMid {
+  contenido: string | null;
   id_instructor?: number;
   id: number;
   slug: string;
@@ -32,9 +33,8 @@ interface CursoMid {
   duracion: string;
   resumen_lecciones: string;
   certificado: boolean;
+  nota_minima?: number;
   descripcion: string;
-  estudiantes: number;
-  calificacion: number;
   // En el catálogo el instructor es solo el nombre; en el detalle es un objeto
   instructor: string | { nombre: string; cargo: string; iniciales: string };
   // Solo en el detalle (GET /cursos/:id)
@@ -85,7 +85,12 @@ interface ClaseMid {
 
 const NIVELES: Record<string, NivelCurso> = { basico: 'Básico', intermedio: 'Intermedio', avanzado: 'Avanzado' };
 const FORMATOS: Record<string, FormatoCurso> = { video: 'Video', articulo: 'Artículo', quiz: 'Quiz' };
-const TIPOS: Record<string, TipoLeccion> = { video: 'Video', lectura: 'Lectura', quiz: 'Quiz' };
+const TIPOS: Record<string, TipoLeccion> = {
+  video: 'Video',
+  lectura: 'Lectura',
+  video_lectura: 'Video + Lectura',
+  quiz: 'Quiz',
+};
 
 /** Al revés: 'Básico' → 'basico', para mandarle al MID el código de la base. */
 const codigoDe = (tabla: Record<string, string>, texto: string) =>
@@ -96,7 +101,7 @@ export interface InstructorAdmin { Id: number; Nombre: string }
 export interface LeccionAdmin {
   id: number;
   titulo: string;
-  tipo: 'video' | 'lectura' | 'quiz';
+  tipo: 'video' | 'lectura' | 'video_lectura' | 'quiz';
   resumen: string;
   cuerpo: string;
   url_video: string;
@@ -113,11 +118,11 @@ export interface DetalleAdmin {
 }
 
 export interface DatosCurso {
+  contenido: string;
   portada: string;
   idInstructor: number;
   certificado: boolean;
-  estudiantes: number;
-  calificacion: number;
+  notaMinima: number;
   idEscuela: number;
   titulo: string;
   descripcion: string;
@@ -159,7 +164,7 @@ function aLeccion(leccion: LeccionMid): Leccion {
  * Foto de cada curso por slug (CC0, `public/assets/img/educacion/`, créditos en
  * `assets/img/CREDITOS.md`). La base ya guarda estas rutas (migración
  * `10_imagenes_cursos.sql`); el mapa cubre una base sin esa migración. Un curso
- * nuevo sin foto aquí usa su ruta solo si es un archivo propio, nunca una externa.
+ * nuevo puede usar una imagen de assets o una URL HTTP o HTTPS.
  */
 const FOTOS: Record<string, string> = {
   'introduccion-finanzas-personales': 'introduccion',
@@ -175,12 +180,18 @@ const FOTOS: Record<string, string> = {
   'gestion-portafolio': 'portafolio',
 };
 
+export function portadaValida(ruta: string): boolean {
+  if (/^\/?assets\/(?:[\w-]+\/)*[\w.-]+\.(?:webp|png|jpe?g|svg|gif|avif)$/i.test(ruta)) return true;
+  if (!/^https?:\/\/[^/\s]/i.test(ruta) || /[\s\\]/.test(ruta)) return false;
+  return URL.canParse(ruta);
+}
+
 function imagenDelCurso(curso: CursoMid): string {
   const foto = FOTOS[curso.slug];
 
   // Las rutas vienen como "/assets/..."; sin la barra funcionan también en GitHub Pages
   const ruta = (curso.imagen ?? '').replace(/^\//, '');
-  if (/^assets\/(?:[\w-]+\/)*[\w.-]+\.(?:webp|png|jpe?g|svg|gif|avif)$/i.test(ruta)) return ruta;
+  if (portadaValida(curso.imagen ?? '')) return ruta;
   return foto ? `assets/img/educacion/${foto}.webp` : '';
 }
 
@@ -194,6 +205,7 @@ function aCurso(curso: CursoMid): Curso {
     id: curso.id,
     slug: curso.slug,
     titulo: curso.titulo,
+    contenido: curso.contenido,
     portadaEditada: curso.imagen,
     idInstructor: curso.id_instructor,
     imagen: imagenDelCurso(curso),
@@ -203,11 +215,10 @@ function aCurso(curso: CursoMid): Curso {
     duracion: curso.duracion,
     resumenLecciones: curso.resumen_lecciones,
     certificado: curso.certificado,
+    notaMinima: curso.nota_minima ?? 70,
     descripcion: curso.descripcion,
     progreso: curso.progreso ?? 0,
     instructor,
-    estudiantes: curso.estudiantes,
-    calificacion: curso.calificacion,
     actualizado: mesYAnio(curso.actualizado),
     aprenderas: curso.aprenderas ?? [],
     requisitos: curso.requisitos ?? [],
@@ -441,10 +452,10 @@ export class EducacionService {
     const cuerpo = {
       id_escuela: datos.idEscuela,
       id_instructor: datos.idInstructor,
+      contenido: datos.contenido.trim(),
       url_thumbnail: datos.portada.trim(),
       otorga_certificado: datos.certificado,
-      estudiantes: datos.estudiantes,
-      calificacion: datos.calificacion,
+      nota_minima: datos.notaMinima,
       titulo: datos.titulo.trim(),
       descripcion: datos.descripcion.trim(),
       categoria: datos.categoria,
@@ -463,6 +474,17 @@ export class EducacionService {
   /** Quita el curso del catálogo. El MID no lo borra: lo deja inactivo. */
   retirarCurso(id: number): Observable<unknown> {
     return this.http.delete(`${API_URL}/admin/cursos/${id}`).pipe(tap(() => this.cargarCatalogo()));
+  }
+
+  /** Cursos retirados del catálogo, para poder reactivarlos. */
+  cursosRetirados() {
+    return this.http.get<any[]>(`${API_URL}/admin/cursos/retirados`).pipe(
+      map((lista: any[]) => (lista ?? []).map((c: any) => ({ id: c.id, nombre: c.titulo, detalle: [c.categoria, c.formato].filter(Boolean).join(' · ') })))
+    );
+  }
+
+  reactivarCurso(id: number): Observable<unknown> {
+    return this.http.put(`${API_URL}/admin/cursos/${id}/reactivar`, {}).pipe(tap(() => this.cargarCatalogo()));
   }
 
   // ---------- Escuelas e instructores (solo admin) ----------
@@ -566,6 +588,7 @@ export interface OpcionAdmin {
 export interface PreguntaAdmin {
   id: number;
   enunciado: string;
+  explicacion: string;
   orden: number;
   activo: boolean;
   opciones: OpcionAdmin[];
@@ -582,6 +605,8 @@ export interface ResultadoQuiz {
   total: number;
   porcentaje: number;
   aprobado: boolean;
+  /** Por pregunta: qué se eligió y cuál era la correcta (el MID la revela al calificar). */
+  detalle?: { id_pregunta: number; id_opcion_elegida: number; id_opcion_correcta: number; acerto: boolean; explicacion?: string }[];
 }
 
 export interface TextoAdmin {

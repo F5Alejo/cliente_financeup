@@ -24,14 +24,109 @@
 
 /* La banda alinea su contenido con el de la vitrina */
 app-banda-seccion {
-  --banda-max: 1240px;
-  --banda-gutter: clamp(18px, 4vw, 48px);
+  --banda-max: 1480px;
+  --banda-gutter: clamp(18px, 3vw, 32px);
 }
 
 .vitrina {
-  max-width: 1240px;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: var(--esp-8, 32px);
+  align-items: start;
+  max-width: 1480px;
   margin: 0 auto;
-  padding: var(--esp-6) var(--page-gutter) var(--section-space);
+  padding: var(--esp-6) clamp(18px, 3vw, 32px) var(--section-space);
+}
+
+.principal {
+  min-width: 0;
+}
+
+/* Filtros en columna lateral: discretos, para que las alianzas queden primero */
+.lateral {
+  position: sticky;
+  top: var(--esp-4);
+  display: grid;
+  gap: var(--esp-5);
+  max-height: calc(100vh - 2 * var(--esp-4));
+  overflow-y: auto;
+}
+
+.lateral .familias {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 0;
+}
+
+.lateral .familia {
+  justify-content: space-between;
+  min-height: 38px;
+  padding: 0 var(--esp-3);
+  border-color: transparent;
+  background: transparent;
+  border-radius: var(--r-md, 10px);
+  font-size: 14.5px;
+}
+
+.lateral .familia:hover {
+  background: var(--verde-humo);
+}
+
+.lateral .familia--on {
+  background: var(--brand-wash);
+  border-color: transparent;
+}
+
+.lateral .filtros {
+  display: grid;
+  gap: var(--esp-4);
+  margin-bottom: 0;
+  padding-top: var(--esp-4);
+  border-top: 1px solid var(--linea);
+}
+
+.lateral .filtros__grupo {
+  display: grid;
+  gap: 2px;
+}
+
+.lateral .filtros__label {
+  margin: 0 0 4px var(--esp-3);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--texto-2);
+}
+
+.lateral .tag {
+  min-height: 34px;
+  padding: 6px var(--esp-3);
+  border-color: transparent;
+  background: transparent;
+  border-radius: var(--r-md, 10px);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  color: var(--texto-2);
+}
+
+.lateral .tag:hover {
+  background: var(--verde-humo);
+  color: var(--texto);
+}
+
+.lateral .tag--on {
+  background: var(--brand-wash);
+  border-color: transparent;
+  color: var(--verde-hondo);
+  font-weight: 700;
+}
+
+.lateral .limpiar {
+  min-height: 36px;
+  margin-left: var(--esp-3);
+  text-align: left;
 }
 
 .familias {
@@ -502,6 +597,14 @@ app-banda-seccion {
 /* Responsive */
 @media (max-width: 1100px) {
   .lista { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 900px) {
+  .vitrina { grid-template-columns: minmax(0, 1fr); gap: var(--esp-4); }
+  .lateral { position: static; max-height: none; overflow: visible; }
+  .lateral .familias { display: flex; flex-wrap: wrap; gap: 4px; }
+  .lateral .filtros__grupo { display: flex; flex-wrap: wrap; gap: 6px; }
+  .lateral .filtros__label { width: 100%; }
 }
 
 @media (max-width: 700px) {

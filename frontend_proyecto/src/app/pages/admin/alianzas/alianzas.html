@@ -14,7 +14,6 @@
   <app-kpi etiqueta="Alianzas activas" [valor]="totalOfertas()" icono="briefcase" pie="ofertas publicadas" [cargando]="cargando()" />
   <app-kpi etiqueta="Ofertas destacadas" [valor]="destacadas()" icono="shield-check" tono="neutral" pie="visibles en primer lugar" [cargando]="cargando()" />
   <app-kpi etiqueta="Solicitudes en estudio" [valor]="enEstudio()" icono="clock" tono="warning" pie="pendientes de decisión" [cargando]="cargando()" />
-  <app-kpi etiqueta="Usuarios vinculados" [valor]="usuariosTotales().toLocaleString('es-CO')" icono="users" tono="neutral" pie="entre todas las ofertas" [cargando]="cargando()" />
 </section>
 
 <section class="card" aria-label="Alianzas">
@@ -82,10 +81,6 @@
 
       <ng-template [appCeldaTabla]="tablaOfertas" columna="estado" let-o>
         <span [class]="'badge ' + (o.destacada ? 'badge-activo' : 'badge-suspendido')">{{ o.destacada ? 'Destacada' : 'Publicada' }}</span>
-      </ng-template>
-
-      <ng-template [appCeldaTabla]="tablaOfertas" columna="usuarios" let-o>
-        {{ o.usuarios.toLocaleString('es-CO') }}
       </ng-template>
 
       <ng-template [appCeldaTabla]="tablaOfertas" columna="acciones" let-o>
@@ -158,6 +153,10 @@
   </div>
 </section>
 
+<section class="card" aria-label="Ofertas retiradas">
+  <app-retirados titulo="Ofertas retiradas" [listar]="retirados" [reactivarFn]="reactivar" />
+</section>
+
 @if (modal(); as m) {
   @if (m.tipo === 'formulario') {
     <app-modal
@@ -209,6 +208,16 @@
           @if (errorDe('tasaDesde')) { <span class="field-error">{{ errorDe('tasaDesde') }}</span> }
         </div>
         <div class="field">
+          <label for="of-tasa-max">Tasa máxima (% E.A.)</label>
+          <input id="of-tasa-max" class="input" type="number" min="0" max="100" step="0.01" formControlName="tasaMaxima" />
+          @if (errorDe('tasaMaxima')) { <span class="field-error">{{ errorDe('tasaMaxima') }}</span> }
+        </div>
+        <div class="field full">
+          <label for="of-requisitos">Resumen de requisitos</label>
+          <textarea id="of-requisitos" class="input" rows="2" formControlName="requisitosTexto"></textarea>
+          @if (errorDe('requisitosTexto')) { <span class="field-error">{{ errorDe('requisitosTexto') }}</span> }
+        </div>
+        <div class="field">
           <label for="of-aprobacion">Tiempo de aprobación <span class="opcional">(opcional)</span></label>
           <input id="of-aprobacion" class="input" type="text" formControlName="aprobacion" placeholder="Ej. 24 horas" autocomplete="off" />
         </div>
@@ -236,16 +245,6 @@
           <input id="of-promesa" class="input" type="text" formControlName="promesa" maxlength="200" placeholder="Ej. Desembolso el mismo día" autocomplete="off" aria-describedby="of-promesa-ayuda" />
           <span class="field-hint" id="of-promesa-ayuda">Frase corta que aparece en la tarjeta de la vitrina.</span>
           @if (errorDe('promesa')) { <span class="field-error">{{ errorDe('promesa') }}</span> }
-        </div>
-        <div class="field">
-          <label for="of-calificacion">Calificación (0 a 5)</label>
-          <input id="of-calificacion" class="input" type="number" min="0" max="5" step="0.1" formControlName="calificacion" />
-          @if (errorDe('calificacion')) { <span class="field-error">{{ errorDe('calificacion') }}</span> }
-        </div>
-        <div class="field">
-          <label for="of-usuarios">Usuarios vinculados</label>
-          <input id="of-usuarios" class="input" type="number" min="0" step="1" formControlName="usuarios" />
-          @if (errorDe('usuarios')) { <span class="field-error">{{ errorDe('usuarios') }}</span> }
         </div>
         <div class="field">
           <label for="of-compatibilidad">Compatibilidad (%)</label>
@@ -301,13 +300,13 @@
       <button pie type="button" class="btn btn-secondary" (click)="cerrarModal()">Cancelar</button>
       <button pie type="submit" form="form-oferta" class="btn btn-primary" [disabled]="enviando()">{{ enviando() ? 'Guardando…' : m.oferta ? 'Guardar cambios' : 'Crear oferta' }}</button>
     </app-modal>
-  } @else if (m.tipo === 'ficha' && m.oferta) {
+  } @else if (m.tipo === 'ficha' && m.ficha) {
     <app-modal
-      [titulo]="'Ficha de ' + m.oferta.categoria"
-      [subtitulo]="'Detalles, tarifas y preguntas que ve el usuario en la ficha del producto de ' + m.oferta.aliado + '.'"
+      [titulo]="'Ficha de ' + m.ficha.categoria"
+      [subtitulo]="'Detalles, tarifas y preguntas que ve el usuario en la ficha del producto' + (m.ficha.aliado ? ' de ' + m.ficha.aliado : '') + '.'"
       ancho="lg"
       (cerrar)="cerrarModal()">
-      <app-editor-ficha [oferta]="m.oferta.id" />
+      <app-editor-ficha [oferta]="m.ficha.id" />
       <button pie type="button" class="btn btn-secondary" (click)="cerrarModal()">Cerrar</button>
     </app-modal>
   } @else if (m.oferta; as o) {

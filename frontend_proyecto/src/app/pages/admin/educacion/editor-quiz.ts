@@ -1,6 +1,6 @@
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Observable } from 'rxjs';
+import { Observable, forkJoin } from 'rxjs';
 import { mensajeDeError } from '../../../services/api';
 import { EducacionService, OpcionAdmin, PreguntaAdmin } from '../../../services/educacion';
 
@@ -53,7 +53,7 @@ export class EditorQuizComponent {
     }
     const opcion = (orden: number, correcta: boolean): OpcionAdmin => ({ id: 0, texto: '', es_correcta: correcta, orden, activo: true });
     this.pregunta.set({
-      id: 0, enunciado: '', activo: true,
+      id: 0, enunciado: '', explicacion: '', activo: true,
       orden: Math.max(0, ...this.preguntas().map((p) => p.orden)) + 1,
       opciones: [opcion(1, true), opcion(2, false), opcion(3, false)],
     });
@@ -102,6 +102,17 @@ export class EditorQuizComponent {
 
   reactivar(fila: PreguntaAdmin) {
     this.ejecutar(this.servicio.guardarPregunta(this.leccion(), { ...fila, activo: true }));
+  }
+
+  /** Mueve una pregunta una posición y renumera 1..n; solo guarda las filas cuyo orden cambió. */
+  moverPregunta(i: number, paso: -1 | 1) {
+    const lista = this.preguntas();
+    const j = i + paso;
+    if (this.ocupado() || j < 0 || j >= lista.length) return;
+    const nueva = [...lista];
+    [nueva[i], nueva[j]] = [nueva[j], nueva[i]];
+    const cambios = nueva.map((f, k) => ({ ...f, orden: k + 1 })).filter((f, k) => f.orden !== nueva[k].orden || lista[k] !== nueva[k]);
+    this.ejecutar(forkJoin(cambios.map((f) => this.servicio.guardarPregunta(this.leccion(), f))));
   }
 
   private ejecutar(peticion: Observable<unknown>) {

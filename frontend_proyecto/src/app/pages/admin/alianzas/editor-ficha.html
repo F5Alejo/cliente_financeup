@@ -9,7 +9,7 @@
     <p class="field-hint" [id]="'ayuda-' + seccion.recurso">{{ seccion.ayuda }}</p>
 
     <ul class="filas" [attr.aria-label]="seccion.titulo + ' de la oferta'" [attr.aria-busy]="ocupado() || null">
-      @for (fila of seccion.filas; track fila.id) {
+      @for (fila of seccion.filas; track fila.id; let i = $index; let ultima = $last) {
         <li>
           <span class="fila-texto">
             {{ fila.orden }} ·
@@ -17,6 +17,8 @@
             {{ resumen(fila) }}
             @if (fila.valor) { — {{ fila.valor }} }
           </span>
+          <button type="button" class="btn btn-secondary" (click)="mover(seccion.recurso, i, -1)" [disabled]="i === 0" [attr.aria-label]="'Subir ' + resumen(fila)">↑</button>
+          <button type="button" class="btn btn-secondary" (click)="mover(seccion.recurso, i, 1)" [disabled]="ultima" [attr.aria-label]="'Bajar ' + resumen(fila)">↓</button>
           <button type="button" class="btn btn-secondary" (click)="editar(seccion.recurso, fila)" [attr.aria-label]="'Editar ' + resumen(fila)">Editar</button>
           <button type="button" class="btn btn-secondary" (click)="retirar(seccion.recurso, fila)" [attr.aria-label]="'Retirar ' + resumen(fila)">Retirar</button>
         </li>

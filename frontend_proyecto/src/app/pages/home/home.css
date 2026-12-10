@@ -541,15 +541,26 @@
 }
 
 .cursos li {
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-  padding: 0.85rem;
   border-radius: var(--r-md);
   background: var(--brand-wash);
   font-weight: 600;
   font-size: 0.95rem;
   line-height: 1.3;
+}
+
+.curso-enlace {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.85rem;
+  border-radius: var(--r-md);
+  color: inherit;
+  text-decoration: none;
+}
+
+.curso-enlace:hover,
+.curso-enlace:focus-visible {
+  outline: 2px solid var(--brand-strong);
 }
 
 .curso-icono {
@@ -899,4 +910,11 @@
   .productos li {
     font-size: var(--text-sm);
   }
+}
+
+.cinta--carga {
+  block-size: 3rem;
+  margin-block: 0.5rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, currentColor 8%, transparent);
 }

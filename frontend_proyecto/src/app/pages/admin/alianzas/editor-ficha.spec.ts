@@ -52,6 +52,30 @@ describe('EditorFichaComponent', () => {
     http.verify();
   });
 
+  it('al bajar una fila renumera y guarda solo las dos filas que cambian de lugar', () => {
+    const { http, editor } = crear();
+    editor.detalles.set([
+      { id: 1, tipo: 'perfil', texto: 'A', orden: 1 },
+      { id: 2, tipo: 'perfil', texto: 'B', orden: 2 },
+      { id: 3, tipo: 'perfil', texto: 'C', orden: 3 },
+    ]);
+    editor.mover('detalles', 0, 1);
+    const b = http.expectOne(`${API_URL}/admin/ofertas/4/detalles/2`);
+    const a = http.expectOne(`${API_URL}/admin/ofertas/4/detalles/1`);
+    expect(b.request.method).toBe('PUT');
+    expect(b.request.body.orden).toBe(1);
+    expect(a.request.body.orden).toBe(2);
+    b.flush({});
+    a.flush({});
+    http.match(() => true).forEach((p) => p.flush([]));
+  });
+
+  it('no mueve la primera fila hacia arriba', () => {
+    const { http, editor } = crear();
+    editor.mover('detalles', 0, -1);
+    http.verify();
+  });
+
   it('si el MID rechaza la fila muestra el error', () => {
     const { fixture, http, editor, dom } = crear();
     editor.retirar('tarifas', editor.tarifas()[0]);

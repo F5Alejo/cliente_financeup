@@ -23,6 +23,8 @@ export interface Pregunta {
 
 /** Producto de un aliado tal como lo usan las pantallas. */
 export interface Oferta {
+  tasaMaxima: number | null;
+  requisitosTexto: string | null;
   id: number;
   slug: string;
   idAliado: number;
@@ -54,8 +56,6 @@ export interface Oferta {
   plazoMinimo: number;
   plazoMaximo: number;
   aprobacion: string;
-  calificacion: number;
-  usuarios: number;
   compatibilidad: number;
   destacada: boolean;
   etiquetas: string[];
@@ -72,19 +72,18 @@ export interface FichaOferta extends Oferta {
 }
 
 /** Banco, fintech o comercio aliado (maestro del admin). */
-export interface Aliado {
+export interface Aliado extends DatosAliado {
   id: number;
-  nombre: string;
-  tipo: TipoAliado;
-  siglas: string;
-  color: string;
-  descripcion: string;
-  urlLogo: string;
-  activo: boolean;
 }
 
 /** Lo que el admin llena en el formulario de un aliado. */
 export interface DatosAliado {
+  ciudad: string | null;
+  contacto: string | null;
+  telefono: string | null;
+  email: string | null;
+  comision: number | null;
+  sitioWeb: string | null;
   nombre: string;
   tipo: TipoAliado;
   siglas: string;
@@ -133,6 +132,8 @@ export interface TextoAlianzas {
 
 /** Lo que el admin llena en el formulario de una oferta. */
 export interface DatosOferta {
+  tasaMaxima: number | null;
+  requisitosTexto: string;
   beneficio: Beneficio | null;
   idAliado: number;
   categoria: string;
@@ -150,8 +151,6 @@ export interface DatosOferta {
   destacada: boolean;
   // Ficha comercial
   promesa: string;
-  calificacion: number;
-  usuarios: number;
   compatibilidad: number;
   urlImagen: string;
 }
@@ -210,6 +209,8 @@ export interface MiSolicitud {
 // ---- Formato en que responde el MID (snake_case) ----
 
 interface OfertaMid {
+  tasa_maxima: number | null;
+  requisitos_texto: string | null;
   id: number;
   slug: string;
   id_aliado?: number;
@@ -231,8 +232,6 @@ interface OfertaMid {
   plazo_minimo?: number;
   plazo_maximo: number;
   aprobacion: string;
-  calificacion?: number;
-  usuarios?: number;
   compatibilidad?: number;
   destacada?: boolean;
   cta_primaria: string;
@@ -264,6 +263,12 @@ interface SolicitudAdminMid {
 }
 
 interface AliadoMid {
+  ciudad: string | null;
+  contacto: string | null;
+  telefono: string | null;
+  email: string | null;
+  comision: number | null;
+  sitio_web: string | null;
   id: number;
   nombre: string;
   tipo: string;
@@ -326,6 +331,11 @@ export const IMAGENES_ALIANZAS: readonly { ruta: string; nombre: string }[] = [
   { ruta: '/assets/img/alianzas/hipotecario.webp', nombre: 'Hipotecario' },
   { ruta: '/assets/img/alianzas/compra-ahora.webp', nombre: 'Compra ahora' },
   { ruta: '/assets/img/alianzas/ahorro.webp', nombre: 'Ahorro' },
+  { ruta: '/assets/img/alianzas/credito-personal.webp', nombre: 'Crédito personal' },
+  { ruta: '/assets/img/alianzas/vivienda.webp', nombre: 'Vivienda' },
+  { ruta: '/assets/img/alianzas/negocio.webp', nombre: 'Negocio' },
+  { ruta: '/assets/img/alianzas/vehiculo.webp', nombre: 'Vehículo' },
+  { ruta: '/assets/img/alianzas/tarjeta-clasica.webp', nombre: 'Tarjeta clásica' },
   { ruta: '/assets/img/alianzas/portada.webp', nombre: 'Portada' },
 ];
 
@@ -383,7 +393,15 @@ const IMAGENES: Record<string, string> = {
   'banco-verde': 'hipotecario',
   'tienda-mas': 'compra-ahora',
   'ahorro-plus': 'ahorro',
+  'credito-personal': 'credito-personal',
+  'credito-hipotecario': 'vivienda',
+  microcredito: 'negocio',
+  'credito-vehiculo': 'vehiculo',
+  'tarjeta-pacifico': 'tarjeta-clasica',
 };
+
+/** Foto genérica para una oferta nueva que aún no tiene foto: así la tarjeta nunca queda vacía. */
+const IMAGEN_GENERICA = 'assets/img/alianzas/portada.webp';
 
 const LOGO_POR_DEFECTO = 'linear-gradient(135deg, #0f3d22 0%, #0a5c28 100%)';
 
@@ -422,7 +440,7 @@ export function plazosPosibles(minimo: number, maximo: number): number[] {
 function aOferta(o: OfertaMid): Oferta {
   const urlImagen = (o.url_imagen ?? '').trim();
   const respaldo = IMAGENES[o.slug];
-  const imagen = urlImagen ? rutaLocal(urlImagen) : respaldo ? `assets/img/alianzas/${respaldo}.webp` : undefined;
+  const imagen = urlImagen ? rutaLocal(urlImagen) : respaldo ? `assets/img/alianzas/${respaldo}.webp` : IMAGEN_GENERICA;
   const urlLogo = (o.url_logo ?? '').trim();
   return {
     id: o.id,
@@ -444,14 +462,14 @@ function aOferta(o: OfertaMid): Oferta {
     perfiles: o.perfiles ?? [],
     categoria: o.categoria,
     promesa: o.promesa || o.categoria,
+    tasaMaxima: o.tasa_maxima,
+    requisitosTexto: o.requisitos_texto,
     tasaDesde: o.tasa_desde,
     montoMinimo: o.monto_minimo ?? 0,
     montoMaximo: o.monto_maximo,
     plazoMinimo: o.plazo_minimo ?? 0,
     plazoMaximo: o.plazo_maximo,
     aprobacion: o.aprobacion,
-    calificacion: o.calificacion ?? 0,
-    usuarios: o.usuarios ?? 0,
     compatibilidad: o.compatibilidad ?? 0,
     destacada: o.destacada ?? false,
     etiquetas: o.etiquetas ?? [],
@@ -635,6 +653,12 @@ export class AlianzasService {
       next: (lista) =>
         this.aliados.set(
           (lista ?? []).map((a) => ({
+            ciudad: a.ciudad,
+            contacto: a.contacto,
+            telefono: a.telefono,
+            email: a.email,
+            comision: a.comision,
+            sitioWeb: a.sitio_web,
             id: a.id,
             nombre: a.nombre,
             tipo: TIPOS[a.tipo] ?? 'Bancos',
@@ -652,6 +676,12 @@ export class AlianzasService {
   /** Crea el aliado, o lo edita si llega el id. Después recarga el maestro y la vitrina. */
   guardarAliado(datos: DatosAliado, id?: number): Observable<unknown> {
     const cuerpo = {
+      ciudad: datos.ciudad,
+      contacto: datos.contacto,
+      telefono: datos.telefono,
+      email: datos.email,
+      comision: datos.comision,
+      sitio_web: datos.sitioWeb,
       nombre: datos.nombre.trim(),
       tipo: CODIGO_TIPO[datos.tipo],
       siglas: datos.siglas.trim().toUpperCase(),
@@ -770,6 +800,8 @@ export class AlianzasService {
       descripcion: datos.descripcion.trim(),
       familia: CODIGO_FAMILIA[datos.familia],
       beneficio: Object.keys(BENEFICIOS).find((codigo) => BENEFICIOS[codigo] === datos.beneficio) ?? null,
+      requisitos: datos.requisitosTexto.trim(),
+      tasa_maxima: datos.tasaMaxima,
       tasa_desde: datos.tasaDesde,
       monto_minimo: datos.montoMinimo,
       monto_maximo: datos.montoMaximo,
@@ -781,8 +813,6 @@ export class AlianzasService {
       cta_secundaria: datos.ctaSecundaria.trim(),
       destacada: datos.destacada,
       promesa: datos.promesa.trim(),
-      calificacion: datos.calificacion,
-      usuarios: datos.usuarios,
       compatibilidad: datos.compatibilidad,
       url_imagen: datos.urlImagen.trim(),
     };
@@ -797,5 +827,16 @@ export class AlianzasService {
   /** Quita la oferta de la vitrina. El MID no la borra: la deja inactiva. */
   retirarOferta(id: number): Observable<unknown> {
     return this.http.delete(`${API_URL}/admin/ofertas/${id}`).pipe(tap(() => this.cargarOfertas()));
+  }
+
+  /** Ofertas retiradas de la vitrina, para poder reactivarlas. */
+  ofertasRetiradas() {
+    return this.http.get<any[]>(`${API_URL}/admin/ofertas/retirados`).pipe(
+      map((lista) => (lista ?? []).map((o) => ({ id: o.id as number, nombre: o.nombre as string, detalle: (o.familia ?? '') as string })))
+    );
+  }
+
+  reactivarOferta(id: number): Observable<unknown> {
+    return this.http.put(`${API_URL}/admin/ofertas/${id}/reactivar`, {}).pipe(tap(() => this.cargarOfertas()));
   }
 }

@@ -54,11 +54,12 @@
         </label>
         <label class="campo">
           <span>¿Cuánto necesitas?</span>
-          <input type="number" min="1" step="1000" inputmode="numeric" placeholder="5000000" [(ngModel)]="objetivoNuevaMeta" name="objetivoMeta" required />
+          <!-- Texto con puntos de miles: [value] muestra la variable y (input) la formatea al teclear -->
+          <input type="text" inputmode="numeric" autocomplete="off" placeholder="5.000.000" [value]="objetivoNuevaMeta" (input)="objetivoNuevaMeta = escribirConMiles($event)" name="objetivoMeta" required />
         </label>
         <label class="campo">
           <span>¿Ya tienes algo? <small>(opcional)</small></span>
-          <input type="number" min="0" step="1000" inputmode="numeric" placeholder="0" [(ngModel)]="inicialNuevaMeta" name="inicialMeta" />
+          <input type="text" inputmode="numeric" autocomplete="off" placeholder="0" [value]="inicialNuevaMeta" (input)="inicialNuevaMeta = escribirConMiles($event)" name="inicialMeta" />
         </label>
         <label class="campo">
           <span>¿Para cuándo? <small>(opcional)</small></span>
@@ -169,16 +170,16 @@
                   <label [for]="'abono-' + meta.id">Otro monto</label>
                   <input
                     [id]="'abono-' + meta.id"
-                    type="number"
-                    min="1"
-                    step="1000"
+                    type="text"
                     inputmode="numeric"
+                    autocomplete="off"
                     placeholder="Otro monto"
-                    [(ngModel)]="montoAbono"
+                    [value]="montoAbono"
+                    (input)="montoAbono = escribirConMiles($event)"
                     [name]="'abono-' + meta.id"
-                    (keydown.enter)="abonar(meta, montoAbono)"
+                    (keydown.enter)="abonarOtroMonto(meta)"
                     (keydown.escape)="cancelarAbono()" />
-                  <app-boton [cargando]="abonoPendiente()?.rapido === null" [deshabilitado]="!!abonoPendiente()" (accion)="abonar(meta, montoAbono)">Abonar</app-boton>
+                  <app-boton [cargando]="abonoPendiente()?.rapido === null" [deshabilitado]="!!abonoPendiente()" (accion)="abonarOtroMonto(meta)">Abonar</app-boton>
                   <button type="button" class="boton-icono" [disabled]="!!abonoPendiente()" (click)="cancelarAbono()" aria-label="Cancelar abono">
                     <app-icon nombre="x" [tamano]="18" />
                   </button>

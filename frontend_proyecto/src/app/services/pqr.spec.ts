@@ -100,7 +100,7 @@ describe('PqrService', () => {
     expect(cuerpo.get('categoria')).toBe('Movimientos y pagos');
     expect(cuerpo.get('prioridad')).toBe('alta');
     expect(cuerpo.get('descripcion')).toBe('Me cobraron dos veces');
-    expect(cuerpo.get('archivo')).toEqual(jasmine.any(File));
+    expect(cuerpo.get('archivo')).toEqual(expect.any(File));
     expect((cuerpo.get('archivo') as File).name).toBe('recibo.pdf');
     peticion.flush({ id_pqr: 9, radicado: 'PQR-20261125-120000', estado: 'Abierta' });
 

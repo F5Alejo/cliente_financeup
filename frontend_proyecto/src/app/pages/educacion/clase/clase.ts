@@ -5,6 +5,7 @@ import { Observable, Subscription, catchError, finalize, forkJoin, map, of, swit
 import { Clase, Curso, Leccion } from '../educacion/educacion.model';
 import { EducacionService, QuizClase, ResultadoQuiz } from '../../../services/educacion';
 import { mensajeDeError } from '../../../services/api';
+import { markdownASeguro } from '../../../shared/markdown-simple';
 import { ToastService } from '../../../shared/services/toast';
 import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
 import { BotonComponent } from '../../../shared/components/ui/boton/boton';
@@ -67,7 +68,7 @@ export class ClaseComponent implements OnDestroy {
 
   private sanitizer = inject(DomSanitizer);
   readonly falloVideo = signal(false);
-  readonly video = computed(() => this.esVideo() && !this.falloVideo() ? recursoVideo(this.clase()?.urlVideo ?? '') : null);
+  readonly video = computed(() => (this.esVideo() || this.esVideoLectura()) && !this.falloVideo() ? recursoVideo(this.clase()?.urlVideo ?? '') : null);
   readonly iframe = computed(() => {
     const url = this.video()?.iframe;
     return url ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : null;
@@ -159,6 +160,8 @@ export class ClaseComponent implements OnDestroy {
   );
 
   readonly esVideo = computed(() => this.clase()?.tipo === 'Video');
+  readonly esVideoLectura = computed(() => this.clase()?.tipo === 'Video + Lectura');
+  readonly cuerpoHtml = computed(() => markdownASeguro(this.clase()?.contenido || this.clase()?.resumen));
 
   readonly leccionesHechas = computed(
     () => this.curso()?.lecciones.filter((l) => l.completada).length ?? 0
@@ -213,6 +216,19 @@ export class ClaseComponent implements OnDestroy {
     ).subscribe({
       error: (error) => this.errorQuiz.set(mensajeDeError(error)),
     });
+  }
+
+  /** Tras calificar: la opción correcta sale en verde y la elegida equivocada en rojo. */
+  /** Explicación de la pregunta; solo existe después de calificar. */
+  explicacionDe(idPregunta: number): string {
+    return this.resultado()?.detalle?.find((d) => d.id_pregunta === idPregunta)?.explicacion ?? '';
+  }
+
+  estadoOpcion(idPregunta: number, idOpcion: number): 'correcta' | 'incorrecta' | '' {
+    const fila = this.resultado()?.detalle?.find((d) => d.id_pregunta === idPregunta);
+    if (!fila) return '';
+    if (idOpcion === fila.id_opcion_correcta) return 'correcta';
+    return idOpcion === fila.id_opcion_elegida ? 'incorrecta' : '';
   }
 
   /** Borra las respuestas para intentarlo otra vez. */

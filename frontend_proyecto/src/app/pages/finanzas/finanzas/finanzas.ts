@@ -111,7 +111,8 @@ export class FinanzasComponent implements OnInit {
     },
     {
       icono: 'graduation-cap', titulo: 'Empezar un curso', ruta: '/educacion', accion: 'Ver cursos',
-      hecho: (this.educacionService.avance()?.size ?? 0) > 0,
+      // El MID manda TODOS los cursos (también los de 0 %); solo cuenta si alguno ya avanzó.
+      hecho: [...(this.educacionService.avance()?.values() ?? [])].some((porcentaje) => porcentaje > 0),
     },
   ]);
   readonly pasosHechos = computed(() => this.primerosPasos().filter((paso) => paso.hecho).length);
@@ -350,7 +351,6 @@ export class FinanzasComponent implements OnInit {
   get resultadosBusqueda(): ResultadoBusqueda[] {
     const termino = this.terminoBusqueda().trim().toLowerCase();
     if (!termino) return [];
-
     const secciones = this.secciones.filter((s) => s.nombre.toLowerCase().includes(termino));
     const metas: ResultadoBusqueda[] = this.metasService.metas()
       .filter((m) => m.nombre.toLowerCase().includes(termino))
@@ -362,6 +362,7 @@ export class FinanzasComponent implements OnInit {
       .map((m) => ({ icono: this.iconoDe(m), nombre: m.concepto, ruta: '/libro-mayor', tipo: 'Movimiento' }));
 
     return [...secciones, ...metas, ...inversiones, ...movimientos].slice(0, 8);
+    
   }
 
   /** Conceptos únicos que coinciden (el mismo concepto se repite cada mes). */

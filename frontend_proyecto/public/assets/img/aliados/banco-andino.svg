@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Logo de Banco Andino">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f3d22"/><stop offset="1" stop-color="#0a5c28"/></linearGradient></defs>
+<rect width="100" height="100" fill="url(#g)"/>
+<g transform="translate(0 -8) scale(1)" opacity=".95"><path d="M18 72 40 34l12 20 8-12 22 30z" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></g>
+<text x="50" y="90" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="16" letter-spacing="2" fill="#fff">BA</text>
+</svg>

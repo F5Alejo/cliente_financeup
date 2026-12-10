@@ -1,13 +1,14 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { mensajeDeError } from '../../../services/api';
+import { RetiradosComponent } from '../retirados';
 import { EditorEscuelasComponent } from './editor-escuelas';
 import { EditorInstructoresComponent } from './editor-instructores';
 import { EditorTemarioComponent } from './editor-temario';
 import { EditorTextosComponent } from './editor-textos';
-import { EducacionService, InstructorAdmin } from '../../../services/educacion';
+import { EducacionService, InstructorAdmin, portadaValida } from '../../../services/educacion';
 import { Curso, FormatoCurso, NivelCurso } from '../../educacion/educacion/educacion.model';
 import { IconComponent } from '../../../shared/components/icon/icon';
 import { KpiComponent } from '../../../shared/components/kpi/kpi';
@@ -48,7 +49,7 @@ const MENSAJES_ERROR: Record<string, string> = {
 
 @Component({
   selector: 'app-admin-educacion',
-  imports: [EditorEscuelasComponent, EditorInstructoresComponent, EditorTemarioComponent, EditorTextosComponent, FormsModule, ReactiveFormsModule, IconComponent, KpiComponent, ModalComponent, RowMenuComponent, TablaAdminComponent, CeldaTablaDirective],
+  imports: [RetiradosComponent, EditorEscuelasComponent, EditorInstructoresComponent, EditorTemarioComponent, EditorTextosComponent, FormsModule, ReactiveFormsModule, IconComponent, KpiComponent, ModalComponent, RowMenuComponent, TablaAdminComponent, CeldaTablaDirective],
   templateUrl: './educacion.html',
   styleUrl: './educacion.css',
 })
@@ -56,6 +57,8 @@ export class AdminEducacionComponent {
   private educacionService = inject(EducacionService);
   private toastService = inject(ToastService);
   private router = inject(Router);
+  readonly retirados = () => this.educacionService.cursosRetirados();
+  readonly reactivar = (id: number) => this.educacionService.reactivarCurso(id);
   private fb = inject(FormBuilder).nonNullable;
 
   readonly niveles: NivelCurso[] = ['Básico', 'Intermedio', 'Avanzado'];
@@ -67,7 +70,6 @@ export class AdminEducacionComponent {
     { clave: 'nivel', titulo: 'Nivel', ordenable: true, valor: (f) => f.curso.nivel },
     { clave: 'formato', titulo: 'Formato', ordenable: true, valor: (f) => f.curso.formato },
     { clave: 'duracion', titulo: 'Duración', valor: (f) => f.curso.duracion || null },
-    { clave: 'estudiantes', titulo: 'Estudiantes', ordenable: true, derecha: true, valor: (f) => f.curso.estudiantes },
     { clave: 'acciones', titulo: 'Acciones', acciones: true },
   ];
   readonly accionesCurso: AccionMenu[] = [
@@ -102,24 +104,19 @@ export class AdminEducacionComponent {
   formulario = this.fb.group({
     escuela: [0, Validators.min(1)],
     titulo: ['', [Validators.required, Validators.minLength(3)]],
+    contenido: ['', [Validators.required, Validators.pattern(/\S/)]],
     descripcion: [''],
     categoria: ['fundamentos'],
     nivel: ['Básico' as NivelCurso],
     formato: ['Video' as FormatoCurso],
     duracion: [''],
-    portada: ['', Validators.pattern(/^\/?assets\/(?:[\w-]+\/)*[\w.-]+\.(?:webp|png|jpe?g|svg|gif|avif)$/i)],
+    portada: ['', (control: AbstractControl) => !control.value || portadaValida(control.value) ? null : { portada: true }],
     idInstructor: [0],
     certificado: [false],
-    estudiantes: [0, [Validators.required, Validators.min(0), Validators.pattern(/^\d+$/)]],
-    calificacion: [0, [Validators.required, Validators.min(0), Validators.max(5)]],
+    notaMinima: [70, [Validators.required, Validators.min(1), Validators.max(100)]],
   });
 
   totalCursos = computed(() => this.filas().length);
-  totalEstudiantes = computed(() => this.filas().reduce((suma, f) => suma + f.curso.estudiantes, 0));
-  calificacionPromedio = computed(() => {
-    const cursos = this.filas().filter((f) => f.curso.calificacion > 0);
-    return cursos.length ? (cursos.reduce((s, f) => s + f.curso.calificacion, 0) / cursos.length).toFixed(1) : '—';
-  });
   conCertificado = computed(() => this.filas().filter((f) => f.curso.certificado).length);
 
   filtroAdicional = computed(() => {
@@ -168,10 +165,10 @@ export class AdminEducacionComponent {
       portada: fila?.curso.portadaEditada ?? '',
       idInstructor: fila?.curso.idInstructor ?? 0,
       certificado: fila?.curso.certificado ?? false,
-      estudiantes: fila?.curso.estudiantes ?? 0,
-      calificacion: fila?.curso.calificacion ?? 0,
+      notaMinima: fila?.curso.notaMinima ?? 70,
       escuela: fila?.escuelaId ?? this.escuelas()[0]?.id ?? 0,
       titulo: fila?.curso.titulo ?? '',
+      contenido: fila?.curso.contenido ?? '',
       descripcion: fila?.curso.descripcion ?? '',
       categoria: fila?.curso.categoria || 'fundamentos',
       nivel: fila?.curso.nivel ?? 'Básico',

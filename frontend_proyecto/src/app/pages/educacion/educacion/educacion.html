@@ -23,13 +23,13 @@
     />
   </div>
 
-  @if (cargaInicial) {
+  @if (cargaInicial && conSesion) {
     <div class="banda-cifras" aria-hidden="true">
       @for (dato of [1, 2, 3]; track dato) {
         <app-esqueleto [lineas]="2" ancho="5rem" />
       }
     </div>
-  } @else if (totalCursos()) {
+  } @else if (conSesion && totalCursos()) {
     <dl class="banda-cifras">
       <div>
         <dt>Cursos</dt>
@@ -315,9 +315,6 @@
                   <footer class="curso__pie">
                     <span class="avatar" aria-hidden="true">{{ curso.instructor.iniciales }}</span>
                     <span class="curso__profe">{{ curso.instructor.nombre }}</span>
-                    @if (curso.calificacion > 0) {
-                      <span class="curso__nota">{{ curso.calificacion }}</span>
-                    }
                   </footer>
                 </div>
               </div>

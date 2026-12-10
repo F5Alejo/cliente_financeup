@@ -6,6 +6,7 @@ import { TextosEducacionService } from '../../../services/textos-educacion';
 import { EditorEscuelasComponent } from './editor-escuelas';
 import { EditorInstructoresComponent } from './editor-instructores';
 import { EditorQuizComponent } from './editor-quiz';
+import { EditorTemarioComponent } from './editor-temario';
 import { EditorTextosComponent } from './editor-textos';
 
 function preparar() {
@@ -157,7 +158,7 @@ describe('EditorQuizComponent', () => {
     const http = preparar();
     const editor = await abrir(http);
     editor.editar({
-      id: 4, enunciado: '¿Qué es ahorrar?', orden: 1, activo: true,
+      id: 4, enunciado: '¿Qué es ahorrar?', explicacion: '', orden: 1, activo: true,
       opciones: [
         { id: 10, texto: 'Guardar', es_correcta: true, orden: 1, activo: true },
         { id: 11, texto: 'Gastar', es_correcta: false, orden: 2, activo: true },
@@ -175,6 +176,107 @@ describe('EditorQuizComponent', () => {
     cambio.flush({ id: 4 });
     http.expectOne(`${API_URL}/admin/lecciones/8/preguntas`).flush([]);
     expect(editor.pregunta()).toBeNull();
+    http.verify();
+  });
+});
+
+const PREGUNTA = (id: number, orden: number) => ({
+  id, enunciado: `P${id}`, explicacion: '', orden, activo: true,
+  opciones: [
+    { id: id * 10, texto: 'A', es_correcta: true, orden: 1, activo: true },
+    { id: id * 10 + 1, texto: 'B', es_correcta: false, orden: 2, activo: true },
+  ],
+});
+
+describe('EditorQuizComponent: orden de preguntas', () => {
+  it('moverPregunta intercambia el orden de dos preguntas y las guarda', async () => {
+    const http = preparar();
+    const fixture = TestBed.createComponent(EditorQuizComponent);
+    fixture.componentRef.setInput('leccion', 8);
+    await fixture.whenStable();
+    http.expectOne(`${API_URL}/admin/lecciones/8/preguntas`).flush([PREGUNTA(4, 1), PREGUNTA(5, 2)]);
+    await fixture.whenStable();
+    const dom: HTMLElement = fixture.nativeElement;
+    expect(dom.querySelector('[aria-label="Subir la pregunta 1"]')).not.toBeNull();
+
+    fixture.componentInstance.moverPregunta(1, -1);
+    const a = http.expectOne({ method: 'PUT', url: `${API_URL}/admin/preguntas/5` });
+    const b = http.expectOne({ method: 'PUT', url: `${API_URL}/admin/preguntas/4` });
+    expect(a.request.body.orden).toBe(1);
+    expect(b.request.body.orden).toBe(2);
+    a.flush({}); b.flush({});
+    http.expectOne(`${API_URL}/admin/lecciones/8/preguntas`).flush([PREGUNTA(5, 1), PREGUNTA(4, 2)]);
+    http.verify();
+  });
+
+  it('moverPregunta no hace nada en los extremos', async () => {
+    const http = preparar();
+    const fixture = TestBed.createComponent(EditorQuizComponent);
+    fixture.componentRef.setInput('leccion', 8);
+    await fixture.whenStable();
+    http.expectOne(`${API_URL}/admin/lecciones/8/preguntas`).flush([PREGUNTA(4, 1), PREGUNTA(5, 2)]);
+    fixture.componentInstance.moverPregunta(0, -1);
+    fixture.componentInstance.moverPregunta(1, 1);
+    http.verify();
+  });
+});
+
+describe('EditorTemarioComponent: plantilla y tipos', () => {
+  const LECCION = (id: number, activo = true) => ({
+    id, titulo: `L${id}`, tipo: 'lectura', resumen: '', cuerpo: 'x', url_video: '', minutos: 1, orden: id, activo,
+  });
+
+  async function abrir(http: HttpTestingController, lecciones: unknown[]) {
+    const fixture = TestBed.createComponent(EditorTemarioComponent);
+    fixture.componentRef.setInput('curso', 3);
+    await fixture.whenStable();
+    http.expectOne(`${API_URL}/admin/cursos/3/lecciones`).flush(lecciones);
+    http.expectOne(`${API_URL}/admin/cursos/3/detalles`).flush([]);
+    await fixture.whenStable();
+    return fixture;
+  }
+
+  it('ofrece los 4 tipos de clase', async () => {
+    const http = preparar();
+    const fixture = await abrir(http, [LECCION(1)]);
+    fixture.componentInstance.editarLeccion();
+    await fixture.whenStable();
+    const valores = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLOptionElement>('select[name="tipo"] option')).map((o) => o.value);
+    expect(valores).toEqual(['video', 'lectura', 'video_lectura', 'quiz']);
+  });
+
+  it('muestra la vista previa del artículo sin ejecutar scripts', async () => {
+    const http = preparar();
+    const fixture = await abrir(http, [LECCION(1)]);
+    fixture.componentInstance.editarLeccion();
+    fixture.componentInstance.leccion()!.cuerpo = '## Título\n\n<script>alert(1)</script> **fuerte**';
+    fixture.componentInstance.leccion()!.tipo = 'lectura';
+    await fixture.whenStable();
+    const previa = (fixture.nativeElement as HTMLElement).querySelector('.vista-previa')!;
+    expect(previa.querySelector('h4')?.textContent).toBe('Título');
+    expect(previa.querySelector('strong')?.textContent).toBe('fuerte');
+    expect(previa.querySelector('script')).toBeNull();
+  });
+
+  it('aplicarPlantilla crea las 4 clases cuando el curso no tiene ninguna activa', async () => {
+    const http = preparar();
+    const fixture = await abrir(http, [LECCION(1, false)]);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Aplicar plantilla');
+    fixture.componentInstance.aplicarPlantilla();
+    const altas = http.match({ method: 'POST', url: `${API_URL}/admin/cursos/3/lecciones` });
+    expect(altas.map((a) => a.request.body.tipo)).toEqual(['video', 'lectura', 'video_lectura', 'quiz']);
+    expect(altas.map((a) => a.request.body.orden)).toEqual([2, 3, 4, 5]);
+    altas.forEach((a) => a.flush({ id: 9 }));
+    http.match(`${API_URL}/cursos`).forEach((p) => p.flush([]));
+    http.expectOne(`${API_URL}/admin/cursos/3/lecciones`).flush([]);
+    http.expectOne(`${API_URL}/admin/cursos/3/detalles`).flush([]);
+  });
+
+  it('aplicarPlantilla no duplica: con clases activas no envía nada', async () => {
+    const http = preparar();
+    const fixture = await abrir(http, [LECCION(1)]);
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Aplicar plantilla');
+    fixture.componentInstance.aplicarPlantilla();
     http.verify();
   });
 });

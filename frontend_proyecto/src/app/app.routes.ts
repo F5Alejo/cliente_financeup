@@ -183,6 +183,7 @@ export const routes: Routes = [
 
       {
         path: 'educacion/curso/:cursoId/clase/:leccionId',
+        canActivate: [authGuard],
         loadComponent: () =>
           import('./pages/educacion/clase/clase').then((m) => m.ClaseComponent),
         title: 'Clase - FinanceUp',
@@ -190,6 +191,7 @@ export const routes: Routes = [
 
       {
         path: 'educacion/curso/:cursoId/certificado',
+        canActivate: [authGuard],
         loadComponent: () =>
           import('./pages/educacion/certificado/certificado')
             .then((m) => m.CertificadoComponent),

@@ -33,6 +33,7 @@ describe('AdminAlianzasComponent', () => {
     expect(panel.textContent).toContain('En estudio');
     expect(panel.querySelector('[aria-label="Decidir la solicitud SOL-01"]')).toBeTruthy();
     expect(panel.querySelector('[aria-label="Decidir la solicitud SOL-02"]')).toBeNull();
+    http.match(`${API_URL}/admin/ofertas/retirados`).forEach((p) => p.flush([]));
     http.verify();
   });
 
@@ -48,7 +49,7 @@ describe('AdminAlianzasComponent', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(`${API_URL}/ofertas`).flush([{
       id: 10, slug: 'ahorro-plus', id_aliado: 2, aliado: 'Aliado', categoria: 'Cuenta de ahorro',
-      familia: 'ahorro', beneficio: 'cashback', tasa_desde: tasa, monto_minimo: 0, monto_maximo: 0,
+      requisitos_texto: 'Documento', tasa_maxima: 0, familia: 'ahorro', beneficio: 'cashback', tasa_desde: tasa, monto_minimo: 0, monto_maximo: 0,
       plazo_minimo: 0, plazo_maximo: 0,
     }]);
     http.expectOne(`${API_URL}/admin/aliados`).flush([]);
@@ -59,11 +60,12 @@ describe('AdminAlianzasComponent', () => {
     const peticion = http.expectOne(`${API_URL}/admin/ofertas/10`);
     expect(peticion.request.method).toBe('PUT');
     expect(peticion.request.body).toMatchObject({
-      beneficio: 'cashback', tasa_desde: tasa, monto_minimo: 0, monto_maximo: 0,
+      requisitos: 'Documento', tasa_maxima: 0, beneficio: 'cashback', tasa_desde: tasa, monto_minimo: 0, monto_maximo: 0,
       plazo_minimo: 0, plazo_maximo: 0,
     });
     peticion.flush({ id: 10 });
     http.expectOne(`${API_URL}/ofertas`).flush([]);
+    http.match(`${API_URL}/admin/ofertas/retirados`).forEach((p) => p.flush([]));
     http.verify();
   });
   function crearPanel() {
@@ -78,8 +80,8 @@ describe('AdminAlianzasComponent', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(`${API_URL}/ofertas`).flush([{
       id: 10, slug: 'x', id_aliado: 2, aliado: 'Banco Sur', categoria: 'Crédito', familia: 'creditos',
-      tasa_desde: 12, monto_maximo: 1000, plazo_maximo: 12, promesa: 'Rápido', calificacion: 4.2,
-      usuarios: 300, compatibilidad: 70, url_imagen: '/assets/img/alianzas/ahorro.webp',
+      requisitos_texto: 'Documento', tasa_maxima: 15, plazo_minimo: 1, tasa_desde: 12, monto_maximo: 1000, plazo_maximo: 12, promesa: 'Rápido',
+      compatibilidad: 70, url_imagen: '/assets/img/alianzas/ahorro.webp',
     }]);
     http.expectOne(`${API_URL}/admin/aliados`).flush([
       { id: 2, nombre: 'Banco Sur', tipo: 'banco', activo: true },
@@ -99,18 +101,19 @@ describe('AdminAlianzasComponent', () => {
     expect(dom.querySelector<HTMLImageElement>('.imagen-previa')?.getAttribute('src')).toBe('assets/img/alianzas/ahorro.webp');
     expect(dom.querySelector('.imagen-previa')?.getAttribute('alt')).toContain('Crédito');
 
-    panel.formulario.patchValue({ calificacion: 6 });
+    panel.formulario.patchValue({ compatibilidad: 150 });
     expect(panel.formulario.invalid).toBe(true);
-    panel.formulario.patchValue({ calificacion: 4.8, compatibilidad: 95, urlImagen: '/assets/img/alianzas/microcredito.webp' });
+    panel.formulario.patchValue({ compatibilidad: 95, urlImagen: '/assets/img/alianzas/microcredito.webp' });
     panel.guardar();
 
     const peticion = http.expectOne(`${API_URL}/admin/ofertas/10`);
     expect(peticion.request.body).toMatchObject({
-      promesa: 'Rápido', calificacion: 4.8, usuarios: 300, compatibilidad: 95,
+      promesa: 'Rápido', compatibilidad: 95,
       url_imagen: '/assets/img/alianzas/microcredito.webp',
     });
     peticion.flush({ id: 10 });
     http.expectOne(`${API_URL}/ofertas`).flush([]);
+    http.match(`${API_URL}/admin/ofertas/retirados`).forEach((p) => p.flush([]));
     http.verify();
   });
 
@@ -124,6 +127,7 @@ describe('AdminAlianzasComponent', () => {
     http.expectOne(`${API_URL}/admin/ofertas/10/detalles`).flush([]);
     http.expectOne(`${API_URL}/admin/ofertas/10/tarifas`).flush([]);
     http.expectOne(`${API_URL}/admin/ofertas/10/preguntas`).flush([]);
+    http.match(`${API_URL}/admin/ofertas/retirados`).forEach((p) => p.flush([]));
     http.verify();
   });
 
@@ -143,6 +147,7 @@ describe('AdminAlianzasComponent', () => {
     http.expectOne(`${API_URL}/admin/textos/alianzas`).flush([]);
     fixture.detectChanges();
     expect(dom.querySelector('#panel-textos')?.textContent).toContain('migración 14');
+    http.match(`${API_URL}/admin/ofertas/retirados`).forEach((p) => p.flush([]));
     http.verify();
   });
 });

@@ -3,12 +3,14 @@
 }
 <fieldset [disabled]="ocupado()">
   <legend>Preguntas del cuestionario</legend>
-  <p class="field-hint">Se aprueba con 70 % de respuestas correctas. Sin preguntas activas, la clase se marca como vista con un botón.</p>
+  <p class="field-hint">Se aprueba con la nota mínima del curso. Sin preguntas activas, la clase se marca como vista con un botón.</p>
   <ol>
-    @for (fila of preguntas(); track fila.id) {
+    @for (fila of preguntas(); track fila.id; let i = $index; let ultima = $last) {
       <li>
         {{ fila.enunciado }}
         <span class="cell-sub">Orden {{ fila.orden }} · {{ fila.opciones.length }} opciones{{ fila.activo ? '' : ' · retirada' }}</span>
+        <button type="button" class="btn btn-secondary" (click)="moverPregunta(i, -1)" [disabled]="i === 0" [attr.aria-label]="'Subir la pregunta ' + fila.orden">↑</button>
+        <button type="button" class="btn btn-secondary" (click)="moverPregunta(i, 1)" [disabled]="ultima" [attr.aria-label]="'Bajar la pregunta ' + fila.orden">↓</button>
         <button type="button" class="btn btn-secondary" (click)="editar(fila)" [attr.aria-label]="'Editar la pregunta ' + fila.orden">Editar</button>
         @if (fila.activo) {
           <button type="button" class="btn btn-secondary" (click)="retirar(fila)" [attr.aria-label]="'Retirar la pregunta ' + fila.orden">Retirar</button>
@@ -26,6 +28,9 @@
     <form class="form-grid" #form="ngForm" novalidate (ngSubmit)="form.valid && guardar(d)">
       <label class="field full">Enunciado
         <textarea class="input" name="enunciado" rows="2" required maxlength="500" [(ngModel)]="d.enunciado"></textarea>
+      </label>
+      <label class="field full">Explicación (se muestra al calificar)
+        <textarea class="input" name="explicacion" rows="2" maxlength="600" [(ngModel)]="d.explicacion"></textarea>
       </label>
       <label class="field">Orden <input class="input" type="number" name="orden" min="1" required [(ngModel)]="d.orden" /></label>
       <label class="toggle-line"><input type="checkbox" name="activo" [(ngModel)]="d.activo" /> Pregunta activa</label>

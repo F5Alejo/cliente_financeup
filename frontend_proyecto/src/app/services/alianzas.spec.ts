@@ -23,8 +23,6 @@ const OFERTA_MID = {
   monto_maximo: 12000000,
   plazo_maximo: 36,
   aprobacion: '10 minutos',
-  calificacion: 4.6,
-  usuarios: 8450,
   compatibilidad: 87,
   destacada: true,
   cta_primaria: 'Solicitar tarjeta',
@@ -107,7 +105,7 @@ describe('AlianzasService', () => {
     expect(oferta.ctaPrimaria).toBe('Solicitar');
     expect(oferta.etiquetas).toEqual([]);
     expect(oferta.caracteristicas).toEqual([]);
-    expect(oferta.imagen).toBeUndefined();
+    expect(oferta.imagen).toBe('assets/img/alianzas/credito-personal.webp');
   });
 
   it('si el MID falla deja el mensaje de error', () => {
@@ -282,6 +280,7 @@ describe('AlianzasService', () => {
     descripcion: 'Para lo que necesites',
     familia: 'Créditos',
     beneficio: 'Cashback',
+    requisitosTexto: ' Documento vigente ', tasaMaxima: 4,
     tasaDesde: 1.2,
     montoMinimo: 1000000,
     montoMaximo: 50000000,
@@ -293,8 +292,6 @@ describe('AlianzasService', () => {
     ctaSecundaria: '',
     destacada: false,
     promesa: ' Desembolso el mismo día ',
-    calificacion: 4.5,
-    usuarios: 1200,
     compatibilidad: 80,
     urlImagen: ' /assets/img/alianzas/libre-inversion.webp ',
   };
@@ -305,6 +302,7 @@ describe('AlianzasService', () => {
     descripcion: 'Para lo que necesites',
     familia: 'creditos',
     beneficio: 'cashback',
+    requisitos: 'Documento vigente', tasa_maxima: 4,
     tasa_desde: 1.2,
     monto_minimo: 1000000,
     monto_maximo: 50000000,
@@ -316,8 +314,6 @@ describe('AlianzasService', () => {
     cta_secundaria: '',
     destacada: false,
     promesa: 'Desembolso el mismo día',
-    calificacion: 4.5,
-    usuarios: 1200,
     compatibilidad: 80,
     url_imagen: '/assets/img/alianzas/libre-inversion.webp',
   };
@@ -336,10 +332,10 @@ describe('AlianzasService', () => {
   it('carga los aliados para el formulario del admin', () => {
     crear(true);
     service.cargarAliados();
-    http.expectOne(`${API_URL}/admin/aliados`).flush([{ id: 3, nombre: 'Banco Andino', tipo: 'banco' }]);
+    http.expectOne(`${API_URL}/admin/aliados`).flush([{ id: 3, nombre: 'Banco Andino', ciudad: 'Cali', contacto: 'Ana', telefono: '5550100', email: 'ana@example.com', comision: 0, sitio_web: 'https://example.com', tipo: 'banco' }]);
 
     expect(service.aliados()).toEqual([
-      { id: 3, nombre: 'Banco Andino', tipo: 'Bancos', siglas: '', color: '', descripcion: '', urlLogo: '', activo: true },
+      { ciudad: 'Cali', contacto: 'Ana', telefono: '5550100', email: 'ana@example.com', comision: 0, sitioWeb: 'https://example.com', id: 3, nombre: 'Banco Andino', tipo: 'Bancos', siglas: '', color: '', descripcion: '', urlLogo: '', activo: true },
     ]);
   });
 
@@ -358,12 +354,13 @@ describe('AlianzasService', () => {
   it('guardar un aliado manda el tipo con el código de la base y recarga aliados y vitrina', () => {
     crear(true);
     service
-      .guardarAliado({ nombre: ' Banco Sur ', tipo: 'Fintech', siglas: 'bs', color: '#123456', descripcion: '', urlLogo: '', activo: true }, 9)
+      .guardarAliado({ ciudad: 'Cali', contacto: 'Ana', telefono: '5550100', email: 'ana@example.com', comision: 0, sitioWeb: 'https://example.com', nombre: ' Banco Sur ', tipo: 'Fintech', siglas: 'bs', color: '#123456', descripcion: '', urlLogo: '', activo: true }, 9)
       .subscribe();
 
     const peticion = http.expectOne(`${API_URL}/admin/aliados/9`);
     expect(peticion.request.method).toBe('PUT');
     expect(peticion.request.body).toEqual({
+      ciudad: 'Cali', contacto: 'Ana', telefono: '5550100', email: 'ana@example.com', comision: 0, sitio_web: 'https://example.com',
       nombre: 'Banco Sur',
       tipo: 'fintech',
       siglas: 'BS',
@@ -420,6 +417,14 @@ describe('AlianzasService', () => {
     expect(conFoto.urlLogo).toBe('assets/img/aliados/luz.svg');
     expect(sinFoto.imagen).toBe('assets/img/alianzas/libre-inversion.webp');
     expect(sinFoto.urlLogo).toBe('');
+  });
+
+  it('una oferta nueva sin foto usa la imagen genérica', () => {
+    crear(false);
+    service.cargarOfertas();
+    http.expectOne(`${API_URL}/ofertas`).flush([{ ...OFERTA_MID, slug: 'oferta-nueva', url_imagen: '' }]);
+
+    expect(service.ofertas()[0].imagen).toBe('assets/img/alianzas/portada.webp');
   });
 
   it('rutaLocal quita la barra inicial y deja igual los enlaces externos', () => {

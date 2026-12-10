@@ -37,7 +37,7 @@ describe('HomeComponent', () => {
     document.documentElement.classList.remove(CLASE_PAUSA);
   });
 
-  it('presenta los módulos cuando el MID devuelve un catálogo vacío', async () => {
+  it('no pinta cintas cuando el MID devuelve un catálogo vacío', async () => {
     const fixture = TestBed.createComponent(HomeComponent);
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(`${API_URL}/cursos`).flush([]);
@@ -45,13 +45,7 @@ describe('HomeComponent', () => {
     await fixture.whenStable();
 
     const raiz: HTMLElement = fixture.nativeElement;
-    expect(itemsCinta(raiz, 'Módulos de FinanceUp')).toEqual([
-      'Finanzas',
-      'Educación',
-      'Alianzas',
-      'Certificados',
-      'Centro de ayuda',
-    ]);
+    expect(raiz.querySelectorAll('app-cinta').length).toBe(0);
     http.verify();
   });
 
@@ -60,15 +54,31 @@ describe('HomeComponent', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(`${API_URL}/cursos`).flush([]);
     http.expectOne(`${API_URL}/ofertas`).flush([
-      { id: 5, aliado: 'Entidad de prueba', categoria: 'Crédito' },
-      { id: 6, aliado: 'Entidad de prueba', categoria: 'Ahorro' },
-      { id: 7, aliado: '', categoria: 'Tarjeta' },
+      { id: 5, id_aliado: 1, aliado: 'Entidad de prueba', categoria: 'Crédito' },
+      { id: 6, id_aliado: 1, aliado: 'Entidad de prueba', categoria: 'Ahorro' },
+      { id: 7, id_aliado: 2, aliado: '', categoria: 'Tarjeta' },
     ]);
     await fixture.whenStable();
 
     const raiz: HTMLElement = fixture.nativeElement;
     expect(itemsCinta(raiz, 'Entidades aliadas')).toEqual(['Entidad de prueba']);
-    expect(raiz.querySelector('.productos a')?.getAttribute('href')).toBe('/alianzas/producto/5');
+    expect(raiz.querySelector('.productos a')?.getAttribute('href')).toMatch(/^\/alianzas\/producto\/\d+$/);
+    http.verify();
+  });
+
+  it('muestra solo la cinta de alianzas y hasta 3 cursos y 3 alianzas con enlace', async () => {
+    const fixture = TestBed.createComponent(HomeComponent);
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(`${API_URL}/cursos`).flush([]);
+    http.expectOne(`${API_URL}/ofertas`).flush(
+      [1, 2, 3, 4, 5].map((n) => ({ id: n, id_aliado: n, aliado: `Aliado ${n}`, categoria: 'Crédito' })),
+    );
+    await fixture.whenStable();
+
+    const raiz: HTMLElement = fixture.nativeElement;
+    expect(raiz.querySelectorAll('app-cinta').length).toBe(1);
+    expect(itemsCinta(raiz, 'Entidades aliadas').length).toBe(5);
+    expect(raiz.querySelectorAll('.productos a').length).toBe(3);
     http.verify();
   });
 

@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BandaSeccionComponent } from '../../../shared/components/banda-seccion/banda-seccion';
 import { IconComponent } from '../../../shared/components/icon/icon';
-import { EDAD_MINIMA, VERSION_POLITICA, VIGENCIA_POLITICA } from '../../../shared/utils/politica';
+import { EDAD_MINIMA } from '../../../shared/utils/politica';
+import { PoliticaService } from '../../../services/politica';
 
 /** Un grupo de datos que guarda FinanceUp, para qué sirve y cuánto tiempo se conserva. */
 interface GrupoDatos {
@@ -32,9 +33,16 @@ interface DatoNavegador {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PoliticaDatosComponent {
-  readonly version = VERSION_POLITICA;
-  readonly vigencia = VIGENCIA_POLITICA;
+  private politicaService = inject(PoliticaService);
+
+  /** La versión vigente sale del MID (tabla auth.version_politica). */
+  readonly version = this.politicaService.version;
+  readonly vigencia = this.politicaService.vigencia;
   readonly edadMinima = EDAD_MINIMA;
+
+  constructor() {
+    this.politicaService.cargar();
+  }
   readonly correo = 'soporte@financeup.com';
 
   /** Índice de la página: cada id es una sección del artículo. */

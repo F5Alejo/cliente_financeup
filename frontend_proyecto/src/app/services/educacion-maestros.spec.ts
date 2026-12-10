@@ -61,7 +61,7 @@ describe('EducacionService: maestros, cuestionario y textos', () => {
   });
 
   it('guarda una pregunta nueva en su clase y edita una existente por id', () => {
-    const pregunta: PreguntaAdmin = { id: 0, enunciado: '¿Qué es ahorrar?', orden: 1, activo: true, opciones: [] };
+    const pregunta: PreguntaAdmin = { id: 0, enunciado: '¿Qué es ahorrar?', explicacion: '', orden: 1, activo: true, opciones: [] };
     servicio.guardarPregunta(8, pregunta).subscribe();
     http.expectOne({ method: 'POST', url: `${API_URL}/admin/lecciones/8/preguntas` }).flush({ id: 4 });
 

@@ -4,7 +4,7 @@
 
 export type NivelCurso = 'Básico' | 'Intermedio' | 'Avanzado';
 export type FormatoCurso = 'Video' | 'Artículo' | 'Quiz';
-export type TipoLeccion = 'Video' | 'Lectura' | 'Quiz';
+export type TipoLeccion = 'Video' | 'Lectura' | 'Video + Lectura' | 'Quiz';
 
 export interface Leccion {
   id: number;
@@ -22,6 +22,7 @@ export interface Instructor {
 }
 
 export interface Curso {
+  contenido: string | null;
   id: number;
   slug: string; // nombre corto, ej: "presupuesto-50-30-20"
   titulo: string;
@@ -34,13 +35,12 @@ export interface Curso {
   duracion: string; // ej: "45 minutos"
   resumenLecciones: string; // ej: "5 Lecciones + 1 Evaluación"
   certificado: boolean;
+  notaMinima: number; // 1-100, nota para aprobar el quiz del curso
   descripcion: string;
   progreso: number; // 0 - 100, lo calcula el MID
 
   // Ficha del curso
   instructor: Instructor;
-  estudiantes: number;
-  calificacion: number;
   actualizado: string;
   aprenderas: string[];
   requisitos: string[];
