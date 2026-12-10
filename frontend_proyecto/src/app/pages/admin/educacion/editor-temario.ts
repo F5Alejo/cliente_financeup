@@ -60,6 +60,24 @@ export class EditorTemarioComponent implements OnInit {
   retirarLeccion(id: number) { this.guardar(this.servicio.retirarLeccion(id)); }
   retirarDetalle(id: number) { this.guardar(this.servicio.retirarDetalle(id)); }
 
+  /** Mueve una fila una posición y renumera 1..n; solo guarda las filas cuyo orden cambió. */
+  private mover<T extends { orden: number }>(lista: T[], i: number, paso: -1 | 1, guardar: (f: T) => Observable<unknown>) {
+    const j = i + paso;
+    if (this.ocupado() || j < 0 || j >= lista.length) return;
+    const nueva = [...lista];
+    [nueva[i], nueva[j]] = [nueva[j], nueva[i]];
+    const cambios = nueva.map((f, k) => ({ ...f, orden: k + 1 })).filter((f, k) => f.orden !== nueva[k].orden || lista[k] !== nueva[k]);
+    this.guardar(forkJoin(cambios.map(guardar)));
+  }
+
+  moverLeccion(i: number, paso: -1 | 1) {
+    this.mover(this.lecciones(), i, paso, (f) => this.servicio.guardarLeccion(this.curso(), f));
+  }
+
+  moverDetalle(i: number, paso: -1 | 1) {
+    this.mover(this.detalles(), i, paso, (f) => this.servicio.guardarDetalle(this.curso(), f));
+  }
+
   private guardar(peticion: Observable<unknown>) {
     if (this.ocupado()) return;
     this.ocupado.set(true);

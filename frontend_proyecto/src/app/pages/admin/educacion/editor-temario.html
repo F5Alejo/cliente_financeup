@@ -5,8 +5,10 @@
 <fieldset [disabled]="ocupado()">
   <legend>Clases</legend>
   <ul>
-    @for (fila of lecciones(); track fila.id) {
+    @for (fila of lecciones(); track fila.id; let i = $index; let ultima = $last) {
       <li>{{ fila.orden }} · {{ fila.titulo }} {{ fila.activo ? '' : '(retirada)' }}
+        <button class="btn btn-secondary" (click)="moverLeccion(i, -1)" [disabled]="i === 0" [attr.aria-label]="'Subir ' + fila.titulo">↑</button>
+        <button class="btn btn-secondary" (click)="moverLeccion(i, 1)" [disabled]="ultima" [attr.aria-label]="'Bajar ' + fila.titulo">↓</button>
         <button class="btn btn-secondary" (click)="editarLeccion(fila)" [attr.aria-label]="'Editar ' + fila.titulo">Editar</button>
         @if (fila.activo) { <button class="btn btn-secondary" (click)="retirarLeccion(fila.id)" [attr.aria-label]="'Retirar ' + fila.titulo">Retirar</button> }
         @if (fila.tipo === 'quiz' && fila.id) {
@@ -35,8 +37,10 @@
 <fieldset [disabled]="ocupado()">
   <legend>Aprendizajes y requisitos</legend>
   <ul>
-    @for (fila of detalles(); track fila.id) {
+    @for (fila of detalles(); track fila.id; let i = $index; let ultima = $last) {
       <li>{{ fila.orden }} · {{ fila.tipo }} · {{ fila.texto }} {{ fila.activo ? '' : '(retirado)' }}
+        <button class="btn btn-secondary" (click)="moverDetalle(i, -1)" [disabled]="i === 0" [attr.aria-label]="'Subir ' + fila.texto">↑</button>
+        <button class="btn btn-secondary" (click)="moverDetalle(i, 1)" [disabled]="ultima" [attr.aria-label]="'Bajar ' + fila.texto">↓</button>
         <button class="btn btn-secondary" (click)="editarDetalle(fila)" [attr.aria-label]="'Editar ' + fila.texto">Editar</button>
         @if (fila.activo) { <button class="btn btn-secondary" (click)="retirarDetalle(fila.id)" [attr.aria-label]="'Retirar ' + fila.texto">Retirar</button> }
       </li>
