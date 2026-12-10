@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Observable, forkJoin } from 'rxjs';
 import { mensajeDeError } from '../../../services/api';
 import { DetalleAdmin, EducacionService, LeccionAdmin } from '../../../services/educacion';
+import { markdownASeguro } from '../../../shared/markdown-simple';
 import { EditorQuizComponent } from './editor-quiz';
 
 @Component({
@@ -77,6 +78,25 @@ export class EditorTemarioComponent implements OnInit {
   moverDetalle(i: number, paso: -1 | 1) {
     this.mover(this.detalles(), i, paso, (f) => this.servicio.guardarDetalle(this.curso(), f));
   }
+
+  /** Crea las 4 clases base (video, lectura, video + lectura y quiz); solo si el curso no tiene clases activas. */
+  aplicarPlantilla() {
+    if (this.ocupado() || this.lecciones().some((l) => l.activo)) return;
+    const base = (this.lecciones().at(-1)?.orden ?? 0) + 1;
+    const clase = (n: number, tipo: LeccionAdmin['tipo'], titulo: string, extra: Partial<LeccionAdmin>): LeccionAdmin => ({
+      id: 0, titulo, tipo, resumen: '', cuerpo: '', url_video: '', minutos: 5, orden: base + n, activo: true, ...extra,
+    });
+    const texto = '## Tema\n\nEscribe aquí el artículo de la clase.';
+    this.guardar(forkJoin([
+      clase(0, 'video', 'Video de introducción', { url_video: 'flower.mp4' }),
+      clase(1, 'lectura', 'Lectura', { cuerpo: texto }),
+      clase(2, 'video_lectura', 'Video y lectura', { url_video: 'flower.mp4', cuerpo: texto }),
+      clase(3, 'quiz', 'Cuestionario', {}),
+    ].map((d) => this.servicio.guardarLeccion(this.curso(), d))));
+  }
+
+  /** Vista previa del artículo con el mismo Markdown seguro que ve el alumno. */
+  vistaPrevia() { return markdownASeguro(this.leccion()?.cuerpo); }
 
   private guardar(peticion: Observable<unknown>) {
     if (this.ocupado()) return;
