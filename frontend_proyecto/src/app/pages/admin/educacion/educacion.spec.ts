@@ -46,6 +46,7 @@ describe('AdminEducacionComponent', () => {
     expect(componente.filtroNivel()).toBe('');
     expect(dom.querySelectorAll('app-tabla-admin tbody tr')).toHaveLength(2);
     atenderEditores(http);
+    http.match(`${API_URL}/admin/cursos/retirados`).forEach((p) => p.flush([]));
     http.verify();
   });
 
@@ -82,6 +83,7 @@ describe('AdminEducacionComponent', () => {
     http.expectOne(`${API_URL}/admin/cursos/9/detalles`).flush([]);
     expect(editor.lecciones()[0].id).toBe(11);
     atenderEditores(http);
+    http.match(`${API_URL}/admin/cursos/retirados`).forEach((p) => p.flush([]));
     http.verify();
   });
 });

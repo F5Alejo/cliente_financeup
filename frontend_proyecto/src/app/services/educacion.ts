@@ -467,6 +467,17 @@ export class EducacionService {
     return this.http.delete(`${API_URL}/admin/cursos/${id}`).pipe(tap(() => this.cargarCatalogo()));
   }
 
+  /** Cursos retirados del catálogo, para poder reactivarlos. */
+  cursosRetirados() {
+    return this.http.get<any[]>(`${API_URL}/admin/cursos/retirados`).pipe(
+      map((lista: any[]) => (lista ?? []).map((c: any) => ({ id: c.id, nombre: c.titulo, detalle: [c.categoria, c.formato].filter(Boolean).join(' · ') })))
+    );
+  }
+
+  reactivarCurso(id: number): Observable<unknown> {
+    return this.http.put(`${API_URL}/admin/cursos/${id}/reactivar`, {}).pipe(tap(() => this.cargarCatalogo()));
+  }
+
   // ---------- Escuelas e instructores (solo admin) ----------
 
   /** Todas las escuelas, también las retiradas, con cuántos cursos activos tiene cada una. */

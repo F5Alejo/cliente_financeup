@@ -33,6 +33,7 @@ describe('AdminAlianzasComponent', () => {
     expect(panel.textContent).toContain('En estudio');
     expect(panel.querySelector('[aria-label="Decidir la solicitud SOL-01"]')).toBeTruthy();
     expect(panel.querySelector('[aria-label="Decidir la solicitud SOL-02"]')).toBeNull();
+    http.match(`${API_URL}/admin/ofertas/retirados`).forEach((p) => p.flush([]));
     http.verify();
   });
 
@@ -64,6 +65,7 @@ describe('AdminAlianzasComponent', () => {
     });
     peticion.flush({ id: 10 });
     http.expectOne(`${API_URL}/ofertas`).flush([]);
+    http.match(`${API_URL}/admin/ofertas/retirados`).forEach((p) => p.flush([]));
     http.verify();
   });
   function crearPanel() {
@@ -111,6 +113,7 @@ describe('AdminAlianzasComponent', () => {
     });
     peticion.flush({ id: 10 });
     http.expectOne(`${API_URL}/ofertas`).flush([]);
+    http.match(`${API_URL}/admin/ofertas/retirados`).forEach((p) => p.flush([]));
     http.verify();
   });
 
@@ -124,6 +127,7 @@ describe('AdminAlianzasComponent', () => {
     http.expectOne(`${API_URL}/admin/ofertas/10/detalles`).flush([]);
     http.expectOne(`${API_URL}/admin/ofertas/10/tarifas`).flush([]);
     http.expectOne(`${API_URL}/admin/ofertas/10/preguntas`).flush([]);
+    http.match(`${API_URL}/admin/ofertas/retirados`).forEach((p) => p.flush([]));
     http.verify();
   });
 
@@ -143,6 +147,7 @@ describe('AdminAlianzasComponent', () => {
     http.expectOne(`${API_URL}/admin/textos/alianzas`).flush([]);
     fixture.detectChanges();
     expect(dom.querySelector('#panel-textos')?.textContent).toContain('migración 14');
+    http.match(`${API_URL}/admin/ofertas/retirados`).forEach((p) => p.flush([]));
     http.verify();
   });
 });
