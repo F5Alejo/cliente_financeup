@@ -37,7 +37,7 @@ describe('HomeComponent', () => {
     document.documentElement.classList.remove(CLASE_PAUSA);
   });
 
-  it('presenta los módulos cuando el MID devuelve un catálogo vacío', async () => {
+  it('no pinta cintas cuando el MID devuelve un catálogo vacío', async () => {
     const fixture = TestBed.createComponent(HomeComponent);
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(`${API_URL}/cursos`).flush([]);
@@ -45,13 +45,7 @@ describe('HomeComponent', () => {
     await fixture.whenStable();
 
     const raiz: HTMLElement = fixture.nativeElement;
-    expect(itemsCinta(raiz, 'Módulos de FinanceUp')).toEqual([
-      'Finanzas',
-      'Educación',
-      'Alianzas',
-      'Certificados',
-      'Centro de ayuda',
-    ]);
+    expect(raiz.querySelectorAll('app-cinta').length).toBe(0);
     http.verify();
   });
 

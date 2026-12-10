@@ -106,14 +106,6 @@ export class HomeComponent {
     { texto: 'con' },
     { texto: 'él.' },
   ];
-  /** Lo que corre en la cinta mientras el MID no trae aliados. */
-  readonly modulosCinta = [
-    { nombre: 'Finanzas', icono: 'wallet' },
-    { nombre: 'Educación', icono: 'graduation-cap' },
-    { nombre: 'Alianzas', icono: 'landmark' },
-    { nombre: 'Certificados', icono: 'check-circle' },
-    { nombre: 'Centro de ayuda', icono: 'life-buoy' },
-  ] as const;
 
   constructor(
     private router: Router,
@@ -175,6 +167,22 @@ export class HomeComponent {
       .filter(Boolean);
     return [...new Set(nombres)].slice(0, 10);
   });
+  /** Cursos y categorías del catálogo del MID: lo que el admin cargue aparece solo. */
+  readonly temasCinta = computed(() => {
+    const cursos = this.educacion.todosLosCursos();
+    const lista = [
+      ...cursos.map((curso) => curso.categoria?.trim()),
+      ...cursos.map((curso) => curso.titulo?.trim()),
+    ].filter(Boolean) as string[];
+    return [...new Set(lista)].slice(0, 12);
+  });
+  /** Mientras no llega ni un aliado ni un curso, la cinta muestra un esqueleto. */
+  readonly cargandoCinta = computed(
+    () =>
+      (this.educacion.cargando() || this.alianzas.cargando()) &&
+      !this.nombresAliados().length &&
+      !this.temasCinta().length,
+  );
 
   pasosPqr: PasoPqr[] = [
     { texto: 'Recibimos tu solicitud', fecha: '12 mar', hecho: true },
