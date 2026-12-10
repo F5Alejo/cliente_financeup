@@ -215,6 +215,19 @@ export class ClaseComponent implements OnDestroy {
     });
   }
 
+  /** Tras calificar: la opción correcta sale en verde y la elegida equivocada en rojo. */
+  /** Explicación de la pregunta; solo existe después de calificar. */
+  explicacionDe(idPregunta: number): string {
+    return this.resultado()?.detalle?.find((d) => d.id_pregunta === idPregunta)?.explicacion ?? '';
+  }
+
+  estadoOpcion(idPregunta: number, idOpcion: number): 'correcta' | 'incorrecta' | '' {
+    const fila = this.resultado()?.detalle?.find((d) => d.id_pregunta === idPregunta);
+    if (!fila) return '';
+    if (idOpcion === fila.id_opcion_correcta) return 'correcta';
+    return idOpcion === fila.id_opcion_elegida ? 'incorrecta' : '';
+  }
+
   /** Borra las respuestas para intentarlo otra vez. */
   reintentarQuiz(): void {
     this.resultado.set(null);

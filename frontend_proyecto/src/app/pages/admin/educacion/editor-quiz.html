@@ -27,6 +27,9 @@
       <label class="field full">Enunciado
         <textarea class="input" name="enunciado" rows="2" required maxlength="500" [(ngModel)]="d.enunciado"></textarea>
       </label>
+      <label class="field full">Explicación (se muestra al calificar)
+        <textarea class="input" name="explicacion" rows="2" maxlength="600" [(ngModel)]="d.explicacion"></textarea>
+      </label>
       <label class="field">Orden <input class="input" type="number" name="orden" min="1" required [(ngModel)]="d.orden" /></label>
       <label class="toggle-line"><input type="checkbox" name="activo" [(ngModel)]="d.activo" /> Pregunta activa</label>
 

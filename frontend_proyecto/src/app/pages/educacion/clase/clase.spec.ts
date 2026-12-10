@@ -135,5 +135,22 @@ describe('Clase', () => {
     expect(raiz.querySelector('.quiz [role="status"]')?.textContent).toContain('Aprobaste.');
     expect(cargarAvance).toHaveBeenCalled();
     expect(cargarCurso).toHaveBeenCalledTimes(2);
+
+    // Al fallar: la correcta en verde y la elegida equivocada en rojo
+    componente.resultado.set({
+      aciertos: 1, total: 2, porcentaje: 50, aprobado: false,
+      detalle: [
+        { id_pregunta: 1, id_opcion_elegida: 11, id_opcion_correcta: 11, acerto: true },
+        { id_pregunta: 2, id_opcion_elegida: 21, id_opcion_correcta: 22, acerto: false, explicacion: 'Porque sí.' },
+      ],
+    });
+    fixture.detectChanges();
+    const opcion = (valor: number) => raiz.querySelector(`input[value="${valor}"]`)!.closest('label')!;
+    expect(opcion(11).classList.contains('quiz__opcion--correcta')).toBe(true);
+    expect(opcion(21).classList.contains('quiz__opcion--incorrecta')).toBe(true);
+    expect(opcion(22).classList.contains('quiz__opcion--correcta')).toBe(true);
+    expect(raiz.querySelectorAll('.quiz__explicacion').length).toBe(1);
+    expect(raiz.querySelector('.quiz__explicacion')?.textContent).toContain('Porque sí.');
+    expect(opcion(12).className).toBe('quiz__opcion');
   });
 });

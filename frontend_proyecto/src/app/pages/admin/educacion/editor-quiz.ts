@@ -53,7 +53,7 @@ export class EditorQuizComponent {
     }
     const opcion = (orden: number, correcta: boolean): OpcionAdmin => ({ id: 0, texto: '', es_correcta: correcta, orden, activo: true });
     this.pregunta.set({
-      id: 0, enunciado: '', activo: true,
+      id: 0, enunciado: '', explicacion: '', activo: true,
       orden: Math.max(0, ...this.preguntas().map((p) => p.orden)) + 1,
       opciones: [opcion(1, true), opcion(2, false), opcion(3, false)],
     });
