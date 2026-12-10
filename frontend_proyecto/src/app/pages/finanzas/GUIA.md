@@ -82,8 +82,9 @@ Cada pantalla tiene 3 archivos: `.ts` = lógica, `.html` = lo que se ve, `.css` 
 ### `libro-mayor/` → **movimientos** (`/libro-mayor`)
 | Archivo | Qué hace |
 |---|---|
-| `libro-mayor.ts` | Filtros (todo, ingresos, gastos), orden de columnas, "ver más" (de 20 en 20), borrar (pide "Sí, eliminar" en la misma fila), **`exportar()`** (arma el Excel) e **importar** (`validarImportacion()` lee el Excel y `confirmarImportacion()` lo envía). |
+| `libro-mayor.ts` | Filtros (todo, ingresos, gastos), orden de columnas, "ver más" (de 20 en 20), borrar (pide "Sí, eliminar" en la misma fila), **`exportar()`** (llena la plantilla con los movimientos, ver `exportar-plantilla.ts`) e **importar** (`validarImportacion()` lee el Excel y `confirmarImportacion()` lo envía). |
 | `libro-mayor.html` | La tabla, los filtros, los botones Importar/Exportar y la ventana (modal) de importar. |
+| `exportar-plantilla.ts` | Exportar con el diseño de la plantilla: abre `public/plantilla-control-finanzas.xlsx` (un ZIP con XML), escribe los movimientos en sus 3 columnas (máximo 40 filas; los conceptos repetidos se suman y el resto va en "Otros") y la vuelve a empacar. Así el Excel trae el Panel, las gráficas y la tabla dinámica. |
 | `libro-mayor.css` | Estilos solo de esta pantalla, incluidos los botones del modal (`.btn-primario`, `.btn-secundario`). |
 
 ### `libro-mayor/formulario-movimiento/` → formulario de agregar o editar
@@ -198,7 +199,7 @@ Leyenda: ⭐ lo usa Finanzas · ⚠️ no lo usa ninguna pantalla (código sin u
 ### `shared/utils/`: funciones sueltas (no son componentes)
 | Archivo | Qué hace |
 |---|---|
-| `exportar.ts` | `exportarExcel()` y `exportarCsv()`: descargan una lista como archivo. Lo usa el **admin**. |
+| `exportar.ts` | `exportarExcel()` y `exportarCsv()`: descargan una lista como archivo (los usa el **admin**). `descargarArchivo()` descarga un archivo ya armado (lo usa el Libro mayor). |
 | `fechas.ts` | Leer y mostrar fechas (`formatearFecha`...). |
 | `lista.ts` | Paginar una lista y quitar tildes para buscar. |
 | `cuota.ts` | Calcula la cuota mensual de un crédito (Alianzas). |

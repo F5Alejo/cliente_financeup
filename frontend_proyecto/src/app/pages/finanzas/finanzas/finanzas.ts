@@ -111,7 +111,8 @@ export class FinanzasComponent implements OnInit {
     },
     {
       icono: 'graduation-cap', titulo: 'Empezar un curso', ruta: '/educacion', accion: 'Ver cursos',
-      hecho: (this.educacionService.avance()?.size ?? 0) > 0,
+      // El MID manda TODOS los cursos (también los de 0 %); solo cuenta si alguno ya avanzó.
+      hecho: [...(this.educacionService.avance()?.values() ?? [])].some((porcentaje) => porcentaje > 0),
     },
   ]);
   readonly pasosHechos = computed(() => this.primerosPasos().filter((paso) => paso.hecho).length);

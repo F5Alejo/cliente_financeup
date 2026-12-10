@@ -57,7 +57,7 @@ describe('Finanzas', () => {
       ]);
     }
     http.expectOne(`${API_URL}/progreso-educativo/1`).flush({
-      modulos: hechos === 4 ? [{ id_modulo: 7, porcentaje: 0 }] : [],
+      modulos: hechos === 4 ? [{ id_modulo: 7, porcentaje: 10 }] : [],
     });
     await fixture.whenStable();
     http.verify();
@@ -69,6 +69,17 @@ describe('Finanzas', () => {
     expect(raiz.querySelector('[aria-current="step"] .primeros-pasos__nombre')?.textContent ?? null).toBe(actual);
     expect(raiz.querySelector('.primeros-pasos__avance .cifra')?.textContent ?? null)
       .toBe(hechos < 4 ? `${hechos} de 4` : null);
+  });
+
+  // El MID manda TODOS los cursos, también los que el usuario no ha empezado (0 %)
+  it('no marca "Empezar un curso" si todos los cursos están en 0 %', async () => {
+    http.expectOne(`${API_URL}/progreso-educativo/1`).flush({
+      modulos: [{ id_modulo: 7, porcentaje: 0 }, { id_modulo: 8, porcentaje: 0 }],
+    });
+    await fixture.whenStable();
+    http.verify();
+
+    expect(component.primerosPasos()[3].hecho).toBe(false);
   });
 
   it('espera el avance educativo y la consulta de finanzas antes de mostrar los pasos', async () => {

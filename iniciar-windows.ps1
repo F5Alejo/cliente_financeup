@@ -122,7 +122,7 @@ if ($existe -eq '1') {
 
 # Scripts que se agregaron despues: no borran nada y se pueden correr varias veces
 # (16_borrar_cuentas_sin_confirmar.sql NO esta aqui porque borra datos: se corre a mano)
-foreach ($archivo in @('05_permisos.sql', '06_codigos_correo.sql', '07_admin_correo_proyecto.sql', '08_nombres_categorias.sql', '09_correos_minuscula.sql', '10_imagenes_cursos.sql', '11_foto_productos.sql', '12_quiz_lecciones.sql', '13_textos_educacion.sql', '14_textos_alianzas.sql', '15_registro_pendiente.sql')) {
+foreach ($archivo in @('05_permisos.sql', '06_codigos_correo.sql', '07_admin_correo_proyecto.sql', '08_nombres_categorias.sql', '09_correos_minuscula.sql', '10_imagenes_cursos.sql', '11_foto_productos.sql', '12_quiz_lecciones.sql', '13_textos_educacion.sql', '14_textos_alianzas.sql', '15_registro_pendiente.sql', '17_versiones_politica.sql')) {
     psql -d financeup -v ON_ERROR_STOP=1 -q -f "$Crud\sql\$archivo" *> $null
     if ($LASTEXITCODE -ne 0) { Aviso "No se pudo aplicar $archivo. Correlo a mano: psql -d financeup -f $Crud\sql\$archivo" }
 }

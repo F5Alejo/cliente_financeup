@@ -12,10 +12,15 @@ export function exportarExcel(nombreArchivo: string, hoja: string, filas: FilaEx
 export function exportarCsv(nombreArchivo: string, filas: FilaExportable[]): void {
   // El BOM permite que Excel abra bien las tildes.
   const contenido = '﻿' + XLSX.utils.sheet_to_csv(XLSX.utils.json_to_sheet(filas));
-  const url = URL.createObjectURL(new Blob([contenido], { type: 'text/csv;charset=utf-8' }));
+  descargarArchivo(new Blob([contenido], { type: 'text/csv;charset=utf-8' }), `${nombreArchivo}.csv`);
+}
+
+/** Descarga un archivo que se armó en el navegador (crea un enlace temporal y le da clic). */
+export function descargarArchivo(blob: Blob, nombreArchivo: string): void {
+  const url = URL.createObjectURL(blob);
   const enlace = document.createElement('a');
   enlace.href = url;
-  enlace.download = `${nombreArchivo}.csv`;
+  enlace.download = nombreArchivo;
   enlace.click();
   URL.revokeObjectURL(url);
 }
