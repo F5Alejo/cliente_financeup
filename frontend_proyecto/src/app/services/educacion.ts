@@ -579,6 +579,7 @@ export interface OpcionAdmin {
 export interface PreguntaAdmin {
   id: number;
   enunciado: string;
+  explicacion: string;
   orden: number;
   activo: boolean;
   opciones: OpcionAdmin[];
@@ -595,6 +596,8 @@ export interface ResultadoQuiz {
   total: number;
   porcentaje: number;
   aprobado: boolean;
+  /** Por pregunta: qué se eligió y cuál era la correcta (el MID la revela al calificar). */
+  detalle?: { id_pregunta: number; id_opcion_elegida: number; id_opcion_correcta: number; acerto: boolean; explicacion?: string }[];
 }
 
 export interface TextoAdmin {

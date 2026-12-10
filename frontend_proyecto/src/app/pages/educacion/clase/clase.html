@@ -70,11 +70,18 @@
                     <fieldset class="quiz__pregunta" [disabled]="enviandoQuiz() || !!resultado()">
                       <legend>{{ i + 1 }}. {{ pregunta.enunciado }}</legend>
                       @for (opcion of pregunta.opciones; track opcion.id) {
-                        <label class="quiz__opcion">
+                        @let estado = estadoOpcion(pregunta.id, opcion.id);
+                        <label class="quiz__opcion" [class.quiz__opcion--correcta]="estado === 'correcta'"
+                          [class.quiz__opcion--incorrecta]="estado === 'incorrecta'">
                           <input type="radio" [name]="'pregunta-' + pregunta.id" [value]="opcion.id"
                             [checked]="respuestas()[pregunta.id] === opcion.id" (change)="elegir(pregunta.id, opcion.id)" />
                           <span>{{ opcion.texto }}</span>
+                          @if (estado === 'correcta') { <span class="quiz__marca">✓ Correcta</span> }
+                          @else if (estado === 'incorrecta') { <span class="quiz__marca">✗ Tu respuesta</span> }
                         </label>
+                      }
+                      @if (explicacionDe(pregunta.id); as explicacion) {
+                        <p class="quiz__explicacion">{{ explicacion }}</p>
                       }
                     </fieldset>
                   }

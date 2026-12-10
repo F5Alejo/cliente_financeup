@@ -302,6 +302,29 @@ app-banda-seccion {
   border-color: currentColor;
 }
 
+.quiz__opcion--correcta {
+  border-color: var(--exito);
+  background: var(--exito-flojo);
+}
+
+.quiz__opcion--incorrecta {
+  border-color: var(--peligro);
+  background: var(--peligro-flojo);
+}
+
+.quiz__marca {
+  margin-left: auto;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.quiz__explicacion {
+  margin: 0.5rem 0 0;
+  font-size: 0.9375rem;
+  color: var(--texto-suave, inherit);
+}
+
 .quiz__opcion input {
   width: 1.125rem;
   height: 1.125rem;

@@ -157,7 +157,7 @@ describe('EditorQuizComponent', () => {
     const http = preparar();
     const editor = await abrir(http);
     editor.editar({
-      id: 4, enunciado: '¿Qué es ahorrar?', orden: 1, activo: true,
+      id: 4, enunciado: '¿Qué es ahorrar?', explicacion: '', orden: 1, activo: true,
       opciones: [
         { id: 10, texto: 'Guardar', es_correcta: true, orden: 1, activo: true },
         { id: 11, texto: 'Gastar', es_correcta: false, orden: 2, activo: true },
