@@ -31,7 +31,7 @@
 
         <!-- Reproductor / lectura -->
         @if (video()?.archivo; as archivo) {
-          <video class="player" controls playsinline preload="metadata" [poster]="curso.imagen"
+          <video class="player" controls playsinline preload="auto"
             [src]="archivo" [attr.aria-label]="clase.titulo" (ended)="marcarComoVista()" (error)="falloVideo.set(true)"></video>
         } @else if (iframe(); as fuente) {
           <iframe class="player" [src]="fuente" [title]="clase.titulo" allowfullscreen
