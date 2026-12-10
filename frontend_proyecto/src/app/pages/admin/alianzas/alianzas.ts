@@ -21,6 +21,8 @@ type Vista = 'ofertas' | 'solicitudes' | 'aliados' | 'textos';
 interface ModalOferta {
   tipo: 'formulario' | 'eliminar' | 'ficha';
   oferta: Oferta | null;
+  /** Solo en la ficha: sirve también para una oferta recién creada, que aún no está en la lista. */
+  ficha?: { id: number; categoria: string; aliado: string };
 }
 
 type CampoConError = 'idAliado' | 'categoria' | 'tasaDesde' | 'montoMaximo' | 'ctaPrimaria' | 'promesa' | 'compatibilidad';
@@ -175,7 +177,9 @@ export class AdminAlianzasComponent {
       this.modal.set({ tipo: 'eliminar', oferta });
     }
     if (id === 'destacar') this.cambiarDestacada(oferta);
-    if (id === 'ficha') this.modal.set({ tipo: 'ficha', oferta });
+    if (id === 'ficha') {
+      this.modal.set({ tipo: 'ficha', oferta, ficha: { id: oferta.id, categoria: oferta.categoria, aliado: oferta.aliado } });
+    }
   }
 
   /** Solo se decide sobre las que siguen abiertas (el MID responde 409 con las demás). */
@@ -272,9 +276,17 @@ export class AdminAlianzasComponent {
     }
 
     const oferta = this.modal()?.oferta;
+    // Una oferta nueva sale sin detalles, tarifas ni preguntas: se pasa directo a llenar su ficha
+    const aliado = this.aliadosActivos().find((a) => a.id === valores.idAliado)?.nombre ?? '';
     this.ejecutar(
       this.alianzasService.guardarOferta(valores, oferta?.id),
-      oferta ? 'Oferta actualizada.' : 'Oferta creada. Ya se ve en la vitrina de Alianzas.'
+      oferta ? 'Oferta actualizada.' : 'Oferta creada. Completa su ficha: detalles, tarifas y preguntas.',
+      oferta
+        ? undefined
+        : (respuesta) => {
+            const id = (respuesta as { id?: number } | null)?.id;
+            if (id) this.modal.set({ tipo: 'ficha', oferta: null, ficha: { id, categoria: valores.categoria.trim(), aliado } });
+          }
     );
   }
 
@@ -285,14 +297,15 @@ export class AdminAlianzasComponent {
   }
 
   /** Manda la petición; si sale bien cierra el modal, si no deja el error del MID en el modal. */
-  private ejecutar(peticion: Observable<unknown>, exito: string): void {
+  private ejecutar(peticion: Observable<unknown>, exito: string, despues?: (respuesta: unknown) => void): void {
     this.enviando.set(true);
     this.errorModal.set('');
     peticion.subscribe({
-      next: () => {
+      next: (respuesta) => {
         this.enviando.set(false);
         this.toastService.success(exito);
         this.cerrarModal();
+        despues?.(respuesta);
       },
       error: (error) => {
         this.enviando.set(false);
