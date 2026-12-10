@@ -4,7 +4,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AlianzasService, FichaOferta, plazosPosibles } from '../../../services/alianzas';
+import { AlianzasService, FichaOferta } from '../../../services/alianzas';
 import { mensajeDeError } from '../../../services/api';
 import { AuthService } from '../../../services/auth';
 import { ToastService } from '../../../shared/services/toast';
@@ -90,14 +90,10 @@ export class SolicitudComponent {
         const plazo = Number(parametros.get('plazo')?.trim() || NaN);
         this.monto = Number.isFinite(monto) && monto >= this.montoMinimo() && monto <= ficha.montoMaximo
           ? monto : Math.max(ficha.montoMinimo, Math.round(ficha.montoMaximo * 0.25));
-        const plazos = plazosPosibles(ficha.plazoMinimo, ficha.plazoMaximo);
-        if (Number.isInteger(plazo) && plazo > 0 && plazo >= ficha.plazoMinimo && plazo <= ficha.plazoMaximo) {
-          this.plazoMeses = plazo;
-          if (!plazos.includes(plazo)) plazos.push(plazo);
-        } else {
-          this.plazoMeses = plazos.find((p) => p >= 24) ?? ficha.plazoMaximo;
-        }
-        this.plazosDisponibles.set(plazos.sort((a, b) => a - b));
+        // Plazo pedido en la URL si cae en el rango; si no, 24 meses ajustados al rango de la oferta
+        this.plazoMeses = Number.isInteger(plazo) && plazo >= ficha.plazoMinimo && plazo <= ficha.plazoMaximo
+          ? plazo
+          : Math.min(Math.max(24, ficha.plazoMinimo), ficha.plazoMaximo);
         this.cargando.set(false);
       },
       error: (error) => {
@@ -106,19 +102,19 @@ export class SolicitudComponent {
       },
     });
   }
-
   readonly pideMonto = computed(() => (this.producto()?.montoMaximo ?? 0) > 0);
-
   readonly montoMinimo = computed(() => {
     const producto = this.producto();
     if (!producto) return 0;
     return producto.montoMinimo;
   });
 
-  readonly plazosDisponibles = signal<number[]>([]);
+  /** Los productos de ahorro no tienen plazo (0 y 0): no se pregunta. */
+  readonly pidePlazo = computed(() => (this.producto()?.plazoMaximo ?? 0) > 0);
 
   cuotaEstimada(): number | null {
     return calcularCuota(this.monto, this.plazoMeses, this.producto()?.tasaDesde ?? null);
+    
   }
 
   /** Peso de la cuota sobre el ingreso declarado: el dato que define la aprobación. */
@@ -127,7 +123,7 @@ export class SolicitudComponent {
     if (!this.ingresos || !cuota) return 0;
     return Math.round((cuota / this.ingresos) * 100);
   }
-
+  
   // ---------- Validación ----------
 
   private validarPasoActual(): boolean {
@@ -154,6 +150,10 @@ export class SolicitudComponent {
       }
       if (this.pideMonto() && (this.monto < this.montoMinimo() || this.monto > (this.producto()?.montoMaximo ?? 0))) {
         errores['monto'] = `El monto va entre ${this.formatCOP(this.montoMinimo())} y ${this.formatCOP(this.producto()?.montoMaximo ?? 0)}.`;
+      }
+      const producto = this.producto();
+      if (producto && this.pidePlazo() && (!Number.isInteger(this.plazoMeses) || this.plazoMeses < producto.plazoMinimo || this.plazoMeses > producto.plazoMaximo)) {
+        errores['plazo'] = `El plazo va entre ${producto.plazoMinimo} y ${producto.plazoMaximo} meses, en números enteros.`;
       }
     }
 
@@ -226,10 +226,6 @@ export class SolicitudComponent {
           this.toastService.error(mensajeDeError(error));
         },
       });
-  }
-
-  seleccionarPlazo(plazo: number): void {
-    this.plazoMeses = plazo;
   }
 
   // ---------- Formato ----------
