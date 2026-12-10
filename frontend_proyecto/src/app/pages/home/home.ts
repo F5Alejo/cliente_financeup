@@ -13,7 +13,7 @@ import { Router, RouterLink } from '@angular/router';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { AuthService } from '../../services/auth';
-import { AlianzasService } from '../../services/alianzas';
+import { AlianzasService, Oferta } from '../../services/alianzas';
 import { EducacionService } from '../../services/educacion';
 import { IconComponent } from '../../shared/components/icon/icon';
 import { LogoComponent } from '../../shared/components/logo/logo';
@@ -147,42 +147,52 @@ export class HomeComponent {
     { nombre: 'Fondo de emergencia', actual: 800000, objetivo: 2000000 },
   ];
 
-  // Cursos y productos reales del MID (GET /cursos y GET /ofertas): los tres primeros de cada uno.
+  // Todo viene del MID (GET /cursos y GET /ofertas): nada fijo. Se muestran 3 cursos y 3 alianzas al azar.
   private readonly educacion = inject(EducacionService);
   private readonly alianzas = inject(AlianzasService);
-  readonly cursos = computed(() => this.educacion.todosLosCursos().slice(0, 3));
+  /** Semilla de la visita: el orden cambia al entrar, pero no salta cuando llegan más datos. */
+  private readonly semilla = Math.floor(Math.random() * 2 ** 31);
+
+  /** Mezcla estable según la semilla (mulberry32) y devuelve `n` elementos. */
+  private sorteo<T>(lista: T[], n: number): T[] {
+    let s = this.semilla;
+    const azar = () => {
+      s = (s + 0x6d2b79f5) | 0;
+      let r = Math.imul(s ^ (s >>> 15), 1 | s);
+      r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+      return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+    };
+    const copia = [...lista];
+    for (let i = copia.length - 1; i > 0; i--) {
+      const j = Math.floor(azar() * (i + 1));
+      [copia[i], copia[j]] = [copia[j], copia[i]];
+    }
+    return copia.slice(0, n);
+  }
+
+  readonly cursos = computed(() => this.sorteo(this.educacion.todosLosCursos(), 3));
   /** Portada que se abre entre las palabras del módulo de Educación. */
   readonly portadaCurso = computed(
     () => this.cursos().find((c) => c.imagen)?.imagen || 'assets/img/educacion/presupuesto.webp',
   );
-  readonly productos = computed(() =>
-    [...this.alianzas.ofertas()]
-      .sort((a, b) => Number(b.destacada) - Number(a.destacada))
-      .slice(0, 3),
-  );
+  /** Tres alianzas al azar: una oferta por aliado, para que no se repita la entidad. */
+  readonly productos = computed(() => {
+    const porAliado = new Map<number, Oferta>();
+    for (const oferta of this.alianzas.ofertas()) {
+      if (!porAliado.has(oferta.idAliado)) porAliado.set(oferta.idAliado, oferta);
+    }
+    return this.sorteo([...porAliado.values()], 3);
+  });
+  /** La cinta lleva todas las alianzas que existan en el MID. */
   readonly nombresAliados = computed(() => {
     const nombres = this.alianzas
       .ofertas()
       .map((oferta) => oferta.aliado?.trim())
       .filter(Boolean);
-    return [...new Set(nombres)].slice(0, 10);
+    return [...new Set(nombres)];
   });
-  /** Cursos y categorías del catálogo del MID: lo que el admin cargue aparece solo. */
-  readonly temasCinta = computed(() => {
-    const cursos = this.educacion.todosLosCursos();
-    const lista = [
-      ...cursos.map((curso) => curso.categoria?.trim()),
-      ...cursos.map((curso) => curso.titulo?.trim()),
-    ].filter(Boolean) as string[];
-    return [...new Set(lista)].slice(0, 12);
-  });
-  /** Mientras no llega ni un aliado ni un curso, la cinta muestra un esqueleto. */
-  readonly cargandoCinta = computed(
-    () =>
-      (this.educacion.cargando() || this.alianzas.cargando()) &&
-      !this.nombresAliados().length &&
-      !this.temasCinta().length,
-  );
+  /** Mientras no llega ningún aliado, la cinta muestra un esqueleto. */
+  readonly cargandoCinta = computed(() => this.alianzas.cargando() && !this.nombresAliados().length);
 
   pasosPqr: PasoPqr[] = [
     { texto: 'Recibimos tu solicitud', fecha: '12 mar', hecho: true },
