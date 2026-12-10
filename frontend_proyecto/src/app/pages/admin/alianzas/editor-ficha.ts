@@ -95,6 +95,17 @@ export class EditorFichaComponent implements OnInit {
     this.guardar(this.servicio.retirarFila(this.oferta(), recurso, fila.id));
   }
 
+  /** Mueve una fila una posición y renumera 1..n; solo guarda las filas cuyo orden cambió. */
+  mover(recurso: RecursoFicha, i: number, paso: -1 | 1) {
+    const lista = recurso === 'detalles' ? this.detalles() : recurso === 'tarifas' ? this.tarifas() : this.preguntas();
+    const j = i + paso;
+    if (this.ocupado() || j < 0 || j >= lista.length) return;
+    const nueva = [...lista];
+    [nueva[i], nueva[j]] = [nueva[j], nueva[i]];
+    const cambios = nueva.map((f, k) => ({ ...f, orden: k + 1 })).filter((f, k) => f.orden !== nueva[k].orden);
+    this.guardar(forkJoin(cambios.map((f) => this.servicio.guardarFila(this.oferta(), recurso, f))));
+  }
+
   private guardar(peticion: Observable<unknown>) {
     if (this.ocupado()) return;
     this.ocupado.set(true);
