@@ -49,6 +49,9 @@
     </div>
   </div>
 
+  @if (cargandoCinta()) {
+    <div class="cinta cinta--carga" aria-hidden="true"></div>
+  }
   @if (nombresAliados().length) {
     <app-cinta class="cinta" etiqueta="Entidades aliadas">
       <ul class="cinta-lista" role="list">
@@ -57,11 +60,12 @@
         }
       </ul>
     </app-cinta>
-  } @else {
-    <app-cinta class="cinta" etiqueta="Módulos de FinanceUp">
+  }
+  @if (temasCinta().length) {
+    <app-cinta class="cinta" etiqueta="Cursos y temas de educación financiera">
       <ul class="cinta-lista" role="list">
-        @for (m of modulosCinta; track m.nombre) {
-          <li><app-icon [nombre]="m.icono" [tamano]="20" /> {{ m.nombre }}</li>
+        @for (tema of temasCinta(); track tema) {
+          <li><app-icon nombre="graduation-cap" [tamano]="20" /> {{ tema }}</li>
         }
       </ul>
     </app-cinta>

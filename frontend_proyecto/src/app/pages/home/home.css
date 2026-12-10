@@ -900,3 +900,10 @@
     font-size: var(--text-sm);
   }
 }
+
+.cinta--carga {
+  block-size: 3rem;
+  margin-block: 0.5rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
